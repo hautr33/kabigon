@@ -123,6 +123,7 @@
     color: #d96f6c;
     text-shadow: none;
     animation: none;
+    margin: 0;
 }
 
 @keyframes bk-pop {

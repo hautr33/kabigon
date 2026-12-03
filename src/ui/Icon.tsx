@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Pixelated } from './Pixelated';
 
 // Bộ icon vẽ tay bằng SVG (thay cho emoji của hệ điều hành — emoji mỗi máy một kiểu, không hợp phong cách game).
 // Dùng trong JSX: <Icon name="heart" />   ·   Trong chuỗi lời thoại (RichText): ":heart:"
@@ -231,11 +232,14 @@ export type IconName = keyof typeof ICONS;
 export const isIconName = (s: string): s is IconName => s in ICONS;
 
 export function Icon({ name, className = '', title }: { name: IconName; className?: string; title?: string }) {
+    // trong nông trại (PixelArtMode) icon được đổi thành pixel art theo lưới khung UI
     return (
-        <svg className={`icon ${className}`} viewBox="0 0 24 24" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined}>
-            {title && <title>{title}</title>}
-            {ICONS[name]}
-        </svg>
+        <Pixelated>
+            <svg className={`icon ${className}`} viewBox="0 0 24 24" aria-hidden={title ? undefined : true} role={title ? 'img' : undefined}>
+                {title && <title>{title}</title>}
+                {ICONS[name]}
+            </svg>
+        </Pixelated>
     );
 }
 

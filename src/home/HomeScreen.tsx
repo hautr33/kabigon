@@ -21,12 +21,14 @@ export function HomeScreen({ onOpenTheme }: { onOpenTheme: (id: string) => void 
     const backdrop = useRef<HomeBackdrop | null>(null);
     const [dialog, setDialog] = useState<{ open: boolean; content: DialogContent }>({ open: false, content: {} });
     const close = () => setDialog((d) => ({ ...d, open: false }));
-    const [lightBg, setLightBg] = useState(false); // đang hiện thế giới nền sáng (rê chuột vào theme ban ngày)
+    const [focusId, setFocusId] = useState<string | null>(null); // theme đang rê chuột vào
+    const focusTheme = THEMES.find((t) => t.id === focusId);
+    const lightBg = !!focusTheme?.light; // đang hiện thế giới nền sáng (rê chuột vào theme ban ngày)
     // Rời ảnh thì đợi một nhịp rồi mới trả về trời đêm — rê từ ảnh này sang ảnh kia không bị chớp về nền đêm
     const leaveTimer = useRef(0);
     const focusWorld = (id: string | null) => {
         clearTimeout(leaveTimer.current);
-        const apply = () => { backdrop.current?.focus(id); setLightBg(!!THEMES.find((t) => t.id === id)?.light); };
+        const apply = () => { backdrop.current?.focus(id); setFocusId(id); };
         if (id) apply(); else leaveTimer.current = window.setTimeout(apply, 320);
     };
     useEffect(() => () => clearTimeout(leaveTimer.current), []);
@@ -112,7 +114,7 @@ export function HomeScreen({ onOpenTheme }: { onOpenTheme: (id: string) => void 
 
     return (
         <div className={`screen home interactive ${festive ? 'festive' : ''} ${lightBg ? 'on-light' : ''}`}>
-            <CursorTrail variant={lightBg ? 'bakery' : 'stars'} />
+            <CursorTrail variant={focusTheme?.trail ?? (lightBg ? 'bakery' : 'stars')} />
             <header ref={head} className="home-head">
                 <p className="home-greet"><RichText text={TXT.greeting(now.getHours())} /></p>
                 {/* Số 6 nằm NGOÀI phần chữ gradient (background-clip: text): nếu ở trong, Chrome vẽ
@@ -203,7 +205,7 @@ function PolaroidLine({ width, festive, onFocus, onOpen }: { width: number; fest
                                 <div
                                     className={`polaroid ${it.open ? 'open' : 'locked'}`}
                                     style={{ ['--accent' as string]: it.theme?.accent ?? '#8b86c4' }}
-                                    onPointerEnter={() => onFocus(it.key)}
+                                    onPointerEnter={() => onFocus(it.open ? it.key : TEASER_ID)} // ảnh còn khoá → bầu trời bí ẩn, không lộ quà
                                     onPointerLeave={() => onFocus(null)}
                                     onClick={(e) => open(it, e.currentTarget)}
                                 >
@@ -233,10 +235,11 @@ function PolaroidCaption({ it, completed }: { it: Item; completed: Record<string
         );
     }
     const stars = it.theme.levels.map((l) => <ProgressStar key={l.id} filled={Boolean(completed[l.id])} />);
+    const Progress = it.theme.progress;
     return (
         <div className="pol-caption">
             <div className="pol-name">{it.theme.name}</div>
-            <div className="pol-sub">Chương {it.index + 1} · <span className="pol-stars">{stars}</span></div>
+            <div className="pol-sub">Chương {it.index + 1} · {Progress ? <Progress /> : <span className="pol-stars">{stars}</span>}</div>
         </div>
     );
 }

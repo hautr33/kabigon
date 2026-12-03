@@ -7,23 +7,43 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
+    "@assetpack/core": "^1.7.0",
+    "@pixi/devtools": "^2.0.1",
+    "@tweakpane/core": "^2.0.5",
+    "@types/canvas-confetti": "^1.9.0",
     "@types/howler": "^2.2.13",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "tweakpane": "^4.0.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@pixi/layout": "^3.2.1",
+    "@pixi/tilemap": "^5.0.2",
+    "@pixi/ui": "^2.4.1",
+    "@use-gesture/react": "^10.3.1",
+    "canvas-confetti": "^1.9.4",
+    "easystarjs": "^0.4.4",
     "gsap": "^3.15.1",
     "howler": "^2.2.4",
+    "idb-keyval": "^6.3.0",
+    "inkjs": "^2.4.0",
     "pixi-filters": "^6.1.5",
+    "pixi-viewport": "^7.1.0",
     "pixi.js": "^8.23.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "zustand": "^5.1.0"
+    "yoga-layout": "^3.2.1",
+    "zustand": "^5.1.0",
+    "zzfx": "^1.4.0"
   }
 }

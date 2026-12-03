@@ -109,3 +109,44 @@
     color: #c4b5fd;
     margin-bottom: 12px;
 }
+
+/* Màn hình thấp (điện thoại xoay ngang): khung thoại gọn lại; nếu vẫn cao hơn màn hình thì cuộn bên trong
+   → nút bấm luôn chạm tới được (trước đây nút bị đẩy ra ngoài màn hình, không đi tiếp được) */
+@media (max-height: 520px) {
+    .dialog-wrap,
+    .dialog-wrap.bottom,
+    .dialog-wrap.at-top {
+        place-items: center;
+        padding: 10px;
+    }
+
+    .glass.dialog-card {
+        padding: 22px 28px 18px;
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .dialog-title {
+        font-size: 21px;
+        margin-bottom: 8px;
+    }
+
+    .dialog-body {
+        font-size: 15px;
+        line-height: 1.55;
+    }
+
+    .dialog-eyebrow {
+        margin-bottom: 6px;
+    }
+
+    .dialog-hint {
+        margin-top: 8px;
+    }
+
+    .dialog-buttons {
+        margin-top: 14px;
+    }
+}

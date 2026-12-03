@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { Metrics } from '../core/metrics';
 import type { NightSky } from '../core/pixi/sky';
 import { STAR_LEVELS } from './01-kabigon/levels';
@@ -8,12 +8,16 @@ import { BakeryCover } from './02-tiem-banh/art';
 import { BakeryLevel } from './02-tiem-banh/BakeryLevel';
 import { kitchenWorld } from './02-tiem-banh/kitchen';
 import { bakeryWorld } from './02-tiem-banh/world';
+import { FarmCover } from './03-nong-trai/art/cover';
+import { FARM_LEVEL_ID, FarmGame, FarmProgress } from './03-nong-trai/FarmGame';
+import { farmWorld } from './03-nong-trai/world';
+import type { TrailVariant } from '../ui/CursorTrail';
 
 // Danh sách theme. Mỗi theme gồm 3 màn; số thứ tự màn & ngày (mùng 6, cách nhau 1 tháng) được tính tự động.
 // Theme tự mở khoá vào ngày của màn đầu tiên.
 // Thêm theme mới: tạo thư mục src/themes/02-ten-theme/, rồi thêm một mục vào mảng THEMES.
 
-export type Icon = 'star' | 'heart' | 'constellation' | 'lock' | 'recipe' | 'cake' | 'delivery';
+export type Icon = 'star' | 'heart' | 'constellation' | 'lock' | 'recipe' | 'cake' | 'delivery' | 'farm';
 
 export type LevelEntry = {
     id: string;
@@ -42,6 +46,9 @@ export type Theme = {
     cover: ReactNode; // hình trong ảnh polaroid
     world?: (m: Metrics, sky: NightSky) => ThemeWorld;
     innerWorld?: (m: Metrics, sky: NightSky) => ThemeWorld; // nền khi đã vào theme (màn chọn màn); không có thì dùng `world`
+    single?: boolean; // theme là MỘT game riêng (1 màn): bấm ảnh polaroid là vào thẳng game, thoát ra về home
+    trail?: TrailVariant; // kiểu bụi theo con trỏ ở home khi rê vào ảnh của theme
+    progress?: ComponentType; // tiến độ riêng hiện dưới ảnh polaroid (thay cho các ngôi sao), vd: số trái tim đã hái
     levels: LevelEntry[]; // tối đa 3
 };
 
@@ -74,6 +81,22 @@ export const THEMES: Theme[] = [
             { id: 'banh-cong-thuc', title: 'Công Thức Bí Mật', subtitle: 'Đoán trúng 4 nguyên liệu nè', icon: 'recipe', render: (onExit, n) => <BakeryLevel id="banh-cong-thuc" kind="recipe" number={n} onExit={onExit} /> },
             { id: 'banh-trang-tri', title: 'Hai Nửa Ngọt Ngào', subtitle: 'Trang trí hai nửa y chang nhau', icon: 'cake', render: (onExit, n) => <BakeryLevel id="banh-trang-tri" kind="decorate" number={n} onExit={onExit} /> },
             { id: 'banh-giao-hang', title: 'Đơn Hàng Đặc Biệt', subtitle: 'Xoay đường tới nhà khách nè', icon: 'delivery', render: (onExit, n) => <BakeryLevel id="banh-giao-hang" kind="delivery" number={n} onExit={onExit} /> },
+        ],
+    },
+    {
+        // Chương 3 — kỷ niệm 6 tháng (06/12/2026): một game nông trại riêng, chơi lâu dài (cây lớn theo giờ thật)
+        id: 'nong-trai',
+        name: 'Nông Trại Của Trăm',
+        tagline: 'Tròn 6 tháng, anh tặng bé một nông trại nhỏ nè',
+        accent: '#9be15d',
+        light: true,
+        single: true,
+        trail: 'farm',
+        progress: FarmProgress,
+        cover: <FarmCover />,
+        world: farmWorld,
+        levels: [
+            { id: FARM_LEVEL_ID, title: 'Nông Trại Của Trăm', subtitle: 'Trồng rau, nuôi gà, tưới Cây Thương Thương', icon: 'farm', render: (onExit, n) => <FarmGame number={n} onExit={onExit} /> },
         ],
     },
 ];

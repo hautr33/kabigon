@@ -1,0 +1,436 @@
+/* =========================================================================
+   Lớp "pixel" phủ lên farm.css: khung 9-slice từ Sprout Lands UI Pack (Cup Nooble),
+   font VT323 / Tiny5, góc vuông, bóng cứng — cho khớp với cảnh pixel art.
+   Ảnh khung: biến --ui-* gán từ JS (pixelUi.ts) để đường dẫn đúng cả khi dev lẫn trên GitHub Pages.
+   Muốn quay về giao diện cũ: bỏ import file này trong FarmGame.tsx.
+   ========================================================================= */
+
+.fm-screen {
+    --u: 2px; /* 1 điểm ảnh của khung */
+    --fm-ink: #5b3f45;
+    --fm-paper: #fffaf0;
+    --fm-leaf: #8cc458;
+    --fm-leaf-d: #4f7a36;
+    --fm-butter: #ffd96b;
+    --fm-font: 'FmPixel', 'Quicksand', monospace;
+    --fm-title: 'FmTitle', 'FmPixel', monospace;
+    --fm-gingham: repeating-conic-gradient(#e8cfa6 0 25%, #dcb98a 0 50%) 0 0 / 8px 8px;
+    font-family: var(--fm-font);
+    font-synthesis: none; /* không làm đậm giả (làm nhoè chữ pixel) */
+    font-weight: 400;
+    image-rendering: pixelated;
+    cursor: var(--ui-cursor) 4 2, auto;
+}
+@media (min-width: 1600px) and (min-height: 860px) {
+    .fm-screen { --u: 3px; }
+}
+
+.fm-screen button,
+.fm-screen :is(button, a, [role='button'], .fm-tool, .fm-menu-btn, .fm-seed, .fm-card, .fm-letter) {
+    font-family: var(--fm-font);
+    cursor: var(--ui-cursor-point) 8 2, pointer;
+}
+.fm-screen :is(button, a):active { cursor: var(--ui-cursor-hold) 8 2, pointer; }
+.fm-screen * { border-radius: 0 !important; }
+.fm-screen :is(b, strong, h1, h2, h3, h4) { font-weight: 400; }
+
+/* tiêu đề lớn: Tiny5 (chữ pixel đậm) */
+.fm-screen :is(.fm-levelup h2, .fm-ticket h2, .fm-sheet-head h2, .fm-sheet-head b, .dialog-title, .fm-today-title, .fm-level-name, .fm-checkin h2) {
+    font-family: var(--fm-title);
+    letter-spacing: 0.02em;
+}
+.fm-screen .fm-levelup h2 { background: none; color: #f0a830; -webkit-text-stroke: 0; text-shadow: 0 var(--u) 0 #8a5a1a, var(--u) 0 0 #8a5a1a, calc(var(--u) * -1) 0 0 #8a5a1a, 0 calc(var(--u) * -1) 0 #8a5a1a, 0 calc(var(--u) * 2) 0 rgba(90, 50, 40, 0.35); }
+.fm-screen .fm-level-name { font-size: 15px; }
+
+/* icon pixel */
+.px-ico { display: inline-block; flex-shrink: 0; background-repeat: no-repeat; image-rendering: pixelated; vertical-align: middle; }
+.px-svg { shape-rendering: crispEdges; }
+.fm-screen svg { shape-rendering: crispEdges; }
+
+/* =========================================================================
+   Khung 9-slice (ảnh 26×28: viền 1px, mép sáng, dải bóng 2px phía dưới)
+   ========================================================================= */
+.fm-screen :is(
+    .fm-today, .fm-seeds, .fm-sheet, .fm-levelup, .fm-welcome, .fm-tip, .fm-toast, .fm-tut-bubble,
+    .fm-level, .fm-pill, .fm-round, .icon-btn, .fm-menu-btn, .fm-btn, .fm-tab, .fm-x,
+    .fm-card, .fm-order, .fm-letter, .fm-friend, .fm-voucher, .fm-ticket, .fm-streak-day, .fm-today-item, .fm-chip,
+    .dialog-card, .dialog-buttons button, .fm-toolbar
+) {
+    --fr: var(--ui-panel-cream);
+    border-style: solid !important;
+    border-color: transparent !important;
+    /* = độ dày viền thật của ảnh khung: 3 điểm ảnh ở 3 cạnh, 6 ở đáy (gồm dải bóng) → nội dung không bao giờ đè lên khung */
+    border-width: calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 6) !important;
+    border-image: var(--fr) 6 6 8 6 fill / calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 8) / 0 stretch !important;
+    background: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+/* ô vật phẩm / công cụ: khung "ô túi đồ" 30×32 */
+.fm-screen :is(.fm-tool, .fm-seed) {
+    --fr: var(--ui-slot-light);
+    border-style: solid !important;
+    border-color: transparent !important;
+    /* khung ô túi đồ: viền 4 điểm ảnh, đáy 8 */
+    border-width: calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 8) !important;
+    border-image: var(--fr) 7 7 9 7 fill / calc(var(--u) * 7) calc(var(--u) * 7) calc(var(--u) * 9) / 0 stretch !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+/* ---- màu theo vai trò ---- */
+.fm-screen :is(.fm-card, .fm-order, .fm-letter, .fm-friend, .fm-voucher, .fm-today-item, .fm-chip, .fm-tab, .fm-x, .fm-tut-bubble, .fm-streak-day) { --fr: var(--ui-panel-white); }
+.fm-screen :is(.fm-sheet, .fm-today, .fm-seeds, .fm-levelup, .dialog-card) { --fr: var(--ui-panel-cream); }
+.fm-screen .fm-toolbar { --fr: var(--ui-panel-wood); }
+.fm-screen :is(.fm-btn, .dialog-buttons button) { --fr: var(--ui-panel-green); color: #2f4a22 !important; }
+.fm-screen :is(.fm-btn.butter, .fm-btn.ghost) { color: var(--fm-ink) !important; }
+.fm-screen .fm-btn.butter { --fr: var(--ui-panel-butter); }
+.fm-screen .fm-btn.ghost { --fr: var(--ui-panel-white); }
+.fm-screen :is(.fm-btn.pink, .fm-ticket, .fm-tab.love.on) { --fr: var(--ui-panel-pink); color: #6a2a45 !important; }
+.fm-screen :is(.fm-tool.on, .fm-seed.on) { --fr: var(--ui-slot-butter); }
+.fm-screen :is(.fm-tab.on, .fm-streak-day.got, .fm-card.owned, .fm-voucher.owned) { --fr: var(--ui-panel-green); color: #2f4a22 !important; }
+.fm-screen :is(.fm-order.ready, .fm-card.ready, .fm-card.deal, .fm-streak-day.today, .fm-letter.new, .fm-pill.dev-speed) { --fr: var(--ui-panel-butter); }
+.fm-screen :is(.fm-order.waiting, .fm-letter.locked) { --fr: var(--ui-panel-cream); opacity: 0.85; }
+
+/* hover / nhấn: sáng lên, bấm thì lún xuống (khung "-down" không có dải bóng) */
+.fm-screen :is(.fm-round, .icon-btn, .fm-menu-btn, .fm-tab, .fm-x):hover { --fr: var(--ui-panel-butter); }
+.fm-screen :is(.fm-seed, .fm-tool):hover:not(:disabled):not(.on) { filter: brightness(1.06); }
+.fm-screen :is(.fm-btn, .fm-round, .icon-btn, .fm-menu-btn, .dialog-buttons button):active:not(:disabled) {
+    border-image-width: calc(var(--u) * 6) !important;
+    border-image-slice: 6 6 6 6 fill !important;
+    /* khung "-down" không có dải bóng: dồn nội dung xuống theo mặt nút đang lún */
+    border-width: calc(var(--u) * 4) calc(var(--u) * 3) calc(var(--u) * 5) !important;
+    transform: translateY(var(--u));
+}
+.fm-screen :is(.fm-btn, .dialog-buttons button):active:not(:disabled) { --fr: var(--ui-panel-green-down); }
+.fm-screen .fm-btn.butter:active:not(:disabled) { --fr: var(--ui-panel-butter-down); }
+.fm-screen .fm-btn.pink:active:not(:disabled) { --fr: var(--ui-panel-pink-down); }
+.fm-screen :is(.fm-btn.ghost, .fm-round, .icon-btn, .fm-menu-btn):active:not(:disabled) { --fr: var(--ui-panel-cream-down); }
+.fm-screen .fm-btn:disabled { filter: grayscale(0.7); opacity: 0.7; }
+
+/* nút đang nhấp nháy gợi ý: viền vàng pixel thay cho quầng mờ */
+.fm-screen :is(.fm-tool.pulse, .fm-menu-btn.pulse) { animation: fm-px-pulse 0.9s steps(2) infinite !important; }
+@keyframes fm-px-pulse { 50% { filter: brightness(1.15) drop-shadow(0 0 0 #fff) drop-shadow(0 calc(var(--u) * -2) 0 #ffd96b); } }
+
+/* =========================================================================
+   Phần nhỏ: viền pixel 1 điểm ảnh góc khuyết (không cần ảnh)
+   ========================================================================= */
+.fm-screen :is(.fm-badge, .fm-tag, .fm-ribbon, .fm-lock, .fm-xpbar, .fm-task-bar, .fm-fish-bar, .fm-today-check, .fm-need, .fm-season-n, .fm-level-badge) {
+    border: var(--u) solid transparent !important;
+    border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Cpath fill='%235b3f45' d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E") 1 / var(--u) / 0 stretch !important;
+    background-clip: padding-box !important;
+    box-shadow: inset 0 calc(var(--u) * -1) 0 rgba(90, 50, 40, 0.18), inset 0 var(--u) 0 rgba(255, 255, 255, 0.45) !important;
+}
+.fm-screen .fm-need { box-shadow: none !important; }
+.fm-screen .fm-need.ok { background-color: #e2f3c8 !important; }
+
+/* thanh tiến độ: đặc, chia vạch */
+.fm-screen :is(.fm-xpbar, .fm-task-bar) { background-color: #e8cfa6 !important; }
+.fm-screen .fm-xpbar i { background: repeating-linear-gradient(90deg, #a5d66b 0 6px, #8cc458 6px 8px) !important; box-shadow: inset 0 var(--u) 0 #d8f2a6; }
+.fm-screen .fm-task-bar i { background: repeating-linear-gradient(90deg, #ffd96b 0 6px, #f0bf4a 6px 8px) !important; box-shadow: inset 0 var(--u) 0 #fff2b8; }
+
+/* huy hiệu số đỏ / xanh */
+.fm-screen .fm-badge { background-color: #8cc458 !important; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+.fm-screen .fm-badge.hot { background-color: #ff6b6b !important; }
+
+/* =========================================================================
+   Chi tiết từng khu
+   ========================================================================= */
+/* bỏ dải caro + viền đậm phía trên bảng (khung gỗ đã đủ), thay bằng caro pixel trong khung */
+.fm-screen .fm-sheet::before { display: none; }
+.fm-screen .fm-today-head { background: var(--fm-gingham); box-shadow: inset 0 calc(var(--u) * -1) 0 #c49a6c; }
+.fm-screen .fm-today.open .fm-today-head { border-bottom: 0; }
+.fm-screen .fm-today-ring { image-rendering: auto; }
+
+/* thanh công cụ gỗ: ô sáng nổi trên nền gỗ */
+.fm-screen .fm-toolbar { padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 4); }
+.fm-screen .fm-tool-name, .fm-screen .fm-menu-name { font-size: 11px; letter-spacing: -0.04em; }
+@media (min-width: 721px) { .fm-screen .fm-today { width: 312px; } }
+
+/* khung thoại kem: bỏ kính, viền xoay, đèn soi; giữ đứng thẳng */
+.fm-screen .dialog-wrap.skin-cream .glass.dialog-card { transform: none !important; }
+.fm-screen .dialog-wrap.skin-cream .glass.dialog-card::before,
+.fm-screen .dialog-wrap.skin-cream .glass.dialog-card::after { display: none; }
+.fm-screen .dialog-wrap.skin-cream .dialog-eyebrow { border-radius: 0; background: #d8f2a6; color: #3f6230; }
+.fm-screen .dialog-wrap.skin-cream .dialog-title { color: #4f7a36; }
+.fm-screen .dialog-body, .fm-screen .dialog-hint { font-family: var(--fm-font); }
+
+/* bong bóng chỉ dẫn: đuôi nhọn vẽ bằng ô vuông */
+.fm-screen .fm-tut-bubble::before { background: #fffaf0; border-color: #aa7959 !important; border-width: var(--u) !important; }
+
+/* chữ nổi (+xu, -xu) & toast: viền chữ pixel cứng */
+.fm-screen .fm-float, .fm-float {
+    font-family: 'FmPixel', monospace;
+    font-weight: 400;
+    text-shadow: 2px 0 0 #5b3f45, -2px 0 0 #5b3f45, 0 2px 0 #5b3f45, 0 -2px 0 #5b3f45, 2px 2px 0 #5b3f45, -2px 2px 0 #5b3f45, 2px -2px 0 #5b3f45, -2px -2px 0 #5b3f45, 0 4px 0 rgba(60, 30, 30, 0.35) !important;
+    -webkit-text-stroke: 0 !important;
+}
+.fm-fx-ico, .fm-fx-tool { image-rendering: pixelated; }
+
+/* vé / phiếu, chứng nhận: giữ nét pixel */
+.fm-screen .fm-ticket-stamp { border-radius: 0; }
+
+/* màn hình nhỏ: khung mảnh hơn một chút */
+@media (max-width: 460px), (max-height: 520px) {
+    .fm-screen .fm-tool-name, .fm-screen .fm-menu-name { font-size: 10px; }
+}
+
+/* khung thoại dùng chung (src/ui/Dialog) có CSS riêng mạnh hơn → ép font pixel */
+.fm-screen .dialog-wrap :is(.dialog-body, .dialog-hint, .dialog-eyebrow, .dialog-buttons button) { font-family: var(--fm-font) !important; font-weight: 400 !important; }
+.fm-screen .dialog-wrap .dialog-title { font-family: var(--fm-title) !important; font-weight: 400 !important; letter-spacing: 0.02em; }
+.fm-screen .dialog-wrap .dialog-buttons button { font-size: 18px; }
+
+/* ---- Sổ tay: nhiệm vụ, phần thưởng, 6 mùa ---- */
+.fm-screen :is(.fm-task, .fm-bonus, .fm-season, .fm-fish) {
+    --fr: var(--ui-panel-white);
+    border-style: solid !important;
+    border-color: transparent !important;
+    border-width: calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 6) !important;
+    border-image: var(--fr) 6 6 8 6 fill / calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 8) / 0 stretch !important;
+    background: none !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+}
+.fm-screen :is(.fm-bonus, .fm-season.locked, .fm-fish) { --fr: var(--ui-panel-cream); }
+.fm-screen :is(.fm-task.done:not(.claimed), .fm-bonus.ready, .fm-season.now) { --fr: var(--ui-panel-butter); }
+.fm-screen :is(.fm-task.done:not(.claimed), .fm-bonus.ready) { animation: fm-px-pulse 0.9s steps(2) infinite !important; }
+.fm-screen .fm-task.claimed { --fr: var(--ui-panel-green); }
+.fm-screen .fm-season.locked { opacity: 0.8; }
+
+/* ---- Câu cá ---- */
+.fm-screen .fm-fish { padding: calc(var(--u) * 8) calc(var(--u) * 8) calc(var(--u) * 9); }
+.fm-screen .fm-fish h2 { font-family: var(--fm-title); font-weight: 400; color: #3f7fb8; }
+.fm-screen .fm-fish-pond { position: relative; width: 100%; aspect-ratio: 100 / 56; }
+.fm-screen .fm-fish-pond > * { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.fm-screen .fm-fish-bar { height: calc(var(--u) * 11); }
+.fm-screen .fm-fish-bar i.good { background: repeating-linear-gradient(90deg, #a5d66b 0 6px, #8cc458 6px 8px) !important; }
+.fm-screen .fm-fish-bar i.perfect { background: #ffd96b !important; box-shadow: inset 0 var(--u) 0 #fff2b8 !important; }
+.fm-screen .fm-fish-needle { border-radius: 0 !important; width: calc(var(--u) * 3); background: #5b3f45; box-shadow: none; }
+.fm-screen .fm-fish-bite { font-family: var(--fm-title); font-weight: 400; }
+.fm-screen .fm-season > * { align-self: start; }
+.fm-screen .fm-season .fm-lock { justify-self: start; }
+
+/* =========================================================================
+   Bố cục chữ / icon trong khung pixel (chữ không đè lên viền, icon đúng lưới điểm ảnh)
+   ========================================================================= */
+
+/* ---- Thanh công cụ + nút menu: icon 16 điểm ảnh (×u, không lẻ), tên nằm gọn trong mặt ô ---- */
+.fm-screen .fm-toolbar { gap: calc(var(--u) * 2); }
+.fm-screen .fm-tool,
+.fm-screen .fm-menu-btn {
+    width: calc(var(--u) * 35);
+    height: calc(var(--u) * 38);
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--u);
+}
+.fm-screen .fm-tool .fm-tool-ico,
+.fm-screen .fm-menu-btn > svg,
+.fm-screen .fm-menu-btn .fm-menu-env {
+    width: calc(var(--u) * 16) !important;
+    height: calc(var(--u) * 16) !important;
+    flex: none;
+}
+.fm-screen :is(.fm-tool-name, .fm-menu-name) { font-size: 12px; line-height: 1; margin: 0; letter-spacing: 0; }
+.fm-screen .fm-menu { padding-bottom: 0; gap: calc(var(--u) * 3); }
+/* công cụ đang cầm: nhô lên đúng bội số điểm ảnh, không xoay (xoay làm vỡ nét pixel) */
+.fm-screen .fm-tool.on { transform: translateY(calc(var(--u) * -4)); }
+.fm-screen .fm-tool.on .fm-tool-ico { transform: none; }
+.fm-screen .fm-tool:hover .fm-tool-ico { animation: none; }
+.fm-screen .fm-menu-btn:hover { transform: translateY(calc(var(--u) * -2)); }
+.fm-screen .fm-tool-seed { right: calc(var(--u) * -5); top: calc(var(--u) * -6); width: calc(var(--u) * 14); height: calc(var(--u) * 14); background: #fffaf0; border: var(--u) solid #5b3f45; }
+.fm-screen .fm-tool-seed .fm-item-ico { width: calc(var(--u) * 10); height: calc(var(--u) * 10); }
+.fm-screen .fm-badge { top: calc(var(--u) * -5); right: calc(var(--u) * -5); min-width: calc(var(--u) * 10); height: calc(var(--u) * 10); padding: 0 calc(var(--u) * 2); font-size: 13px; }
+
+/* ---- Thanh trên ---- */
+.fm-screen .fm-level { gap: calc(var(--u) * 4); padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 1); }
+.fm-screen .fm-level-badge {
+    width: calc(var(--u) * 20);
+    height: calc(var(--u) * 20);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #8cc458 !important;
+    box-shadow: inset 0 calc(var(--u) * -2) 0 #4f7a36, inset 0 var(--u) 0 #c8eb9a !important;
+    text-shadow: 0 var(--u) 0 #3f6230;
+}
+.fm-screen .fm-level-badge small { position: static; font-size: 10px; line-height: 1; font-weight: 400; }
+.fm-screen .fm-level-badge b { margin: 0; font-size: 20px; line-height: 0.9; font-weight: 400; }
+.fm-screen .fm-level-info { gap: calc(var(--u) * 2); }
+.fm-screen .fm-xprow { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.fm-screen .fm-xprow .fm-ico-s { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
+.fm-screen .fm-xpbar { width: calc(var(--u) * 60); height: calc(var(--u) * 8); overflow: hidden; }
+.fm-screen .fm-xpbar span { font-size: 12px; font-weight: 400; color: #5b3f45; text-shadow: 0 0 0 transparent, var(--u) 0 0 #fffaf0, calc(var(--u) * -1) 0 0 #fffaf0, 0 var(--u) 0 #fffaf0, 0 calc(var(--u) * -1) 0 #fffaf0; }
+.fm-screen .fm-pill { gap: calc(var(--u) * 3); padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 3); font-weight: 400; }
+.fm-screen .fm-pill .fm-ico { width: calc(var(--u) * 12); height: calc(var(--u) * 12); }
+.fm-screen .fm-season-chip { display: grid; gap: calc(var(--u) * 1); line-height: 1; }
+.fm-screen .fm-season-chip b { font-size: 16px; line-height: 1; }
+.fm-screen .fm-season-chip small { font-size: 12px; line-height: 1; opacity: 0.85; }
+.fm-screen .fm-round svg { width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+.fm-screen .fm-x svg { width: calc(var(--u) * 6); height: calc(var(--u) * 6); }
+
+/* ---- Tiêu đề chữ Tiny5: dấu tiếng Việt chồng 2 tầng (Ấ, Ổ, Ở) cao hơn khung chữ → nới dòng để không đụng dòng trên ---- */
+.fm-screen :is(.fm-levelup h2, .fm-sheet-head h2, .fm-fish h2, .fm-ticket h2, .fm-checkin h2, .fm-deed-title, .fm-deed-h) {
+    line-height: 1.35 !important;
+    padding-top: 0.12em;
+}
+.fm-screen .dialog-wrap .dialog-title { line-height: 1.4 !important; }
+.fm-screen .fm-levelup h2 { font-size: 38px; }
+.fm-screen .fm-levelup { width: min(520px, calc(100vw - 32px)); gap: calc(var(--u) * 4); }
+/* dấu chồng của Tiny5 (Ấ, Ổ) vươn cao ~0.4em trên chữ hoa → chừa khoảng phía trên tiêu đề */
+.fm-screen .fm-levelup h2 { padding-top: 0.3em; margin-top: calc(var(--u) * -2); }
+.fm-screen .fm-levelup p { font-size: 15px; }
+.fm-screen .fm-levelup-sub { font-size: 14px; font-weight: 400; letter-spacing: 0.12em; }
+.fm-screen .fm-levelup .fm-mascot { animation-timing-function: steps(3); }
+
+/* ---- Chữ xuống dòng gọn gàng (không bỏ 1 chữ lẻ loi ở dòng cuối) ---- */
+.fm-screen :is(p, .dialog-body, .fm-tut-bubble, .fm-tip, .fm-today-note, .fm-card-sub, .fm-order-talk, .fm-fish-status, .fm-empty, .fm-deed-page dd) { text-wrap: pretty; }
+.fm-screen .fm-tip { max-width: 260px; }
+
+/* ---- Số + icon (thưởng, giá): có khoảng thở, các cụm cách nhau ---- */
+.fm-screen .fm-num { gap: calc(var(--u) * 1.5); font-weight: 400; }
+.fm-screen .fm-num + .fm-num { margin-left: calc(var(--u) * 3); }
+.fm-screen .fm-order-reward { gap: calc(var(--u) * 3); align-items: center; }
+
+/* ---- Điểm danh ---- */
+.fm-screen .fm-streak-day { padding: calc(var(--u) * 2) var(--u); gap: calc(var(--u) * 2); font-size: 13px; }
+.fm-screen .fm-streak-day small { font-size: 12px; font-weight: 400; }
+.fm-screen .fm-streak-gift { font-size: 13px; }
+
+/* ---- Bảng "Hôm nay": vòng tiến độ → ô đầy dần từ dưới lên ---- */
+.fm-screen .fm-today-ring {
+    width: calc(var(--u) * 16);
+    height: calc(var(--u) * 16);
+    background: linear-gradient(to top, #8cc458 var(--p), #fffaf0 0) !important;
+    border: var(--u) solid #5b3f45 !important;
+    box-shadow: inset 0 calc(var(--u) * -1) 0 rgba(0, 0, 0, 0.12);
+}
+.fm-screen .fm-today-ring b { background: none; width: auto; height: auto; font-size: 16px; font-weight: 400; }
+.fm-screen .fm-today-caret { width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+.fm-screen .fm-today-note { margin-top: calc(var(--u) * 2); font-size: 13px; }
+.fm-screen .fm-today-note .icon { vertical-align: -0.2em; }
+
+/* ---- Bong bóng chỉ dẫn: đuôi pixel bậc thang (thay hình thoi xoay) ---- */
+.fm-screen .fm-tut-bubble::before {
+    left: calc(var(--u) * -8);
+    bottom: calc(var(--u) * 8);
+    width: calc(var(--u) * 6);
+    height: calc(var(--u) * 9);
+    transform: none;
+    border: 0 !important;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23aa7959' d='M5 0h1v1H5zM4 1h1v1H4zM3 2h1v1H3zM2 3h1v1H2zM1 4h1v1H1zM2 5h1v1H2zM3 6h1v1H3zM4 7h1v1H4zM5 8h1v1H5z'/%3E%3Cpath fill='%23fffaf0' d='M5 1h1v7H5zM4 2h1v5H4zM3 3h1v3H3zM2 4h1v1H2z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.fm-screen .fm-tut-name { font-weight: 400; font-size: 15px; }
+
+/* ---- Chợ phiên (Nhà kho): khung pixel vàng thay viền nét đứt + sọc chéo ---- */
+.fm-screen .fm-market {
+    --fr: var(--ui-panel-butter);
+    border-style: solid !important;
+    border-color: transparent !important;
+    border-width: calc(var(--u) * 3) calc(var(--u) * 3) calc(var(--u) * 6) !important;
+    border-image: var(--fr) 6 6 8 6 fill / calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 8) / 0 stretch !important;
+    background: none !important;
+    font-weight: 400;
+    padding: calc(var(--u) * 2) calc(var(--u) * 5);
+}
+
+/* ---- Hộp thư ---- */
+.fm-screen .fm-letter small { font-family: var(--fm-font); font-size: 14px; }
+.fm-screen .fm-letter-title { font-weight: 400; }
+.fm-screen .fm-seal {
+    width: calc(var(--u) * 16);
+    height: calc(var(--u) * 16);
+    border: var(--u) solid #5b3f45 !important;
+    box-shadow: inset 0 calc(var(--u) * -2) 0 rgba(0, 0, 0, 0.15), inset 0 var(--u) 0 rgba(255, 255, 255, 0.45);
+    font-size: 18px;
+    font-weight: 400;
+}
+.fm-screen .fm-seal .fm-ico-s { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
+.fm-screen button.fm-letter:hover { transform: translateX(calc(var(--u) * 2)); }
+
+/* ---- Câu cá ---- */
+.fm-screen .fm-fish-status p { margin: 0; text-align: center; }
+.fm-screen .fm-link { text-decoration: none; border-bottom: var(--u) solid currentColor; padding-bottom: 1px; }
+.fm-screen .fm-tut-bubble .fm-link { opacity: 0.8; }
+
+/* ---- Sổ đỏ: mảng màu phẳng, viền/bóng cứng ---- */
+.fm-screen .fm-deed-cover {
+    background: #d0434f;
+    border: var(--u) solid #5a1d22;
+    box-shadow:
+        inset calc(var(--u) * 5) 0 0 #a8303b,
+        inset 0 calc(var(--u) * 2) 0 #e46a74,
+        inset 0 calc(var(--u) * -3) 0 #a8303b,
+        0 calc(var(--u) * 4) 0 #5a1d22;
+    animation-timing-function: steps(4);
+}
+.fm-screen .fm-deed-emblem {
+    width: calc(var(--u) * 40);
+    height: calc(var(--u) * 40);
+    border: calc(var(--u) * 2) solid #ffe39a;
+    box-shadow: 0 0 0 calc(var(--u) * 3) #b8323f, 0 0 0 calc(var(--u) * 4) #ffe39a;
+}
+.fm-screen .fm-deed-emblem .fm-ico-l { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+.fm-screen .fm-deed-title { font-family: var(--fm-title); font-weight: 400; text-shadow: 0 calc(var(--u) * 2) 0 #5a1d22; }
+.fm-screen .fm-deed-sub { font-weight: 400; }
+.fm-screen .fm-deed-tap { background: #b8323f; border: var(--u) solid #ffe39a; animation-timing-function: steps(2); }
+.fm-screen .fm-deed-page {
+    border: var(--u) solid #8a2430;
+    box-shadow:
+        inset 0 0 0 calc(var(--u) * 3) #fffaf0,
+        inset 0 0 0 calc(var(--u) * 4) #c8323f,
+        0 calc(var(--u) * 4) 0 #5a1d22;
+}
+.fm-screen :is(.fm-deed-nation, .fm-deed-motto, .fm-deed-page dt, .fm-deed-page dd, .fm-deed-hs) { font-weight: 400; }
+.fm-screen .fm-deed-motto { text-decoration: none; border-bottom: var(--u) solid currentColor; padding-bottom: var(--u); }
+.fm-screen .fm-deed-hs { font-style: normal; }
+.fm-screen .fm-deed-page dl > div { border-bottom: var(--u) dashed rgba(90, 42, 36, 0.35); }
+.fm-screen .fm-deed-sign { position: relative; min-height: calc(var(--u) * 40); align-content: center; }
+.fm-screen .fm-deed-sign b { font-family: var(--fm-title); font-size: 26px; color: #2b3a8f; margin-top: var(--u); }
+.fm-screen .fm-deed-stamp {
+    left: calc(var(--u) * 6);
+    right: auto;
+    top: 0;
+    bottom: auto;
+    width: calc(var(--u) * 48);
+    height: calc(var(--u) * 40);
+    gap: var(--u);
+    justify-items: center;
+    border: calc(var(--u) * 2) solid #d6283c;
+    box-shadow: inset 0 0 0 var(--u) #fffaf0, inset 0 0 0 calc(var(--u) * 2) #d6283c;
+    font-family: var(--fm-title);
+    font-weight: 400;
+    font-size: 13px;
+    white-space: nowrap;
+    transform: rotate(-8deg);
+    animation: fm-px-stamp 0.4s steps(4) both;
+}
+@keyframes fm-px-stamp { from { transform: rotate(-8deg) scale(2); opacity: 0; } }
+
+/* ---- Cửa hàng: thẻ đang khoá đọc được rõ hơn, lưới thẻ giãn đều ---- */
+.fm-screen .fm-card.locked { filter: saturate(0.55); opacity: 0.85; }
+.fm-screen .fm-card-name { font-weight: 400; }
+.fm-screen .fm-chip { gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 4) 0 calc(var(--u) * 2); font-weight: 400; }
+.fm-screen .fm-chip .fm-ico-m { width: calc(var(--u) * 12); height: calc(var(--u) * 12); }
+
+/* ---- Sổ tay: dòng nhiệm vụ gọn hơn (khung đã dày sẵn) ---- */
+.fm-screen :is(.fm-task, .fm-bonus) { padding: calc(var(--u) * 2) calc(var(--u) * 4); }
+.fm-screen .fm-task-name { font-weight: 400; }
+.fm-screen .fm-card-sub:has(.fm-keep) { column-gap: calc(var(--u) * 5); }
+.fm-screen .fm-keep { display: inline-flex; align-items: center; gap: calc(var(--u) * 1.5); white-space: nowrap; }
+
+/* ---- Điện thoại ---- */
+@media (max-width: 720px) {
+    .fm-screen .fm-level { flex: none; padding: 0; gap: 0; }
+    .fm-screen .fm-tool { width: calc(var(--u) * 29); height: calc(var(--u) * 36); }
+    .fm-screen .fm-tool-name { font-size: 11px; }
+    .fm-screen .fm-tool.on { transform: translateY(calc(var(--u) * -3)); }
+    .fm-screen .fm-toolbar { gap: var(--u); padding: calc(var(--u) * 2); }
+    .fm-screen .fm-menu-btn { width: calc(var(--u) * 26); height: calc(var(--u) * 27); }
+    .fm-screen .fm-menu-name { display: none; }
+}

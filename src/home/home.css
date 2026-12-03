@@ -342,6 +342,21 @@
     margin: 0 1px;
 }
 
+/* tiến độ riêng của theme (vd: nông trại — số trái tim đã hái) */
+.pol-hearts {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    vertical-align: -0.2em;
+    font-weight: 700;
+    color: #d6455d;
+}
+
+.pol-hearts > .icon {
+    width: 1.2em;
+    height: 1.2em;
+}
+
 @media (max-width: 640px) {
     .pol-name {
         font-size: 18px;

@@ -35,7 +35,11 @@ export const MUNG6 = {
 
 // Thư riêng cho từng tháng: khoá là "năm-tháng". Tháng nào chưa viết thì dùng LETTER_DEFAULT.
 export const LETTERS: Record<string, { title: string; body: string }> = {
-    // '2026-12': { title: 'Tròn 6 tháng', body: 'Viết lời nhắn tháng 12 ở đây...' },
+    // Tròn 6 tháng — dẫn bé tới món quà ở chương 3 (thư dài hơn nằm trong nông trại: src/themes/03-nong-trai/dialogue.ts)
+    '2026-12': {
+        title: 'Tròn 6 tháng gòi nè :heart-gold:',
+        body: 'Hôm nay tụi mình tròn [[6 tháng]] bên nhau gòi đó bé.\nAnh có chuẩn bị một món quà to to,\nbé bấm vào tấm ảnh [[Nông Trại Của Trăm]] để mở quà nha.\n\nCảm ơn bé vì 6 tháng thiệt dễ thương :heart:',
+    },
 };
 
 export const LETTER_DEFAULT = {

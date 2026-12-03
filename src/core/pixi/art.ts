@@ -8,6 +8,8 @@ import { dpr, type Metrics } from '../metrics';
 
 type Ctx = CanvasRenderingContext2D;
 export const ART_RES = 2; // vẽ gấp đôi cho nét trên màn Retina
+// Lưu ý: chỉ dùng độ phân giải 1, 2 hoặc 4. Số khác (vd 2.6) làm w/res*res lệch số thực → CanvasSource đặt lại cỡ
+// canvas → canvas bị xoá trắng (xem cách tránh trong src/themes/03-nong-trai/textures.ts).
 
 const textures = new Map<string, Texture>();
 

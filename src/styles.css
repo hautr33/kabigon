@@ -49,6 +49,8 @@ body,
     height: 100%;
     overflow: hidden;
     background: #0a0918;
+    -webkit-tap-highlight-color: transparent; /* chạm trên điện thoại không loé ô xám */
+    overscroll-behavior: none; /* vuốt không kéo giãn / tải lại trang */
 }
 
 button {
@@ -56,6 +58,7 @@ button {
     border: none;
     outline: none;
     cursor: pointer;
+    touch-action: manipulation; /* chạm nhanh hai lần không phóng to trang */
 }
 
 /* Canvas Pixi nằm sau cùng */
@@ -304,18 +307,20 @@ button {
     overflow: visible;
 }
 
-/* Đoạn chữ được làm nổi bật trong lời thoại */
+/* Đoạn chữ được làm nổi bật trong lời thoại.
+   Chừa lề hai bên: lúc phập phồng (phóng to) cụm chữ dài không lấn mất dấu cách → "tấm ảnhNông Trại" dính chữ */
 .hl {
     color: var(--gold);
     font-weight: 700;
     text-shadow: 0 0 8px #f59e0b, 0 0 20px rgba(251, 191, 36, 0.7);
     display: inline-block;
+    margin: 0 0.16em;
     animation: hl-pulse 1.5s ease-in-out infinite alternate;
 }
 
 @keyframes hl-pulse {
     to {
-        transform: scale(1.05);
+        transform: scale(1.04);
     }
 }
 
@@ -352,6 +357,22 @@ button {
     clip-path: path('M5 9C2.4 7.2 0 5.5 0 3.1A2.6 2.6 0 0 1 5 2.2 2.6 2.6 0 0 1 10 3.1C10 5.5 7.6 7.2 5 9Z');
     width: 10px !important;
     height: 10px !important;
+}
+
+/* nông trại: lá non (hình lá), cánh hoa, đốm nắng 4 cánh */
+.trail-bk.leaf {
+    border-radius: 0 100% 0 100%;
+    box-shadow: inset -1px -1px 0 rgba(74, 51, 34, 0.25);
+}
+
+.trail-bk.petal {
+    border-radius: 100% 0 100% 60%;
+    box-shadow: 0 0 0 1px rgba(214, 69, 93, 0.25);
+}
+
+.trail-bk.spark {
+    border-radius: 0;
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
 }
 
 .trail-bk.sugar {

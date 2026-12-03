@@ -1,0 +1,266 @@
+// Dữ liệu của game "Nông Trại Của Trăm": cây trồng, vật nuôi, đồ trang trí, cấp độ, ô đất.
+// Muốn cân chỉnh độ khó (thời gian lớn, giá bán, giá mua...) thì chỉ cần sửa file này.
+
+export type CropId = 'radish' | 'carrot' | 'rice' | 'corn' | 'tomato' | 'strawberry' | 'sunflower' | 'pumpkin' | 'watermelon' | 'rose'
+    | 'cabbage' | 'mum' | 'tulip' | 'blueberry' | 'pineapple' | 'lavender'; // 6 cây theo mùa (xem seasons.ts)
+export type ProductId = 'egg' | 'milk' | 'wool';
+export type FishId = 'perch' | 'carp' | 'koi';
+export type ItemId = CropId | ProductId | FishId;
+export type AnimalKind = 'chicken' | 'cow' | 'sheep';
+export type DecorId = 'scarecrow' | 'fence' | 'lanterns' | 'swing' | 'doghouse' | 'windmill' | 'bench' | 'pond' | 'kabigon' | 'arch'
+    | 'xmas' | 'mai' | 'balloons' | 'bike' | 'hammock' | 'telescope'; // đồ trang trí theo mùa
+export type ToolId = 'hand' | 'hoe' | 'seed' | 'water' | 'glove' | 'fertilizer';
+export type NpcId = 'bear' | 'rabbit' | 'cat' | 'duck' | 'corgi' | 'kabigon';
+
+// ---------------- Cây trồng ----------------
+//   growMin  : số phút từ lúc gieo tới lúc chín (giờ thật — cây vẫn lớn khi bé thoát game)
+//   harvests : số lần thu hoạch; > 1 thì sau mỗi lần hái cây ra quả lại sau regrowMin phút
+//   seed     : giá hạt (xu) · yield: số nông sản mỗi lần hái · price: giá bán mỗi cái · xp: kinh nghiệm mỗi lần hái
+//   count    : số cây vẽ trên một ô đất
+export type Crop = {
+    id: CropId;
+    name: string;
+    level: number;
+    growMin: number;
+    regrowMin?: number;
+    harvests: number;
+    seed: number;
+    yield: number;
+    price: number;
+    xp: number;
+    count: number;
+};
+
+// Nhịp chơi "mỗi ngày ghé 5–10 phút": cây lớn theo GIỜ. Gieo buổi sáng → tối hái, gieo buổi tối → sáng hái.
+// Củ cải / cà rốt lớn nhanh để chơi liền trong lúc ghé. Kiểm tra nhịp lên cấp 6 tháng: pacing.test.ts (in bảng ra khi chạy test).
+export const CROPS: Record<CropId, Crop> = {
+    radish: { id: 'radish', name: 'Củ cải', level: 1, growMin: 2, harvests: 1, seed: 5, yield: 3, price: 2, xp: 1, count: 4 },
+    carrot: { id: 'carrot', name: 'Cà rốt', level: 1, growMin: 20, harvests: 1, seed: 10, yield: 3, price: 4, xp: 3, count: 4 },
+    rice: { id: 'rice', name: 'Lúa', level: 2, growMin: 60, harvests: 1, seed: 15, yield: 4, price: 4, xp: 5, count: 5 },
+    corn: { id: 'corn', name: 'Bắp', level: 3, growMin: 120, harvests: 1, seed: 25, yield: 3, price: 10, xp: 8, count: 3 },
+    tomato: { id: 'tomato', name: 'Cà chua', level: 4, growMin: 180, regrowMin: 120, harvests: 2, seed: 40, yield: 4, price: 6, xp: 10, count: 2 },
+    strawberry: { id: 'strawberry', name: 'Dâu tây', level: 5, growMin: 240, regrowMin: 180, harvests: 3, seed: 60, yield: 5, price: 5, xp: 12, count: 3 },
+    sunflower: { id: 'sunflower', name: 'Hướng dương', level: 6, growMin: 360, harvests: 1, seed: 50, yield: 3, price: 19, xp: 18, count: 3 },
+    pumpkin: { id: 'pumpkin', name: 'Bí đỏ', level: 8, growMin: 480, harvests: 1, seed: 80, yield: 2, price: 46, xp: 26, count: 1 },
+    watermelon: { id: 'watermelon', name: 'Dưa hấu', level: 10, growMin: 720, harvests: 1, seed: 120, yield: 2, price: 69, xp: 36, count: 1 },
+    rose: { id: 'rose', name: 'Hoa hồng', level: 12, growMin: 600, harvests: 1, seed: 160, yield: 4, price: 46, xp: 32, count: 3 },
+    // cây theo mùa: chỉ gieo được từ mùa của nó trở đi (seasons.ts)
+    cabbage: { id: 'cabbage', name: 'Bắp cải', level: 3, growMin: 480, harvests: 1, seed: 60, yield: 3, price: 23, xp: 26, count: 2 },
+    mum: { id: 'mum', name: 'Cúc vàng', level: 4, growMin: 600, harvests: 1, seed: 80, yield: 4, price: 23, xp: 30, count: 3 },
+    tulip: { id: 'tulip', name: 'Tulip', level: 5, growMin: 540, harvests: 1, seed: 90, yield: 4, price: 26, xp: 30, count: 3 },
+    blueberry: { id: 'blueberry', name: 'Việt quất', level: 6, growMin: 480, regrowMin: 360, harvests: 3, seed: 150, yield: 5, price: 13, xp: 22, count: 3 },
+    pineapple: { id: 'pineapple', name: 'Dứa', level: 7, growMin: 1080, harvests: 1, seed: 150, yield: 2, price: 86, xp: 50, count: 1 },
+    lavender: { id: 'lavender', name: 'Oải hương', level: 8, growMin: 720, harvests: 1, seed: 140, yield: 5, price: 32, xp: 36, count: 3 },
+};
+
+export const CROP_ORDER: CropId[] = [
+    'radish', 'carrot', 'rice', 'corn', 'tomato', 'strawberry', 'sunflower', 'pumpkin', 'watermelon', 'rose',
+    'cabbage', 'mum', 'tulip', 'blueberry', 'pineapple', 'lavender',
+];
+
+// ---------------- Nông sản trong kho ----------------
+//   price: giá bán mỗi cái · xp: kinh nghiệm mỗi cái khi giao đơn hàng
+export const ITEMS: Record<ItemId, { name: string; price: number; xp: number }> = {
+    radish: { name: 'Củ cải', price: 2, xp: 1 },
+    carrot: { name: 'Cà rốt', price: 4, xp: 2 },
+    rice: { name: 'Lúa', price: 4, xp: 2 },
+    corn: { name: 'Bắp', price: 10, xp: 3 },
+    tomato: { name: 'Cà chua', price: 6, xp: 3 },
+    strawberry: { name: 'Dâu tây', price: 5, xp: 3 },
+    sunflower: { name: 'Hướng dương', price: 19, xp: 6 },
+    pumpkin: { name: 'Bí đỏ', price: 46, xp: 12 },
+    watermelon: { name: 'Dưa hấu', price: 69, xp: 20 },
+    rose: { name: 'Hoa hồng', price: 46, xp: 14 },
+    cabbage: { name: 'Bắp cải', price: 23, xp: 10 },
+    mum: { name: 'Cúc vàng', price: 23, xp: 10 },
+    tulip: { name: 'Tulip', price: 26, xp: 10 },
+    blueberry: { name: 'Việt quất', price: 13, xp: 6 },
+    pineapple: { name: 'Dứa', price: 86, xp: 24 },
+    lavender: { name: 'Oải hương', price: 32, xp: 10 },
+    egg: { name: 'Trứng gà', price: 24, xp: 4 },
+    milk: { name: 'Sữa bò', price: 40, xp: 9 },
+    wool: { name: 'Len cừu', price: 60, xp: 14 },
+    perch: { name: 'Cá rô', price: 14, xp: 4 },
+    carp: { name: 'Cá chép', price: 28, xp: 6 },
+    koi: { name: 'Cá koi', price: 80, xp: 14 },
+};
+
+export const FISH_ORDER: FishId[] = ['perch', 'carp', 'koi'];
+export const ITEM_ORDER: ItemId[] = [...CROP_ORDER, 'egg', 'milk', 'wool', ...FISH_ORDER];
+
+// ---------------- Vật nuôi ----------------
+//   feed: cho ăn bằng nông sản trong kho · produceMin: số phút từ lúc ăn tới lúc có sản phẩm
+export type AnimalDef = {
+    kind: AnimalKind;
+    name: string;
+    level: number;
+    price: number;
+    max: number;
+    feed: { item: ItemId; n: number };
+    produceMin: number;
+    product: ProductId;
+    xp: number;
+};
+
+export const ANIMALS: Record<AnimalKind, AnimalDef> = {
+    chicken: { kind: 'chicken', name: 'Gà mái', level: 4, price: 200, max: 4, feed: { item: 'corn', n: 1 }, produceMin: 180, product: 'egg', xp: 6 },
+    cow: { kind: 'cow', name: 'Bò sữa', level: 9, price: 700, max: 2, feed: { item: 'rice', n: 2 }, produceMin: 360, product: 'milk', xp: 14 },
+    sheep: { kind: 'sheep', name: 'Cừu bông', level: 13, price: 1200, max: 2, feed: { item: 'carrot', n: 2 }, produceMin: 600, product: 'wool', xp: 22 },
+};
+
+export const ANIMAL_ORDER: AnimalKind[] = ['chicken', 'cow', 'sheep'];
+
+// ---------------- Đồ trang trí (mỗi món có chỗ đặt riêng trên nông trại) ----------------
+//   price: giá bằng xu · hearts: giá bằng tim
+export type DecorDef = { id: DecorId; name: string; desc: string; level: number; price?: number; hearts?: number };
+
+export const DECOR: Record<DecorId, DecorDef> = {
+    scarecrow: { id: 'scarecrow', name: 'Bù nhìn nón lá', desc: 'Sâu bọ sợ, bớt ghé ruộng hẳn luôn', level: 2, price: 120 },
+    fence: { id: 'fence', name: 'Hàng rào hoa', desc: 'Rào gỗ quấn hoa quanh ruộng', level: 3, price: 200 },
+    pond: { id: 'pond', name: 'Ao sen', desc: 'Có vịt bơi, mỗi ngày câu cá được 3 lần', level: 4, price: 300 },
+    lanterns: { id: 'lanterns', name: 'Dây đèn lồng', desc: 'Tối tối là sáng lung linh', level: 5, price: 400 },
+    swing: { id: 'swing', name: 'Xích đu', desc: 'Treo trên Cây Thương Thương', level: 5, hearts: 6 },
+    doghouse: { id: 'doghouse', name: 'Nhà của Bé Corgi', desc: 'Bé Corgi dọn về ở cùng nè', level: 6, price: 600 },
+    windmill: { id: 'windmill', name: 'Cối xay gió', desc: 'Cây gieo sau đó lớn nhanh hơn 10%', level: 7, price: 900 },
+    bench: { id: 'bench', name: 'Ghế đôi', desc: 'Ghế cho hai đứa ngồi ngắm ruộng', level: 8, hearts: 8 },
+    kabigon: { id: 'kabigon', name: 'Kabigon ngủ trưa', desc: 'Kabigon ghé chơi rồi ngủ quên luôn', level: 12, hearts: 12 },
+    arch: { id: 'arch', name: 'Cổng hoa trái tim', desc: 'Cổng vào nông trại của hai đứa', level: 15, hearts: 15 },
+    // theo mùa: mở bán từ mùa của nó trở đi (seasons.ts)
+    xmas: { id: 'xmas', name: 'Cây thông Noel', desc: 'Đèn nhấp nháy, ngôi sao vàng trên đỉnh', level: 1, price: 400 },
+    mai: { id: 'mai', name: 'Chậu mai vàng', desc: 'Tết này nhà mình có mai nở rộ', level: 1, price: 800 },
+    balloons: { id: 'balloons', name: 'Chùm bóng bay', desc: 'Bóng bay trái tim mùa Valentine', level: 1, hearts: 10 },
+    bike: { id: 'bike', name: 'Xe đạp chở hoa', desc: 'Giỏ đầy hoa, chở bé đi dạo', level: 1, price: 1500 },
+    hammock: { id: 'hammock', name: 'Võng đung đưa', desc: 'Trưa hè nằm võng nghe gió', level: 1, price: 2000 },
+    telescope: { id: 'telescope', name: 'Kính ngắm sao', desc: 'Tối tối ngắm sao chung nè', level: 1, hearts: 20 },
+};
+
+export const DECOR_ORDER: DecorId[] = [
+    'scarecrow', 'fence', 'pond', 'lanterns', 'swing', 'doghouse', 'windmill', 'bench', 'kabigon', 'arch',
+    'xmas', 'mai', 'balloons', 'bike', 'hammock', 'telescope',
+];
+
+// ---------------- Vật phẩm ----------------
+// Phân bón: cây đang lớn rút ngắn một nửa thời gian còn lại
+export const FERTILIZER = { price: 30, level: 3, factor: 0.5, start: 3 };
+export const WINDMILL_FACTOR = 0.9;
+
+// ---------------- Ô đất ----------------
+// Ruộng 4×4 ô (lưới isometric). Thứ tự mở rộng: 6 ô đầu có sẵn, sau đó mở dần ra ngoài.
+export const GRID = 4;
+export const PLOT_CELLS: [col: number, row: number][] = [
+    [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2],
+    [3, 1], [3, 2],
+    [0, 0], [1, 0], [2, 0], [3, 0],
+    [0, 3], [1, 3], [2, 3], [3, 3],
+];
+export const START_PLOTS = 6;
+// Giá mở rộng các ô từ ô thứ 7 trở đi
+export const PLOT_COSTS: { level: number; coins: number }[] = [
+    { level: 2, coins: 150 }, { level: 3, coins: 300 }, { level: 4, coins: 500 }, { level: 5, coins: 700 }, { level: 6, coins: 900 },
+    { level: 8, coins: 1200 }, { level: 10, coins: 1600 }, { level: 12, coins: 2000 }, { level: 14, coins: 2600 }, { level: 16, coins: 3200 },
+];
+
+// ---------------- Cấp độ ----------------
+// Kinh nghiệm cần để lên cấp kế tiếp: 80 × cấp^1.8 (làm tròn 5). Ghé 2 lần/ngày thì khoảng:
+// 1 tuần → cấp 6 · 1 tháng → cấp 13 · 3 tháng → cấp 22 · 6 tháng → cấp 30 (xem pacing.test.ts)
+export const MAX_LEVEL = 50;
+export function xpToNext(level: number) {
+    return Math.round((80 * Math.pow(level, 1.8)) / 5) * 5;
+}
+export const LEVEL_HEARTS = 2; // tim thưởng mỗi lần lên cấp
+
+// Những thứ mới mở khi lên tới một cấp
+export function unlocksAt(level: number) {
+    return {
+        crops: CROP_ORDER.filter((c) => CROPS[c].level === level),
+        animals: ANIMAL_ORDER.filter((a) => ANIMALS[a].level === level),
+        decor: DECOR_ORDER.filter((d) => DECOR[d].level === level),
+        plots: PLOT_COSTS.filter((p) => p.level === level).length,
+        fertilizer: FERTILIZER.level === level,
+    };
+}
+
+// ---------------- Khách đặt hàng ----------------
+export const NPCS: Record<NpcId, { name: string; likes: ItemId[] }> = {
+    bear: { name: 'Bác Gấu', likes: ['corn', 'pumpkin', 'rice', 'egg', 'watermelon', 'carp'] },
+    rabbit: { name: 'Cô Thỏ', likes: ['carrot', 'radish', 'strawberry', 'sunflower'] },
+    cat: { name: 'Mèo Mun', likes: ['milk', 'egg', 'tomato', 'wool', 'perch', 'koi'] },
+    duck: { name: 'Chị Vịt Bầu', likes: ['rice', 'corn', 'watermelon', 'tomato', 'perch'] },
+    corgi: { name: 'Bé Corgi', likes: ['strawberry', 'egg', 'milk', 'rose'] },
+    kabigon: { name: 'Kabigon', likes: [] }, // ăn gì cũng được, mỗi tội ăn nhiều :>
+};
+
+export const NPC_ORDER: NpcId[] = ['bear', 'rabbit', 'cat', 'duck', 'corgi', 'kabigon'];
+export const ORDER_SLOTS = 3;
+export const ORDER_WAIT_MS = 40 * 60_000; // giao xong / đổi đơn thì 40 phút sau có khách mới (ghé lần sau là có đơn)
+
+// ---------------- Cây Thương Thương ----------------
+//   hearts : 6 trái tim đầu (mỗi ngày tưới một trái) — đủ 6 là xong chương, cây nở hoa
+//   total  : tổng số trái tim trong 6 mùa (mỗi mùa thêm 6 trái, lời nhắn trong dialogue.ts → TREE_TEXT.hearts)
+//   drops  : từ mùa 2: tưới đủ bấy nhiêu ngày (không cần liên tiếp) thì ra một trái tim
+export const TREE = { hearts: 6, total: 36, perSeason: 6, drops: 3, waterXp: 5 };
+
+// ---------------- Nhiệm vụ hằng ngày ----------------
+// Mỗi ngày 3 nhiệm vụ (chọn theo ngày, ai mở game cũng thấy giống nhau trong ngày). n: [ít nhất, nhiều nhất]
+export type TaskKind = 'harvest' | 'order' | 'water' | 'clean' | 'feed' | 'butterfly' | 'plant' | 'season' | 'fish';
+export const TASKS: Record<TaskKind, { n: [number, number]; needs?: 'animals' | 'pond' }> = {
+    harvest: { n: [6, 10] },
+    plant: { n: [6, 10] },
+    order: { n: [2, 4] },
+    water: { n: [5, 10] },
+    clean: { n: [2, 4] },
+    feed: { n: [3, 6], needs: 'animals' },
+    butterfly: { n: [2, 3] },
+    season: { n: [1, 2] }, // thu hoạch cây của mùa hiện tại
+    fish: { n: [2, 3], needs: 'pond' },
+};
+export const TASKS_PER_DAY = 3;
+export const taskReward = (level: number) => ({ coins: 20 + level * 6, xp: 10 + level * 4 });
+export const DAILY_BONUS = { hearts: 2, fertilizer: 2 }; // làm xong cả 3 nhiệm vụ
+
+// ---------------- Điểm danh mỗi ngày (vòng 7 ngày, ngày 7 nhiều quà nhất) ----------------
+export type StreakGift = { coins?: number; hearts?: number; fertilizer?: number };
+export const STREAK_GIFTS: StreakGift[] = [
+    { coins: 60 }, { fertilizer: 3 }, { coins: 120 }, { hearts: 2 }, { coins: 200 }, { fertilizer: 5 }, { hearts: 6, coins: 300 },
+];
+
+// ---------------- Bộ sưu tập: thu hoạch / thu đủ số lượng mỗi loại → nhận tim ----------------
+export const MEDALS = [{ n: 25, hearts: 1 }, { n: 100, hearts: 2 }, { n: 300, hearts: 4 }];
+
+// ---------------- Tình thân với hàng xóm: giao đủ số đơn cho một khách → lên mức thân, nhận quà ----------------
+export const FRIEND_STEPS = [3, 8, 15, 25, 40];
+export const FRIEND_GIFTS: StreakGift[] = [{ coins: 150 }, { fertilizer: 4 }, { hearts: 3 }, { coins: 800 }, { hearts: 8 }];
+export const FRIEND_BONUS = 0.05; // mỗi mức thân: khách trả thêm 5% xu
+
+// ---------------- Câu cá ở ao sen (mua Ao sen mới câu được) ----------------
+//   casts: số lần câu mỗi ngày · catch: tỉ lệ ra gì theo độ chuẩn của cú giật cần (tổng = 1, còn lại là trượt)
+export const FISHING = {
+    casts: 3,
+    perfect: { koi: 0.15, carp: 0.42, perch: 0.3, bottle: 0.13 },
+    good: { koi: 0.04, carp: 0.3, perch: 0.58, bottle: 0.08 },
+    xp: 4,
+};
+
+// ---------------- Thời tiết mỗi ngày (chọn theo ngày) ----------------
+//   rain: trời mưa tự tưới hết ruộng, khỏi lo đất khô
+export const WEATHER_CHANCE = { rain: 0.18, cloudy: 0.22 };
+
+// ---------------- Chợ phiên: mỗi ngày một món bán được giá gấp đôi ----------------
+export const MARKET_MULT = 2;
+
+// ---------------- Phiếu hẹn hò (đổi xu/tim lấy phiếu ngoài đời thật). Chữ của từng phiếu: dialogue.ts → VOUCHERS ----------------
+export type VoucherId = 'tea' | 'massage' | 'movie' | 'cook' | 'dinner' | 'obey' | 'photo' | 'flowers' | 'park' | 'surprise' | 'trip';
+export const VOUCHER_ORDER: VoucherId[] = ['tea', 'massage', 'movie', 'cook', 'dinner', 'obey', 'photo', 'flowers', 'park', 'surprise', 'trip'];
+export const VOUCHER_PRICES: Record<VoucherId, { coins: number; hearts?: number; level: number }> = {
+    tea: { coins: 1500, level: 3 },
+    massage: { coins: 3000, level: 5 },
+    movie: { coins: 5000, level: 7 },
+    cook: { coins: 8000, level: 9 },
+    dinner: { coins: 12000, level: 11 },
+    obey: { coins: 16000, hearts: 10, level: 13 },
+    photo: { coins: 20000, level: 15 },
+    flowers: { coins: 25000, hearts: 20, level: 17 },
+    park: { coins: 32000, level: 19 },
+    surprise: { coins: 42000, hearts: 30, level: 22 },
+    trip: { coins: 60000, hearts: 50, level: 25 },
+};

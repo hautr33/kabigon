@@ -5,7 +5,8 @@ import type { Metrics } from '../core/metrics';
 import { tex } from '../core/pixi/art';
 import { Emitter } from '../core/pixi/particles';
 import { NightSky } from '../core/pixi/sky';
-import { THEMES, type ThemeWorld } from '../themes';
+import { isUnlocked } from '../core/dates';
+import { THEMES, levelNumber, type ThemeWorld } from '../themes';
 
 export const TEASER_ID = '__next';
 
@@ -26,12 +27,14 @@ export class HomeBackdrop {
         this.sky = new NightSky(m, { shootingStars: true, sceneryMargin: 60 * m.u, sceneryKey: 'menu-scenery' });
         this.view.addChild(this.sky.view, this.fx);
 
-        for (const theme of THEMES) {
-            if (!theme.world) continue;
+        // Chương chưa tới ngày mở thì không dựng thế giới của nó: rê / chạm vào ảnh khoá chỉ hiện bầu trời bí ẩn
+        // (không lộ quà trước ngày), máy của bé cũng khỏi tốn công vẽ sẵn.
+        THEMES.forEach((theme, i) => {
+            if (!theme.world || !isUnlocked(levelNumber(i, 0))) return;
             const world = theme.world(m, this.sky);
             world.setVisibility(0);
             this.worlds.set(theme.id, { world, v: { a: 0 } });
-        }
+        });
         this.worlds.set(TEASER_ID, { world: mysteryWorld(m, this.sky), v: { a: 0 } });
 
         const u = m.u;

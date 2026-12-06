@@ -22,3 +22,33 @@ Chỉ ghi nội dung an toàn cho repo công khai. Mỗi phiên thêm entry mớ
 - Tests and evidence (command + actual result; skipped + reason; redacted local reference):
 - Open risks / limitations:
 - Next action / responsible agent / approval required:
+
+## 2026-12-06 · KBG-AUDIT-BASELINE · Codex
+
+- **Vai trò và phạm vi.** Independent Full Game Audit do owner yêu cầu, ưu tiên cảm xúc, nghệ thuật, sự dễ thương và trải nghiệm người nhận. Rà từ Home qua ba chương, bao gồm build, save/lịch, accessibility, performance, privacy, quyền tài sản và PWA. Chỉ sửa ba tài liệu review.
+- **Revision.** `feat/farm-phase1-2` tại `8565909fdb02a0a76f50105701f29643a9cc30a9`. Workspace sạch lúc chốt. Diff cuối phiên gồm `docs/audit/AUDIT_REPORT.md`, `docs/audit/FINDINGS.md`, `docs/HANDOFF.md`. Evidence browser ở `.audit-local/runtime/` với context/origin local và save giả.
+- **Skill.** Bộ full audit theo AGENTS, thêm critical thinking, accessibility và các skill về narrative, cozy art/pixel, puzzle, farm economy và audio. Danh sách và độ phủ chi tiết ở [AUDIT_REPORT.md](audit/AUDIT_REPORT.md).
+- **Quyết định reviewer.** HOLD. `KBG-001` là P0 đường xóa save production, xác nhận từ đường import và artifact. `KBG-002`–`KBG-007` là P1 cần xử lý trước release, gồm phạm vi công khai, Tiệm Bánh ngang, ghi đè giữa tab, bàn phím, lỗi tải asset và quyền phân phối. `KBG-008`–`KBG-013` là P2, ưu tiên làm rõ Cây Thương Thương khi điều hướng tới, giữ đường xem lại và hỗ trợ đọc thoải mái. Mọi mục đang OPEN. [FINDINGS.md](audit/FINDINGS.md)
+- **Kết quả kiểm.** Typecheck exit 0, unit suite 64/64, build exit 0, cài từ cache trên snapshot HEAD exit 0, `npm audit --omit=dev` exit 0 với 0 advisory. Chrome preview 1280×800, 390×844 và 844×390. Đã đi luồng Home, sao/retry và ba cảnh thưởng sao qua lối tắt có sẵn, hoàn thành ba puzzle bakery desktop, nhận sổ nông trại và xác minh cột mốc với fixture. Test qua 0h, hai tab, offline root/subpath, save JSON hỏng và asset fail đã chạy. Bảng chi tiết, giới hạn và điểm tạm 70,55/94 ở báo cáo.
+- **Điều còn mở.** Chưa nghe âm thanh thật, hoàn thành tự nhiên cả ba màn sao, chơi hết tutorial farm và các mùa, chạy trên thiết bị thật hoặc xác minh nâng cấp PWA từ bản trước. Không có dữ liệu phản ứng của người nhận. Chưa kiểm tra bản Pages đang chạy hoặc phạm vi lịch sử remote.
+- **Bàn giao.** Owner duyệt thứ tự và phạm vi sửa, xác nhận chính sách tiết lộ nội dung và quyền asset. Claude phản hồi từng ID trong finding và bàn giao revision sửa kèm bằng chứng. Codex re-audit trên revision mới. Owner quyết định phát hành sau re-audit.
+
+## 2026-12-06 · KBG-RESPONSE-BASELINE · Claude Code
+
+- **Vai trò và phạm vi.** Lead Developer & Creative Director. Owner yêu cầu xác minh, phản biện từng finding baseline và đề xuất roadmap; chưa duyệt sửa source. Chỉ sửa `docs/audit/FINDINGS.md` (trường phản hồi developer, cột Status), `docs/planning/BACKLOG.md`, `docs/HANDOFF.md`. Không sửa nội dung evidence của reviewer.
+- **Revision.** `feat/farm-phase1-2` tại `8565909`. Dirty diff trước phiên: ba tài liệu của Codex (`HANDOFF.md`, `AUDIT_REPORT.md`, `FINDINGS.md`) chưa commit; phiên này thêm phản hồi vào chúng và `BACKLOG.md`. Không đụng `AUDIT_REPORT.md`.
+- **Cách xác minh.** Đọc mã tại các dòng Codex dẫn và vùng lân cận. Không chạy browser; KBG-003, KBG-009 chấp nhận dựa trên evidence runtime của Codex. `npm run typecheck` exit 0; `npm test` 64/64 pass. Chưa chạy build (không đổi mã).
+- **Kết luận.** 13/13 ACCEPTED, không dispute. KBG-002, KBG-007 cần owner quyết định. Phát hiện thêm khi xác minh KBG-001: mọi cờ URL thử nghiệm (`?farmdev`, `?farmhour`, `?farmseason`, `?date`, `?all`) đều sống ở production; `?farmdev` lưu `clockOffset` vào save nên lệch giờ vĩnh viễn. Đề nghị Codex ghi nhận vào KBG-001 hoặc ID mới. Thêm ghi chú: `CREDITS.txt` cấm phân phối lại sheet trong khi sheet được track trong repo công khai (KBG-007). Phản biện KBG-002: site tĩnh không giữ được bí mật bằng mã client; rủi ro chính là repo công khai, không chỉ bundle.
+- **Roadmap.** G0 hotfix an toàn → G1 luồng chính P1 → G2 khoảnh khắc cảm xúc/thoải mái → G3 "Xem lại" (cần proposal + Codex design review); song song owner quyết định quyền riêng tư và quyền asset. Chi tiết trong [BACKLOG.md](planning/BACKLOG.md).
+- **Rủi ro mở.** Hôm nay là mùng 6/12/2026, chương nông trại mở; nếu Pages đang phát `8565909`, KBG-001 và cờ `?farmdev` đang sống. Âm thanh chưa nghe. Chưa kiểm tra bản Pages thật.
+- **Next.** Owner duyệt giai đoạn và trả lời KBG-002/KBG-007. Claude triển khai phạm vi đã duyệt, ghi SHA và bằng chứng. Codex re-audit.
+
+## 2026-12-06 · KBG-FIX-CH3 · Claude Code
+
+- **Phạm vi owner duyệt.** Sửa chương 3 trước, mục 1–7: KBG-001 (tắt luôn `?date`, `?all` ở production; không migration `clockOffset`), KBG-004, KBG-006, KBG-012, KBG-009, phần farm của KBG-005 và KBG-011.
+- **Revision.** Base `8565909` → fix `f39cf4b` trên `feat/farm-phase1-2`. Các tài liệu (`FINDINGS.md`, `BACKLOG.md`, `HANDOFF.md`, `AUDIT_REPORT.md` của Codex) vẫn chưa commit.
+- **Thay đổi.** Mới: `src/core/qa.ts`, `src/core/qa.test.ts`, `src/themes/03-nong-trai/tabGuard.ts`, `src/ui/LoadBoundary.tsx`. Sửa: `dates.ts`, `clock.ts`, `seasons.ts`, `store.ts` (export `SAVE_KEY`, listener `storage`), `FarmGame.tsx`, `FarmScene.ts` (`greetTree`), `ui/Extras.tsx`, `ui/Panels.tsx`, `farm.css`, `farm-pixel.css`, `dialogue.ts` (`LOADING`, `ELSEWHERE`, nhãn loa), `home/text.ts` (`LOAD_FAIL`), `App.tsx`, `vite.config.ts`, `package.json` (`build:qa`), `.gitignore`, `README.md`. Không đổi save schema, data/pacing hay art.
+- **Kiểm tra.** `npm run typecheck` exit 0; `npm test` 6 file / 67 ca pass (thêm 3 ca QA gate); `npm run build` exit 0, precache 73 mục / 5.339,99 KiB. Không chạy browser: chưa có screenshot cho thẻ lỗi tải, thẻ nhiều tab, `greetTree`, viền focus; chưa nghe âm thanh; chưa test offline/SW.
+- **Rủi ro mở.** Trình duyệt không có BroadcastChannel chỉ còn lớp `storage` rehydrate (khoảng race ms giữa hai lần ghi). `LoadBoundary` cũng bắt lỗi render thật, nút Tải lại có thể lặp nếu lỗi do code. Ngưỡng thu gọn bảng Hôm nay (≤720×≤520) lấy theo mặc định có sẵn. Câu chữ mới cần owner đọc duyệt giọng văn.
+- **Next.** Owner duyệt câu chữ mới và quyết định push. Codex re-audit `f39cf4b` (KBG-001/004/006/009/012, một phần KBG-005/011) với browser. Còn lại: G1 Tiệm Bánh ngang, bàn phím Home/menu, G2–G3, KBG-002/007 chờ owner.
+

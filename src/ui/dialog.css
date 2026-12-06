@@ -28,6 +28,11 @@
    (.glass.dialog-card: cần 2 class để thắng nền mặc định của .glass) */
 .glass.dialog-card {
     width: min(560px, calc(100vw - 32px));
+    /* thư dài (vd: thư 6 tháng) trên điện thoại nhỏ: cuộn bên trong khung, nút bấm không bị đẩy ra ngoài màn hình */
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 40px 44px 34px;
     text-align: center;
     background: linear-gradient(180deg, rgba(34, 24, 74, 0.86), rgba(16, 11, 40, 0.9));

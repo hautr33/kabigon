@@ -11,20 +11,20 @@ export const SIGN = 'Nông trại của bé Trăm';
 // ---------------- Mở đầu: thư tròn 6 tháng ----------------
 export const INTRO = [
     {
-        title: 'Tròn 6 tháng gòi nè :heart-gold:',
-        body: 'Hôm nay là [[{date}]], tròn [[6 tháng]] anh được thương bé.\nSáu tháng nghe thì ngắn xíu à,\nmà anh thấy tụi mình đã cùng nhau gieo được\nbiết bao nhiêu điều dễ thương lunnn.',
-        button: 'Rồi sao nữa nèee',
+        title: 'Tròn 6 tháng òi nà :heart-gold:',
+        body: 'Hôm nay là [[{date}]], tròn [[6 tháng]] tụi mình yêu nhau.\nSáu tháng nghe thì có vẻ ngắn,\nmà anh thấy tụi mình đã cùng nhau\nlàm được quá chời thứ lunnn.',
+        button: 'Rồi sao nữa nàaa',
     },
     {
-        title: 'Anh có quà cho bé nè :sparkles:',
-        body: 'Anh nghĩ hoài hong biết tặng gì cho xứng với 6 tháng này,\nnên anh quyết định tặng bé [[nguyên một mảnh đất]] luôn :>>\nTừ hôm nay, bé chính thức là [[chủ nông trại]] gòi đó!',
+        title: 'Anh có quà cho bé nà :sparkles:',
+        body: 'Nhân dịp kỷ niệm 6 tháng này,\nanh quyết định tặng bé [[nguyên một mảnh đất]] luôn :>>\nTừ hôm nay, bé chính thức là [[chủ nông trại]] gòi đó!',
         button: 'Mở quà ra coi!',
     },
 ];
 
 export const INTRO_AFTER = {
-    title: 'Mình cùng trồng nha :heart:',
-    body: 'Ở nông trại này, mỗi hạt giống bé gieo là một ngày tụi mình bên nhau.\nCó hôm nắng, có hôm mưa, có hôm phải nhổ cỏ bắt sâu,\nnhưng anh tin mùa nào tụi mình cũng sẽ có quả ngọt nàaa.',
+    title: 'Mình cùng nhau trồng cây và nuôi cá nhaaa :heart:',
+    body: 'Anh làm cho bé một cái nông trại nhỏ nè,\nđể những lúc bé rảnh hay mệt thì có một chỗ để ghé chơi.\nBé muốn trồng gì, nuôi gì cũng được hết nàaa.',
     button: 'Bắt đầu thuiii!',
 };
 
@@ -55,17 +55,17 @@ export const DEED = {
 export const MASCOT = 'Gà Bông';
 // Mỗi bước tương ứng một việc bé cần làm; làm xong tự qua bước sau
 export const TUTORIAL = [
-    'Chào chủ nông trại mới! Em là [[Gà Bông]] nè :3\nÔ giữa có [[củ cải chín]] gòi, bé chọn [[Giỏ]] rồi bấm vào ô đó để thu hoạch nha!',
-    'Giỏi quá chời! Ô vừa hái xong phải xới lại nè.\nBé chọn [[Cuốc]] rồi bấm vào ô đó nha.',
-    'Giờ mình gieo hạt nè: chọn [[Hạt giống]] → [[Củ cải]], rồi bấm vào ô đất đã xới.\nGiữ chuột rồi [[kéo qua nhiều ô]] cũng được luôn á!',
+    'Chào Bé Trăm! Em là [[Gà Bông]] nè :3\nÔ giữa có [[củ cải chín]] gòi, bé chọn [[Giỏ]] rồi bấm vào ô đó để thu hoạch nha!',
+    'Giỏi quá chời lunnn! Ô vừa hái xong phải xới lại nè.\nBé chọn [[Cuốc]] rồi bấm vào ô đó nha.',
+    'Giờ mình gieo hạt nè: chọn [[Hạt giống]] → [[Củ cải]], rồi bấm vào ô đất đã xới.\nGiữ chuột hoặc chạm giữ rồi [[kéo qua nhiều ô]] cũng được luôn nàaa!',
     'Đất khô queo gòi, chọn [[Bình tưới]] tưới cho hạt mau lớn nha :sparkles:',
     '[[Bác Gấu]] đang cần 3 củ cải nè.\nBé bấm [[Đơn hàng]] (hoặc cái bảng gỗ) để giao cho bác nha!',
     'Còn một điều quan trọng nhất nè: [[Cây Thương Thương]].\nMỗi ngày bé tưới cây được [[một lần]], tưới rồi cây sẽ ra [[trái tim]],\ntrong đó có lời anh Hậu muốn nói với bé đó!',
-    'Trái tim chín gòi kìa! Bé bấm vào để hái nha :heart:',
-    'Xong gòi đó! Giờ nông trại là của bé.\nTrồng rau, nuôi gà, giao hàng, mở rộng đất... Rảnh lúc nào thì ghé lúc đó nha, nông trại đợi bé được mà :heart-gold:',
+    'Trái tim xuất hiện òi nàa! Bé bấm vào để hái nha :heart:',
+    'Xong gòi đó! Giờ nông trại là của bé.\nTrồng rau, nuôi gà, giao hàng, mở rộng đất...\nBé rảnh lúc nào thì ghé lúc đó nha, nông trại đợi bé được nà :heart-gold:',
 ];
 export const TUTORIAL_SKIP = 'Bỏ qua';
-export const TUTORIAL_DONE = 'Dạ, em biết gòi!';
+export const TUTORIAL_DONE = 'Dạ, bé biết òi!';
 
 // ---------------- Công cụ & menu ----------------
 export const TOOLS: Record<ToolId, { name: string; hint: string }> = {
@@ -92,7 +92,7 @@ export const HUD = {
 
 // ---------------- Lời nhắc khi thao tác ----------------
 export const SAY = {
-    coins: 'Hong đủ xu gòi bé ơi :<',
+    coins: 'Hong đủ xèng ùi bé :<',
     hearts: 'Chưa đủ tim nè, chăm cây thêm xíu nha :heart:',
     level: 'Lên cấp cao hơn mới mở được nha',
     busy: 'Ô này đang có cây nè',
@@ -231,17 +231,17 @@ export const LEVEL_UP = {
 };
 
 export const LEVEL_LINES: Record<number, string> = {
-    2: 'Lên cấp 2 gòi! Bé trồng cây giỏi ghê á :3',
+    2: 'Lên cấp 2 gòi! Bé trồng cây giỏi quá chời lunn á :3',
     3: 'Cấp 3 nè! Có bắp để mai mốt nuôi gà đó.',
-    4: 'Cấp 4! Có [[ao sen]] gòi, mua ao là câu cá được mỗi ngày nha :sparkles:',
+    4: 'Cấp 4! Có [[ao sen]] gòi, mua ao là câu cá được mỗi ngày lunn :sparkles:',
     5: 'Cấp 5 gòi! Dâu tây mở gòi đó, ngọt y như bé vậy :>>',
-    6: 'Cấp 6! Sáu tháng, cấp sáu, anh thương bé nhiều hơn sáu lần :heart:',
+    6: 'Cấp 6 ùi nàaa! Bé Trăm giỏi quá chời lunnn :heart:',
     7: 'Cấp 7 nè! Cối xay gió quay quay, cây lớn nhanh hơn xíu.',
     8: 'Cấp 8! Có ghế đôi cho hai đứa ngồi ngắm ruộng gòi.',
     9: 'Cấp 9! Bạn bò sữa muốn về nông trại mình ở nè.',
     10: 'Cấp 10! Bé là nông dân siêu cấp vũ trụ luôn á :stars:',
     12: 'Cấp 12! Hoa hồng nở gòi, anh trồng tặng bé nha :heart-gold:',
-    15: 'Cấp 15 nè! Bé chăm vườn còn giỏi hơn anh chăm bé nữa :>>',
+    15: 'Cấp 15 ùi nàaa! Bé Trăm của anh giỏi quá chời,\nchắc phải phong bé làm bà chủ nông trại siêu cấp vũ trụ ùi :>>',
     20: 'Cấp 20! Nông trại này nổi tiếng khắp xóm Thương Thương gòi đó.',
     25: 'Cấp 25! Gà Bông nói bé là chủ nông trại giỏi nhất nó từng gặp :3',
     30: 'Cấp 30! Anh hết lời khen gòi, chỉ biết thương thôi :heart-gold:',
@@ -258,50 +258,50 @@ export const TREE_TEXT = {
     pick: 'Hái trái tim nè',
     progress: (n: number, total: number) => `${n}/${total} trái tim`,
     eyebrow: (n: number) => `Trái tim thứ ${n}`,
-    button: 'Thương anh lunnn :heart-gold:',
+    button: 'Cất trái tim :heart-gold:',
     // Lời nhắn trong 36 trái tim (6 trái mỗi mùa, xếp theo mùa). Đã hái thì đọc lại được trong Hộp thư → Trái tim.
     // from: 'YYYY-MM-DD' = lời nhắn gắn với một ngày, chỉ hiện từ ngày đó (trước đó trái tim lấy lời nhắn khác cùng mùa)
     hearts: [
-        { title: 'Điều may mắn nhất :heart:', body: 'Cảm ơn bé đã cho anh được thương bé.\nNăm nay anh gặp nhiều chuyện lắm,\nmà chuyện may mắn nhất vẫn là có bé.' },
-        { title: 'Giọng của bé :sparkles:', body: 'Anh thích nghe bé kể chuyện,\nchuyện gì cũng được, nhỏ xíu cũng được.\nGiọng bé là bài nhạc anh nghe hoài hong chán á.' },
+        { title: 'Điều may mắn nhất :heart:', body: 'Cảm ơn bé vì đã xuất hiện trong cuộc sống của anh nhaaa.\nNăm nay anh gặp nhiều chuyện lắm,\nnhma anh thấy mình may mắn vì có bé á.' },
+        { title: 'Giọng của bé :sparkles:', body: 'Anh thích nghe bé kể chuyện lắm,\nkể cả mấy chuyện linh tinh hong có gì đặc biệt á.\nKiểu chỉ cần nghe bé nói chuyện thôi là anh thấy vui ùi.' },
         { title: 'Chỗ dựa nhỏ :hearts:', body: 'Những hôm bé mệt, anh mong mình là chỗ để bé dựa vào.\nBé hong cần phải mạnh mẽ một mình đâu,\ncó anh ở đây mà.' },
         { title: 'Lúc nào cũng thương :heart-sparkle:', body: 'Anh thương lúc bé cười, thương cả lúc bé dỗi,\nthương lúc bé ngái ngủ nói chuyện lèm bèm nữa.\nBé lúc nào cũng dễ thương hết trơn á :>>' },
         { title: 'Lời hứa nhỏ :heart-gold:', body: 'Anh hứa sẽ kiên nhẫn hơn, lắng nghe nhiều hơn,\nvà nắm tay bé chặt hơn nữa.\nCó gì bé cứ nói với anh nha, mình cùng sửa.' },
         { title: 'Mùa đầu tiên :stars:', body: 'Sáu tháng chỉ mới là mùa đầu tiên thôi đó.\nAnh muốn cùng bé trồng thêm thiệt nhiều mùa nữa,\nmùa nào cũng có bé ở bên cạnh.' },
         // ---- Mùa 2 · Mùa Hoa Tết (từ 06/01/2027) ----
-        { title: 'Tay lạnh :heart:', body: 'Tháng Giêng trời se se lạnh,\ntay bé lạnh thì đưa đây anh nắm cho ấm.\nTúi áo anh lúc nào cũng chừa một chỗ cho tay bé á.' },
-        { title: 'Dọn nhà đón Tết :sparkles:', body: 'Người ta dọn nhà đón Tết,\ncòn anh dọn lòng mình để chỗ nào cũng có bé.\nMà hình như bé chiếm hết chỗ từ lâu gòi :>>' },
+        { title: 'Tay lạnh :heart:', body: 'Tay bé mà lạnh thì đưa anh nắm nà,\nanh nắm một xíu cho tay bé ấm lên :>>' },
+        { title: 'Dọn nhà đón Tết :sparkles:', body: 'Tết này anh muốn dành thiệt nhiều thời gian để đi chơi với bé.\nMình tìm mấy chỗ xinh xinh rồi đi chơi chung nhaaa :>>' },
         { title: 'Điều ước đầu năm :stars:', body: 'Năm mới anh hong ước gì nhiều đâu.\nAnh chỉ ước bé khoẻ mạnh, bé vui,\nvà năm nào anh cũng được đón giao thừa cùng bé.' },
         { title: 'Lì xì :heart-gold:', body: 'Năm nay anh lì xì bé một bao đặc biệt:\nbên trong có thiệt nhiều thương thương,\nxài hoài hong hết, hết thì anh nạp thêm nha.' },
         { title: 'Hoa mai :heart-sparkle:', body: 'Hoa mai nở vàng cả sân,\nmà anh nhìn hoài vẫn thấy bé cười đẹp hơn.\nTết nào có bé cũng là Tết vui nhất.' },
         { title: 'Pháo hoa :hearts:', body: 'Lúc pháo hoa nổ giữa trời,\nngười ta ngước lên nhìn trời,\ncòn anh chỉ muốn quay sang nhìn bé thôi.' },
         // ---- Mùa 3 · Mùa Xuân Hồng (từ 06/02/2027) ----
-        { from: '2027-02-06', title: 'Mùng 1 Tết :heart-gold:', body: 'Năm nay mùng 1 Tết rơi đúng mùng 6 luôn á bé.\nHình như cả trời đất cũng biết\nngày này là ngày đặc biệt của tụi mình.' },
+        { from: '2027-02-06', title: 'Mùng 1 Tết :heart-gold:', body: 'Trùng hợp ghê hăm bé,\nmùng 1 Tết năm nay lại đúng mùng 6.\nVừa được chúc Tết bé, vừa được chúc mừng kỷ niệm tụi mình lunnn.' },
         { from: '2027-02-14', title: 'Valentine :heart:', body: 'Valentine anh hong cần sô-cô-la đâu,\nanh có bé là ngọt đủ cả năm gòi.\nMà bé tặng thì anh vẫn nhận nha :>>' },
         { title: 'Hoa đào :sparkles:', body: 'Cánh đào bay lả tả ngoài vườn,\nanh nhặt một cánh kẹp vào sổ,\nđể sau này mở ra là nhớ mùa xuân có bé.' },
-        { title: 'Đi chùa đầu năm :stars:', body: 'Đầu năm anh đi chùa, anh hong xin gì cho anh.\nAnh xin cho bé bình an,\ncòn phần anh thì anh có bé là đủ gòi.' },
-        { title: 'Tám tháng :heart-sparkle:', body: 'Tám tháng gòi đó bé.\nSố 8 nằm xuống là vô cực,\ny như anh muốn thương bé hoài hoài hong hết.' },
-        { title: 'Xuân của anh :hearts:', body: 'Người ta đợi mùa xuân mỗi năm một lần,\ncòn anh thì có xuân mỗi ngày,\ntại xuân của anh tên là Trăm á.' },
+        { title: 'Đi chùa đầu năm :stars:', body: 'Đầu năm nếu có đi chùa,\nanh muốn cầu cho bé khỏe mạnh, bình an,\nvà cho tụi mình có thêm nhiều ngày vui vẻ bên nhau.' },
+        { title: 'Tám tháng :heart-sparkle:', body: 'Mới đó mà tụi mình yêu nhau được 8 tháng ùi á.\nAnh vẫn còn muốn cùng bé làm quá chời thứ nữa lunnn :>>' },
+        { title: 'Đi chơi mùa xuân :hearts:', body: 'Mùa xuân này anh muốn cùng bé đi chơi,\ntìm mấy chỗ có hoa xinh xinh rồi chụp hình cho bé.\nNghĩ tới thôi là anh thấy vui ùi :>>' },
         // ---- Mùa 4 · Mùa Nắng Ấm (từ 06/03/2027) ----
         { from: '2027-03-08', title: 'Mùng 8 tháng 3 :heart-gold:', body: 'Ngày của phụ nữ nè!\nCảm ơn bé vì đã là cô gái dịu dàng, mạnh mẽ\nvà dễ thương nhất mà anh từng biết.' },
-        { title: 'Nắng ấm :sparkles:', body: 'Tháng Ba nắng ấm dần lên,\ny như cái cảm giác mỗi lần bé nhắn tin cho anh,\nấm từ màn hình ấm vô tới tim luôn.' },
+        { title: 'Tin nhắn của bé :sparkles:', body: 'Có những hôm anh đang làm việc mệt,\nchỉ cần thấy bé nhắn tin thôi là anh thấy vui hơn hẳn á.\nNhớ bé quá chời :>>' },
         { title: 'Chở bé đi chơi :heart:', body: 'Anh muốn chở bé đi một vòng thành phố,\nhong cần đi đâu xa,\nchỉ cần bé ngồi sau ôm anh là đủ gòi.' },
         { title: 'Bé giỏi lắm :stars:', body: 'Anh biết dạo này bé bận nhiều chuyện lắm.\nBé đã cố gắng rất nhiều gòi đó,\nanh tự hào về bé lắm luôn.' },
-        { title: 'Chín tháng :heart-sparkle:', body: 'Chín tháng bên nhau,\nchín là "cửu" nghe giống "cửu" trong trường cửu đó,\nlâu dài ơi là lâu dài nha bé.' },
+        { title: 'Chín tháng :heart-sparkle:', body: '9 tháng ùi nàaa,\ncòn 3 tháng nữa là tụi mình yêu nhau được một năm lunnn.\nNhanh ghê á bé.' },
         { title: 'Ngủ ngon :moon:', body: 'Tối nay bé nhớ ngủ sớm nha.\nAnh hong ở bên cạnh được thì gửi vô giấc mơ của bé\nmột cái ôm thiệt chặt nè.' },
         // ---- Mùa 5 · Mùa Trái Ngọt (từ 06/04/2027) ----
         { title: 'Trái ngọt :heart:', body: 'Người ta nói trồng cây lâu thì mới có trái ngọt.\nTụi mình chăm nhau mười tháng gòi,\nngọt nhiều lắm gòi á bé.' },
-        { title: 'Cãi nhau :hearts:', body: 'Có hôm tụi mình giận nhau,\nmà giận xong anh lại thấy thương bé nhiều hơn.\nCảm ơn bé đã luôn cùng anh làm lành.' },
+        { title: 'Cãi nhau :hearts:', body: 'Có những hôm tụi mình hong hiểu nhau, làm nhau buồn nữa.\nNhma anh vẫn mong tụi mình sẽ hiểu nhau thêm một xíu\nvà biết cách thương nhau hơn á.' },
         { title: 'Mưa đầu mùa :sparkles:', body: 'Mưa đầu mùa mát rượi,\nanh muốn cùng bé ngồi nghe mưa,\nuống ly trà, kể chuyện linh tinh tới tối.' },
         { title: 'Nụ cười :heart-gold:', body: 'Hôm nào anh mệt, anh mở hình bé ra coi.\nBé cười một cái là anh sạc đầy pin liền,\nbé là cục sạc dự phòng của anh đó.' },
-        { title: 'Mười tháng :heart-sparkle:', body: 'Mười tháng, mười điểm.\nAnh chấm cho bé mười điểm tuyệt đối,\ncòn anh thì xin bé cho anh thêm thời gian để giỏi hơn nha.' },
+        { title: 'Mười tháng :heart-sparkle:', body: 'Kỷ niệm 10 tháng yêu công chúa nàaa.\nAnh vẫn còn muốn dẫn công chúa đi chơi nhiều nhiều lắm :>>' },
         { title: 'Mai sau :stars:', body: 'Anh hay nghĩ về mai sau,\nmà mai sau nào anh nghĩ tới cũng có bé trong đó.\nChắc tại bé là tương lai của anh gòi.' },
         // ---- Mùa 6 · Mùa Hè Oải Hương (từ 06/05/2027) ----
-        { title: 'Đầu hè :sparkles:', body: 'Hè tới gòi, trời nóng mà tim anh còn nóng hơn,\ntại nhớ bé quá chừng.\nBé nhớ uống nhiều nước nha.' },
+        { title: 'Đầu hè :sparkles:', body: 'Trời nóng quá chời ùi, bé nhớ uống nước nhiều nhiều nha.\nHôm nào mình đi ăn kem i :3' },
         { title: 'Ngắm sao :stars:', body: 'Tối nay trời nhiều sao lắm.\nAnh đếm hoài hong hết,\ny như mấy lý do anh thương bé vậy đó.' },
         { title: 'Oải hương :heart:', body: 'Người ta nói hoa oải hương là lời hứa chờ đợi.\nAnh hứa nè: dù bao lâu,\nanh vẫn chờ, vẫn thương, vẫn ở đây.' },
-        { title: 'Mười một tháng :heart-sparkle:', body: 'Mười một tháng, hai số 1 đứng cạnh nhau,\ngiống anh với bé đó,\nđi đâu cũng đi chung một hàng.' },
-        { title: 'Cảm ơn :heart-gold:', body: 'Cảm ơn bé đã chăm nông trại này gần một năm.\nMỗi ô đất, mỗi bông hoa,\nanh đều biết là bé đã ghé thăm, đã thương nó.' },
+        { title: 'Mười một tháng :heart-sparkle:', body: 'Còn đúng một tháng nữa là tròn một năm tụi mình yêu nhau ùi.\nAnh cũng đang háo hức lắm á :>>' },
+        { title: 'Cảm ơn :heart-gold:', body: 'Cảm ơn bé vì đã ghé cái nông trại nhỏ anh làm nhaaa.\nHong cần phải trồng được thiệt nhiều cây đâu,\nchỉ cần bé thấy vui khi chơi là anh vui ùi.' },
         { title: 'Sắp một năm :hearts:', body: 'Sắp tròn một năm gòi bé ơi.\nMột năm nghe thì dài, mà sao anh thấy nhanh quá,\nchắc tại ở cạnh bé vui quá trời.' },
     ],
     // Từ mùa 2: tưới đủ vài ngày mới ra một trái tim
@@ -333,7 +333,7 @@ export const MAIL = {
     bottlesEmpty: 'Chưa vớt được chai thư nào. Câu cá ở ao sen thỉnh thoảng có nha :envelope:',
     replay: 'Xem lại lúc cây nở hoa',
     bottle: (n: number) => `Chai thư số ${n}`,
-    button: 'Thương anh lunnn :heart-gold:',
+    button: 'Bé đọc xong ùi :heart-gold:',
 };
 
 // Gợi ý cách mở từng lá thư (hiện trong hộp thư khi thư còn khoá).
@@ -369,7 +369,7 @@ export const LETTER_HINTS: Record<LetterId, string | null> = {
 export const LETTERS: Record<LetterId, { title: string; body: string }> = {
     intro: {
         title: 'Thư tròn 6 tháng',
-        body: 'Hôm nay là [[{date}]], tròn [[6 tháng]] anh được thương bé.\nAnh tặng bé mảnh đất nhỏ này,\nđể mỗi ngày tụi mình cùng gieo thêm một điều dễ thương.\nCảm ơn bé đã đến bên anh nha :heart-gold:',
+        body: 'Hôm nay là [[{date}]], tròn [[6 tháng]] tụi mình yêu nhau ùi nàaa.\n\nAnh muốn làm một cái gì đó đặc biệt cho bé, một cái gì đó mà sau này bé vẫn có thể mở ra chơi mỗi khi bé muốn.\n\nNên anh làm cho bé một cái nông trại nhỏ nè, có cây cối, có mấy bạn động vật xinh xinh, có cả những lời anh muốn nói với bé mà anh giấu ở trong đây nữa :>>\n\nBé cứ từ từ khám phá nhaaa, hong cần phải vội đâu.\nMừng 6 tháng yêu nhau nha bé yêu của anh :heart-gold:',
     },
     firstHarvest: {
         title: 'Vụ mùa đầu tiên',
@@ -409,11 +409,11 @@ export const LETTERS: Record<LetterId, { title: string; body: string }> = {
     },
     level10: {
         title: 'Cấp 10 lunnn',
-        body: 'Bé chăm vườn kiên nhẫn quá trời.\nCảm ơn bé đã kiên nhẫn với anh nữa,\nanh biết anh còn vụng về nhiều lắm, nhưng anh sẽ cố gắng hoài nha.',
+        body: 'Bé lên cấp 10 lunnn, giỏi quá chời á :>>\n\nThiệt ra anh biết đôi lúc anh vẫn còn vụng về lắm, có nhiều thứ anh nghĩ là mình đã làm tốt rồi, nhma lại chưa thực sự tốt như anh nghĩ.\n\nAnh cũng muốn mình ngày càng hiểu bé hơn, để có thể thương bé theo cách mà bé cảm nhận được á.',
     },
     tree6: {
         title: 'Cây Thương Thương nở hoa :heart-sparkle:',
-        body: 'Sáu trái tim, sáu tháng, một người anh thương nhất.\nCây này sẽ nở hoa mãi ở đây,\ny như anh sẽ thương bé mãi mãi vậy đó.\n\nMùng 6 zui zẻ nha [[bé Trăm]] :heart-gold:',
+        body: 'Tadaaaa, Cây Thương Thương của bé nở hoa ùi nà :heart-sparkle:\n\nHong biết trong 6 trái tim vừa rồi có cái nào làm bé cười hong ta :>>\nAnh vẫn còn giấu nhiều thứ trong cái nông trại này lắm, nhma anh muốn để dành cho bé từ từ khám phá.\n\nAnh vẫn còn muốn làm thêm nhiều thứ xinh xinh cho bé nữa.\nThương [[bé Trăm]] của anh nhiều lắm lunnn :heart-gold:',
     },
     season2: {
         title: 'Bảy tháng · Mùa Hoa Tết',
@@ -441,7 +441,7 @@ export const LETTERS: Record<LetterId, { title: string; body: string }> = {
     },
     level15: {
         title: 'Cấp 15 gòi đó',
-        body: 'Bé biết hông, mỗi lần thấy bé lên cấp,\nanh vui y như chính anh được lên cấp vậy.\nTại vì chuyện gì của bé cũng là chuyện của anh mà :>>',
+        body: 'Bé biết hong, mỗi lần thấy bé lên cấp,\nanh vui y như chính anh được lên cấp vậy :>>\nAnh cũng muốn được nghe bé kể mấy chuyện nhỏ nhỏ trong ngày nữa á.',
     },
     level20: {
         title: 'Hai mươi',
@@ -547,7 +547,7 @@ export const TASK_TEXT: Record<TaskKind, (n: number, crop: string) => string> = 
 };
 
 export const CHECKIN = {
-    title: 'Điểm danh nè!',
+    title: 'Quà cho bé nèee!',
     body: (visits: number) => (visits <= 1 ? 'Bé ghé nông trại hôm nay, anh vui lắm á :heart:' : `Lần ghé thứ [[${visits}]] nè, có quà nhỏ cho bé :sparkles:`),
     button: 'Nhận quà',
     today: 'Hôm nay',
@@ -555,7 +555,7 @@ export const CHECKIN = {
 
 // ---------------- Bấm vào các bạn trong nông trại ----------------
 export const MASCOT_TIPS = [
-    'Giữ chuột rồi [[kéo qua nhiều ô]] để làm một lúc nha!',
+    'Giữ chuột hoặc chạm giữ rồi [[kéo qua nhiều ô]] để làm một lúc nha!',
     'Ô đất khô thì tưới nước nha, để khô tới lúc hái là bị hụt nông sản đó :sparkles:',
     'Giao [[đơn hàng]] được nhiều xu hơn bán ở kho nè',
     '[[Bướm vàng]] bay qua thì bấm vào bắt nha, có quà đó!',
@@ -576,7 +576,7 @@ export const HOUSE_LINE = 'Nhà của bé nè! Thư anh gửi nằm trong hộp 
 export const BUTTERFLY = { coins: (n: number) => `+${n} xu`, heart: '+1 tim' };
 export const DECOR_LINES: Partial<Record<string, string[]>> = {
     xmas: ['Giáng sinh an lành nha bé :sparkles:', 'Ông già Noel nói năm nay bé ngoan nhất xóm đó'],
-    mai: ['Mai nở vàng rực luôn, Tết tới gòi :heart-gold:', 'Chúc bé năm mới an khang, thương anh nhiều hơn :>>'],
+    mai: ['Mai nở vàng rực luôn, Tết tới gòi :heart-gold:', 'Chúc bé năm mới thiệt nhiều niềm vui, khỏe mạnh,\năn ngon ngủ ngon nhaaa :>>'],
     balloons: ['Bóng bay trái tim, bay lên tới chỗ anh luôn nè :heart:', 'Valentine zui zẻ nha bé!'],
     bike: ['Leng keng! Lên xe anh chở đi hái hoa nè', 'Giỏ xe đầy hoa, mà bé vẫn là bông đẹp nhất'],
     hammock: ['Nằm võng nghe gió, mát rượi luôn :3', 'Đung đưa đung đưa... buồn ngủ quá Zzz'],
@@ -608,7 +608,7 @@ export const TODAY = {
     fish: (n: number) => `Câu cá (còn ${n} lần)`,
     mail: (n: number) => `Đọc ${n} lá thư mới`,
     market: (item: string) => `Chợ phiên: ${item} giá ×2`,
-    nextVisit: (when: string) => `Ghé lại lúc ${when} nha, cây chín đó`,
+    nextVisit: (when: string) => `Cây chín lúc ${when} nà`,
 };
 
 // ---------------- Câu cá ----------------
@@ -633,13 +633,13 @@ export const FISH_TEXT = {
 export const BOTTLE_LINES = [
     'Ai vớt được chai này thì người đó là người anh thương nhất. Là bé đó :heart:',
     'Hôm nay bé ăn cơm chưa? Ăn no rồi mới câu cá tiếp nha :3',
-    'Biển rộng mênh mông mà chai thư vẫn trôi tới tay bé, y như anh vậy.',
+    'Ủa, chai thư ở đâu ra z ta?\nHình như anh lén thả xuống ao cho bé á :>>',
     'Lời nhắn bí mật: anh nhớ bé :heart-gold:',
     'Nếu bé đang mệt thì nghỉ xíu nha, nông trại chờ bé được mà.',
     'Cá trong ao nhiều lắm, mà anh chỉ cần một bé Trăm thôi :>>',
     'Chai này chứa đầy thương thương, mở ra là bay ra hết đó :sparkles:',
     'Cuối tuần này mình đi đâu chơi hông bé?',
-    'Bé cười một cái đi, anh đang tưởng tượng ra rồi nè :3',
+    'Hong biết hôm nay bé của anh có vui hong ta,\ngửi bé một cái ôm trước nàaa :3',
     'Gửi bé của tương lai: anh vẫn thương bé như hôm nay nha.',
 ];
 
@@ -658,7 +658,7 @@ export const FRIEND_LINES: Record<NpcId, string[]> = {
     bear: ['Rau nhà cháu ngon ghê, bác ghé hoài luôn!', 'Bác tặng cháu ít phân bón nè, trồng cho tốt nha.', 'Cháu với cậu Hậu đẹp đôi quá chừng!', 'Nồi súp nào của bác cũng có rau nhà cháu đó.', 'Từ giờ cháu là con cháu trong nhà bác luôn nha!'],
     rabbit: ['Cô Thỏ ghi tên bé vô sổ khách quen gòi nha!', 'Cà rốt nhà bé là ngon nhất xóm đó.', 'Cô Thỏ kể cả nhà nghe về bé hoài á.', 'Bé dễ thương y như mấy đứa nhỏ nhà cô.', 'Nhà cô Thỏ cũng là nhà của bé nha!'],
     cat: ['Meo~ Mèo Mun nhớ mặt bé gòi.', 'Meo meo, Mèo Mun cho bé vuốt lông nè.', 'Mèo Mun hứa không ăn vụng cá trong ao của bé nữa... chắc vậy.', 'Meo! Mèo Mun ngủ trưa trên ghế đôi được hông?', 'Mèo Mun là mèo của bé luôn gòi đó, meo~'],
-    duck: ['Cạp cạp! Chị nhớ bé gòi nha.', 'Tiệm cơm chị đông khách nhờ rau nhà bé đó.', 'Chị Vịt Bầu kể bé nghe bí mật nè: cậu Hậu hay ngồi nhìn hình bé cười hoài.', 'Cạp! Bé là khách VIP của tiệm chị.', 'Hai đứa nhớ mời chị ăn cưới nha, cạp cạp!'],
+    duck: ['Cạp cạp! Chị nhớ bé gòi nha.', 'Tiệm cơm chị đông khách nhờ rau nhà bé đó.', 'Chị Vịt Bầu kể bé nghe bí mật nè: cậu Hậu hay ngồi nhìn hình bé cười hoài.', 'Cạp! Bé là khách VIP của tiệm chị.', 'Cạp cạp! Hôm nào hai đứa ghé chơi với chị nha, chị có nhiều chuyện kể lắm á!'],
     corgi: ['Gâu! Bé Corgi vẫy đuôi chào bé nè!', 'Gâu gâu, bánh hôm nay làm bằng dâu nhà bé đó.', 'Bé Corgi canh vườn cho bé mỗi đêm luôn á.', 'Gâu! Corgi muốn được bé ôm một cái.', 'Bé Corgi thương bé Trăm nhất trên đời, gâu!'],
     kabigon: ['Zzz... Kabigon... nhớ bé gòi... Zzz', 'Kabigon thức dậy chỉ để ăn rau nhà bé thôi đó... Zzz', 'Zzz... Kabigon mơ thấy bé với anh Hậu nắm tay nhau... Zzz', 'Kabigon cho bé dựa vào bụng ngủ trưa nè... Zzz', 'Kabigon với bé là bạn thân nhất vũ trụ... Zzz'],
 };
@@ -677,7 +677,7 @@ export const VOUCHER_TEXT = {
     yes: 'Nhận luôn!',
     no: 'Để sau',
     got: 'Phiếu của bé nè!',
-    gotBody: (title: string) => `Bé đã nhận phiếu [[${title}]].\nChụp màn hình gửi anh, anh thực hiện liền nha :heart-gold:`,
+    gotBody: (title: string) => `Bé đã nhận phiếu [[${title}]].\nChụp màn hình gửi anh để mình hẹn ngày dùng phiếu nhaaa :heart-gold:`,
     signed: 'Ký tên: anh Hậu',
     serial: (n: number) => `Phiếu số ${String(n).padStart(3, '0')}`,
 };

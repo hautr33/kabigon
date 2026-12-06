@@ -1,5 +1,7 @@
 # Kabigon — Mùng 6 Của Trăm
 
+@AGENTS.md
+
 Gift web game. Vite 8 + React 19 + PixiJS 8 + GSAP + Howler + Zustand, TypeScript. Deployed to GitHub Pages (`base: './'`).
 Folder map: README.md "Cách tổ chức" — read that section instead of exploring the tree.
 

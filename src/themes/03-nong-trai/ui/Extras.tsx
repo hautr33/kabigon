@@ -1,11 +1,11 @@
 import gsap from 'gsap';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { RichText } from '../../../ui/RichText';
-import { CoinIcon, HeartIcon, ItemIcon, PixelIcon } from '../art/common';
+import { HeartIcon, ItemIcon, PixelIcon } from '../art/common';
 import { UI_GLYPHS } from '../art/pixelIcons';
 import { Mascot, NpcPortrait } from '../art/creatures';
-import { FRIEND_BONUS, FRIEND_STEPS, ITEMS, NPCS, NPC_ORDER, VOUCHER_ORDER, VOUCHER_PRICES, type ItemId, type NpcId, type VoucherId } from '../data';
-import { FISH_TEXT, FRIEND_TEXT, SEEDS, TODAY, VOUCHERS, VOUCHER_TEXT } from '../dialogue';
+import { FRIEND_BONUS, FRIEND_STEPS, ITEMS, NPCS, NPC_ORDER, VOUCHER_HEARTS, VOUCHER_ORDER, type ItemId, type NpcId, type VoucherId } from '../data';
+import { FISH_TEXT, FRIEND_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT } from '../dialogue';
 import { castsLeft, useFarm, type Result } from '../store';
 import { POND_W, POND_H, fishPondUrl } from '../pixel/fishPond';
 
@@ -205,18 +205,15 @@ export function FriendsTab() {
 // Phiếu hẹn hò (tab trong Cửa hàng)
 // =====================================================================
 export function VoucherGrid({ onBuy, onShow }: { onBuy: (id: VoucherId, e: Click) => void; onShow: (id: VoucherId) => void }) {
-    const level = useFarm((s) => s.level);
-    const coins = useFarm((s) => s.coins);
-    const hearts = useFarm((s) => s.hearts);
+    const picked = useFarm((s) => s.tree.picked);
     const owned = useFarm((s) => s.vouchers);
     return (
         <>
             <p className="fm-book-hint center"><RichText text={VOUCHER_TEXT.hint} /></p>
             <div className="fm-vouchers">
                 {VOUCHER_ORDER.map((id, k) => {
-                    const v = VOUCHERS[id], p = VOUCHER_PRICES[id], o = owned[id];
-                    const locked = level < p.level;
-                    const afford = coins >= p.coins && hearts >= (p.hearts ?? 0);
+                    const v = VOUCHERS[id], need = VOUCHER_HEARTS[id], o = owned[id];
+                    const locked = picked < need;
                     return (
                         <div key={id} className={`fm-voucher ${o ? 'owned' : ''} ${o?.used ? 'used' : ''} ${locked ? 'locked' : ''}`}>
                             <div className="fm-voucher-stub"><span>{VOUCHER_TEXT.serial(k + 1)}</span></div>
@@ -228,10 +225,10 @@ export function VoucherGrid({ onBuy, onShow }: { onBuy: (id: VoucherId, e: Click
                                         <span className="fm-owned">{o.used ? `✓ ${VOUCHER_TEXT.used}` : <HeartIcon className="fm-ico-s" />}</span>
                                         <button className="fm-btn small butter" onClick={() => onShow(id)}>{o.used ? VOUCHER_TEXT.used : VOUCHER_TEXT.owned.split(' · ')[0]}</button>
                                     </div>
-                                ) : locked ? <span className="fm-lock">{SEEDS.locked(p.level)}</span> : (
+                                ) : locked ? <span className="fm-lock"><HeartIcon className="fm-ico-s" />{VOUCHER_TEXT.needHearts(need)} · {Math.min(picked, need)}/{need}</span> : (
                                     <div className="fm-voucher-foot">
-                                        <span className="fm-num"><CoinIcon className="fm-ico-s" />{p.coins.toLocaleString('vi-VN')}{p.hearts ? <> + <HeartIcon className="fm-ico-s" />{p.hearts}</> : null}</span>
-                                        <button className="fm-btn small" disabled={!afford} onClick={(e) => onBuy(id, e)}>{VOUCHER_TEXT.buy}</button>
+                                        <span className="fm-num"><HeartIcon className="fm-ico-s" />{need}</span>
+                                        <button className="fm-btn small" onClick={(e) => onBuy(id, e)}>{VOUCHER_TEXT.buy}</button>
                                     </div>
                                 )}
                             </div>

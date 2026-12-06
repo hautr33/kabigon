@@ -42,7 +42,7 @@ describe('dữ liệu mùa đủ & khớp', () => {
     it('mọi lá thư đều có nội dung và gợi ý', () => {
         for (const id of LETTER_ORDER) {
             expect(LETTERS[id]?.body).toBeTruthy();
-            expect(LETTER_HINTS[id]).toBeTruthy();
+            expect(id in LETTER_HINTS).toBe(true); // null = thư cột mốc không ghi điều kiện (cho nhẹ nhàng)
         }
     });
     it('số trái tim mở theo mùa', () => {

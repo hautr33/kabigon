@@ -1432,6 +1432,21 @@ button.fm-letter:hover {
     line-height: 1.4;
 }
 
+/* quà ghé thăm (gộp vào thẻ chào) */
+.fm-welcome .fm-welcome-gift {
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 2px 0;
+}
+
+.fm-welcome-gift > span:first-child {
+    font-weight: 700;
+}
+
+.fm-welcome .fm-btn.small {
+    margin-top: 4px;
+}
+
 /* ---------- Hướng dẫn (Gà Bông) ---------- */
 .fm-tut {
     position: fixed;
@@ -2020,23 +2035,6 @@ body.fm-hide-cursor .pixi-host canvas {
 .fm-medals i.on:nth-child(1) { background: #e3a56a; border-color: var(--fm-ink); }
 .fm-medals i.on:nth-child(2) { background: #d9e2ea; border-color: var(--fm-ink); }
 .fm-medals i.on:nth-child(3) { background: var(--fm-butter); border-color: var(--fm-ink); }
-
-.fm-checkin {
-    width: min(520px, calc(100vw - 32px));
-}
-
-.fm-checkin .fm-mascot {
-    width: 96px;
-    height: 96px;
-}
-
-.fm-checkin h2 {
-    font-size: 34px;
-}
-
-.fm-checkin .fm-streak {
-    width: 100%;
-}
 
 .fm-season-card {
     background: linear-gradient(#eef6ff, var(--fm-paper));

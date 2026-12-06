@@ -1,15 +1,13 @@
-import type { ComponentType, ReactNode } from 'react';
+import { lazy, type ComponentType, type ReactNode } from 'react';
 import type { Metrics } from '../core/metrics';
 import type { NightSky } from '../core/pixi/sky';
 import { STAR_LEVELS } from './01-kabigon/levels';
-import { StarCatchLevel } from './01-kabigon/StarCatchLevel';
 import { kabigonWorld } from './01-kabigon/world';
 import { BakeryCover } from './02-tiem-banh/art';
-import { BakeryLevel } from './02-tiem-banh/BakeryLevel';
 import { kitchenWorld } from './02-tiem-banh/kitchen';
 import { bakeryWorld } from './02-tiem-banh/world';
 import { FarmCover } from './03-nong-trai/art/cover';
-import { FARM_LEVEL_ID, FarmGame, FarmProgress } from './03-nong-trai/FarmGame';
+import { FARM_LEVEL_ID, FarmProgress } from './03-nong-trai/progress';
 import { farmWorld } from './03-nong-trai/world';
 import type { TrailVariant } from '../ui/CursorTrail';
 
@@ -51,6 +49,15 @@ export type Theme = {
     progress?: ComponentType; // tiến độ riêng hiện dưới ảnh polaroid (thay cho các ngôi sao), vd: số trái tim đã hái
     levels: LevelEntry[]; // tối đa 3
 };
+
+// Màn chơi tải lười: trang home chỉ tải ảnh polaroid + thế giới nền; code từng game tải khi bé vào (preloadLevels() tải trước lúc rảnh)
+const loadStar = () => import('./01-kabigon/StarCatchLevel');
+const loadBakery = () => import('./02-tiem-banh/BakeryLevel');
+const loadFarm = () => import('./03-nong-trai/FarmGame');
+const StarCatchLevel = lazy(() => loadStar().then((m) => ({ default: m.StarCatchLevel })));
+const BakeryLevel = lazy(() => loadBakery().then((m) => ({ default: m.BakeryLevel })));
+const FarmGame = lazy(() => loadFarm().then((m) => ({ default: m.FarmGame })));
+export const preloadLevels = () => Promise.all([loadStar(), loadBakery(), loadFarm()]).catch(() => { /* offline: tải lại khi vào màn */ });
 
 const [l12, l24, l36] = STAR_LEVELS;
 

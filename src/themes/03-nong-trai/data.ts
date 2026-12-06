@@ -248,19 +248,11 @@ export const WEATHER_CHANCE = { rain: 0.18, cloudy: 0.22 };
 // ---------------- Chợ phiên: mỗi ngày một món bán được giá gấp đôi ----------------
 export const MARKET_MULT = 2;
 
-// ---------------- Phiếu hẹn hò (đổi xu/tim lấy phiếu ngoài đời thật). Chữ của từng phiếu: dialogue.ts → VOUCHERS ----------------
+// ---------------- Phiếu hẹn hò (quà ngoài đời thật). Chữ của từng phiếu: dialogue.ts → VOUCHERS ----------------
+// Mỗi phiếu mở khi bé đã hái đủ bấy nhiêu trái tim trên Cây Thương Thương, nhận miễn phí (không đổi xu, không cần cấp):
+// quà gắn với việc chăm cây mỗi lần ghé, không phải phần thưởng phải cày. Phiếu đã đổi trong bản lưu cũ vẫn giữ nguyên.
 export type VoucherId = 'tea' | 'massage' | 'movie' | 'cook' | 'dinner' | 'obey' | 'photo' | 'flowers' | 'park' | 'surprise' | 'trip';
 export const VOUCHER_ORDER: VoucherId[] = ['tea', 'massage', 'movie', 'cook', 'dinner', 'obey', 'photo', 'flowers', 'park', 'surprise', 'trip'];
-export const VOUCHER_PRICES: Record<VoucherId, { coins: number; hearts?: number; level: number }> = {
-    tea: { coins: 1500, level: 3 },
-    massage: { coins: 3000, level: 5 },
-    movie: { coins: 5000, level: 7 },
-    cook: { coins: 8000, level: 9 },
-    dinner: { coins: 12000, level: 11 },
-    obey: { coins: 16000, hearts: 10, level: 13 },
-    photo: { coins: 20000, level: 15 },
-    flowers: { coins: 25000, hearts: 20, level: 17 },
-    park: { coins: 32000, level: 19 },
-    surprise: { coins: 42000, hearts: 30, level: 22 },
-    trip: { coins: 60000, hearts: 50, level: 25 },
+export const VOUCHER_HEARTS: Record<VoucherId, number> = {
+    tea: 1, massage: 3, movie: 5, cook: 7, dinner: 10, obey: 13, photo: 16, flowers: 20, park: 24, surprise: 30, trip: 36,
 };

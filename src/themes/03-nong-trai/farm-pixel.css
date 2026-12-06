@@ -35,7 +35,7 @@
 .fm-screen :is(b, strong, h1, h2, h3, h4) { font-weight: 400; }
 
 /* tiêu đề lớn: Tiny5 (chữ pixel đậm) */
-.fm-screen :is(.fm-levelup h2, .fm-ticket h2, .fm-sheet-head h2, .fm-sheet-head b, .dialog-title, .fm-today-title, .fm-level-name, .fm-checkin h2) {
+.fm-screen :is(.fm-levelup h2, .fm-ticket h2, .fm-sheet-head h2, .fm-sheet-head b, .dialog-title, .fm-today-title, .fm-level-name) {
     font-family: var(--fm-title);
     letter-spacing: 0.02em;
 }
@@ -275,7 +275,7 @@
 .fm-screen .fm-x svg { width: calc(var(--u) * 6); height: calc(var(--u) * 6); }
 
 /* ---- Tiêu đề chữ Tiny5: dấu tiếng Việt chồng 2 tầng (Ấ, Ổ, Ở) cao hơn khung chữ → nới dòng để không đụng dòng trên ---- */
-.fm-screen :is(.fm-levelup h2, .fm-sheet-head h2, .fm-fish h2, .fm-ticket h2, .fm-checkin h2, .fm-deed-title, .fm-deed-h) {
+.fm-screen :is(.fm-levelup h2, .fm-sheet-head h2, .fm-fish h2, .fm-ticket h2, .fm-deed-title, .fm-deed-h) {
     line-height: 1.35 !important;
     padding-top: 0.12em;
 }

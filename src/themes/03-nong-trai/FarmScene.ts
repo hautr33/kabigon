@@ -5,6 +5,7 @@ import {
     type FederatedPointerEvent, type FederatedWheelEvent, type Renderer,
 } from 'pixi.js';
 import type { Metrics } from '../../core/metrics';
+import { reducedMotion } from '../../core/motion';
 import { tex } from '../../core/pixi/art';
 import { Emitter } from '../../core/pixi/particles';
 import { ANIMALS, CROPS, PLOT_COSTS, START_PLOTS, TREE, type DecorId } from './data';
@@ -15,8 +16,9 @@ import {
 import { pt, sheetImg, type Pair } from './pixel/assets';
 import { bug as bugCanvas } from './pixel/critters';
 import { NormalLightFilter, type PointLight } from './pixel/lightFilter';
+import { loveTreeSlots } from './pixel/art';
 import { TiltShift } from './pixel/tiltShift';
-import type { DayWeather, Weather } from './seasons';
+import { seasonIndex, type DayWeather, type Weather } from './seasons';
 import { animalStatus, stageOf, type Animal, type FarmState, type Plot } from './store';
 
 // Cảnh nông trại pixel art nhìn từ trên xuống (sprite Sprout Lands của Cup Nooble + sprite tự vẽ trong pixel/art.ts).
@@ -63,7 +65,6 @@ function seeded(seed: number) {
 }
 
 // Vẫn giữ tên cũ: trang home gọi để vẽ sẵn hình nền (bầu trời, mây) cho ảnh polaroid nông trại
-export { ensureSceneArt } from './sceneArt';
 
 // Chữ trong cảnh: mặc định font pixel VT323 (FmPixel, nạp ở pixelUi.ts) (khớp giao diện)
 function label(text: string, size: number, color: number, font = 'FmPixel', weight: '400' | '700' | '800' = '400') {
@@ -115,6 +116,9 @@ export class FarmScene {
     private treeFruit!: Sprite;
     private treeFruitGlow!: Sprite;
     private treeBubble!: Container;
+    private treeKey = '';
+    private bloomHold = false; // trái tim thứ 6 vừa hái: giữ cây chưa nở cho tới lúc chạy cảnh nở hoa
+    private bloomTl: gsap.core.Timeline | null = null;
     private swing!: Sprite;
     private blades!: Sprite;
     private ducks: { s: Sprite; t: number; speed: number; rx: number; ry: number }[] = [];
@@ -402,19 +406,20 @@ export class FarmScene {
         sign.c.addChild(signLbl);
 
         // Cây Thương Thương
-        const tree = this.place('tree', O.tree.x, O.tree.y, { kind: 'tree', hit: new Rectangle(-26, -50, 52, 52) });
+        // tán hình trái tim 72×80, 36 chỗ treo trái tim đã hái (6 trái mỗi mùa, màu theo mùa)
+        const tree = this.place('tree-0', O.tree.x, O.tree.y, { kind: 'tree', hit: new Rectangle(-34, -78, 68, 80) });
         this.tree = tree.c;
         this.treeSprite = tree.s;
-        const spots: [number, number][] = [[-14, -36], [8, -40], [-4, -27], [15, -26], [-17, -22], [3, -44]];
-        spots.forEach(([x, y]) => {
-            const h = this.lit(pt('heart'), this.tree, x, y, [0.5, 0.5]);
+        loveTreeSlots().forEach(([x, y], k) => {
+            // treo từ cuống (mép trên), toạ độ nguyên → pixel sắc; lắc lư nhẹ như trái tim chín
+            const h = this.lit(pt(`tree-heart-${Math.floor(k / TREE.perSeason)}`), this.tree, x, y - 3, [3 / 7, 0]);
             h.visible = false;
             this.treeHearts.push(h);
         });
-        this.swing = this.lit(pt('swing'), this.tree, -19, -22, [0.5, 0]);
+        this.swing = this.lit(pt('swing'), this.tree, -22, -30, [0.5, 0]);
         this.swing.visible = false;
         this.treeFruitGlow = this.glowSprite(0xff9cb8, 30);
-        this.treeFruit = this.lit(pt('heart-fruit'), this.tree, 6, -24, [0.5, 0]);
+        this.treeFruit = this.lit(pt('heart-fruit'), this.tree, 8, -30, [0.5, 0]);
         this.treeBubble = this.makeBubble('drop');
         this.top.addChild(this.treeBubble);
 
@@ -522,7 +527,7 @@ export class FarmScene {
             ...PATHS.map(([x, y, w, h]) => [x * T - 10, y * T - 14, w * T + 20, h * T + 24] as [number, number, number, number]),
             ...Object.values(OBJ).map((o) => [o.x - 40, o.y - 70, 80, 84] as [number, number, number, number]),
             [OBJ.pond.x - 60, OBJ.pond.y - 40, 120, 80],
-            [OBJ.tree.x - 70, OBJ.tree.y - 70, 140, 100],
+            [OBJ.tree.x - 70, OBJ.tree.y - 92, 140, 122],
         ];
         const free = (x: number, y: number) => !busy.some(([bx, by, bw, bh]) => x > bx && x < bx + bw && y > by && y < by + bh);
         const add = (key: string, x: number, y: number) => {
@@ -635,13 +640,13 @@ export class FarmScene {
         this.swing.visible = !!s.decor.swing;
 
         // Cây Thương Thương
-        const done = s.tree.picked >= TREE.hearts;
-        this.setPair(this.treeSprite, pt(done ? 'tree-bloom' : 'tree'));
-        this.treeHearts.forEach((h, k) => { h.visible = k < Math.min(s.tree.picked, TREE.hearts); });
+        const done = s.tree.picked >= TREE.hearts && !this.bloomHold;
+        if (!this.bloomTl) this.setTree(done);
+        this.treeHearts.forEach((h, k) => { h.visible = k < Math.min(s.tree.picked, TREE.total); });
         this.treeFruit.visible = s.tree.ready;
         this.treeFruitGlow.visible = s.tree.ready;
         this.treeBubble.visible = ui.canWaterTree && !s.tree.ready;
-        this.petals.cfg.rate = done ? 2 : 0;
+        if (!this.bloomTl) this.petals.cfg.rate = done ? 2 : 0;
 
         this.boardBang.visible = ui.ordersReady;
         this.setPair(this.mailbox, pt(ui.unread ? 'mailbox-flag' : 'mailbox'));
@@ -653,6 +658,78 @@ export class FarmScene {
         this.dusk = dusk;
         this.sunT = sunT;
         this.fireflies.emitting = day < 0.5;
+    }
+
+    // ---------------------------------------------------------------- Cây Thương Thương: tán theo mùa, nở hoa
+    private setTree(bloom: boolean) {
+        const key = `tree-${seasonIndex()}${bloom ? '-bloom' : ''}`;
+        if (key === this.treeKey) return;
+        this.treeKey = key;
+        this.setPair(this.treeSprite, pt(key));
+    }
+
+    /** Trái tim thứ 6 vừa hái: cây chưa nở vội, đợi cảnh nở hoa */
+    holdBloom() { this.bloomHold = true; }
+
+    /**
+     * Cảnh nở hoa (đủ 6 trái tim đầu): camera tới cây, 6 trái tim lần lượt sáng lên, cây rung nhẹ rồi nở bừng,
+     * cánh hoa bay một lúc. Không pháo giấy, không tiếng lên cấp. Chạy lại được (xem lại từ Hộp thư).
+     * calm: người dùng muốn giảm chuyển động → chỉ đổi cây + vài cánh hoa. Trả về khi cảnh xong.
+     */
+    playBloom(calm = false): Promise<void> {
+        this.bloomTl?.kill();
+        this.bloomHold = true;
+        this.setTree(false);
+        const o = OBJ.tree;
+        const flash = new Sprite(tex('soft-glow'));
+        flash.anchor.set(0.5);
+        flash.tint = 0xffd6e2;
+        flash.blendMode = 'add';
+        flash.alpha = 0;
+        flash.position.set(o.x, o.y - 36);
+        flash.scale.set(0.2);
+        this.top.addChild(flash);
+        const done = () => {
+            flash.destroy();
+            this.bloomTl = null;
+            this.bloomHold = false;
+            this.setTree(true);
+            this.tree.scale.set(1);
+            this.petals.cfg.rate = 2;
+        };
+        return new Promise((resolve) => {
+            if (calm) {
+                this.setTree(true);
+                this.petals.emit(o.x, o.y - 44, 18);
+                done();
+                resolve();
+                return;
+            }
+            this.focusOn(FOCUS.tree.x, FOCUS.tree.y);
+            const hearts = this.treeHearts.slice(0, TREE.hearts);
+            const tl = gsap.timeline({ onComplete: () => { done(); resolve(); } });
+            this.bloomTl = tl;
+            tl.to({}, { duration: 0.9 }); // đợi camera tới nơi
+            hearts.forEach((h, k) => {
+                tl.call(() => { this.sparks.cfg.tint = [0xffffff, 0xffd6e2, 0xffe066]; this.sparks.emit(o.x + h.x, o.y + h.y, 5); }, [], 0.9 + k * 0.28);
+                tl.fromTo(h.scale, { x: 1, y: 1 }, { x: 2, y: 2, duration: 0.14, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0.9 + k * 0.28);
+            });
+            const t0 = 0.9 + hearts.length * 0.28 + 0.2;
+            // cây rung nhẹ, hít một hơi
+            tl.to(this.tree.scale, { x: 0.94, y: 1.05, duration: 0.35, ease: 'sine.inOut', yoyo: true, repeat: 1 }, t0);
+            tl.to(flash, { alpha: 0.95, duration: 0.45, ease: 'sine.in' }, t0 + 0.4);
+            tl.to(flash.scale, { x: 1.6, y: 1.6, duration: 0.6, ease: 'sine.out' }, t0 + 0.4);
+            // nở bừng
+            tl.call(() => {
+                this.setTree(true);
+                this.petals.emit(o.x, o.y - 44, 46);
+                this.hearts.emit(o.x, o.y - 50, 14);
+                this.petals.cfg.rate = 14;
+            }, [], t0 + 0.85);
+            tl.fromTo(this.tree.scale, { x: 1.08, y: 0.94 }, { x: 1, y: 1, duration: 0.7, ease: 'elastic.out(1, 0.5)' }, t0 + 0.85);
+            tl.to(flash, { alpha: 0, duration: 1.1, ease: 'sine.out' }, t0 + 0.9);
+            tl.to({}, { duration: 1.6 }); // cánh hoa bay thêm một lúc rồi mới mở thư
+        });
     }
 
     setWeather(w: Weather) {
@@ -702,7 +779,7 @@ export class FarmScene {
         for (const g of this.windowGlows) add(g.x, g.y + 6, 40, 0.6 * lamp * flick, [1, 0.78, 0.45]);
         if (this.decorOwned.lanterns) for (const l of this.lanterns) add(l.x, l.y, 26, 0.75 * lamp, [((l.tint >> 16) & 255) / 255, ((l.tint >> 8) & 255) / 255, (l.tint & 255) / 255]);
         if (this.decorOwned.xmas) add(OBJ.xmas.x, OBJ.xmas.y - 28, 40, (0.8 * lamp + 0.1) * (0.8 + Math.sin(this.t * 3) * 0.2), [1, 0.86, 0.55]);
-        if (this.state?.tree.ready) add(OBJ.tree.x + 6, OBJ.tree.y - 18, 34, 0.55 + lamp * 0.4, [1, 0.5, 0.7]);
+        if (this.state?.tree.ready) add(OBJ.tree.x + 8, OBJ.tree.y - 22, 34, 0.55 + lamp * 0.4, [1, 0.5, 0.7]);
         add(OBJ.shop.x, OBJ.shop.y - 14, 34, 0.6 * lamp, [1, 0.8, 0.5]);
         lights.sort((p, q) => p.d - q.d);
 
@@ -785,7 +862,7 @@ export class FarmScene {
         const st = { s: this.cam.s };
         const wx = (sx - this.cam.x) / this.cam.s, wy = (sy - this.cam.y) / this.cam.s;
         this.zoomTween = gsap.to(st, {
-            s, duration: dur, ease: 'power2.out',
+            s, duration: reducedMotion() ? 0 : dur, ease: 'power2.out',
             onUpdate: () => { this.cam.s = st.s; this.cam.x = sx - wx * st.s; this.cam.y = sy - wy * st.s; this.clampCam(); this.applyCam(); },
         });
     }
@@ -803,7 +880,7 @@ export class FarmScene {
         const from = { x: this.cam.x, y: this.cam.y };
         this.vel = { x: 0, y: 0 };
         this.tweens.push(gsap.to(from, {
-            x: tx, y: ty, duration: 0.8, ease: 'power2.inOut',
+            x: tx, y: ty, duration: reducedMotion() ? 0 : 0.8, ease: 'power2.inOut',
             onUpdate: () => { this.cam.x = from.x; this.cam.y = from.y; this.clampCam(); this.applyCam(); },
         }));
     }
@@ -835,7 +912,7 @@ export class FarmScene {
     }
 
     treeFruitScreen() {
-        return this.worldToScreen(OBJ.tree.x + 6, OBJ.tree.y - 16);
+        return this.worldToScreen(OBJ.tree.x + 8, OBJ.tree.y - 22);
     }
 
     // ---------------------------------------------------------------- con trỏ, bàn phím
@@ -1068,14 +1145,15 @@ export class FarmScene {
         });
         this.setPair(this.xmas, pt(`xmas-${Math.floor(this.t * 4) % 8}`));
         // trái tim trên Cây Thương Thương
+        this.treeHearts.forEach((h, k) => { if (h.visible) h.rotation = Math.sin(this.t * 1.7 + k * 1.9) * 0.07; });
         if (this.treeFruit.visible) {
             this.treeFruit.rotation = Math.sin(this.t * 2.2) * 0.1;
             const k = 0.5 + 0.5 * Math.sin(this.t * 3);
-            this.treeFruitGlow.position.set(OBJ.tree.x + 6, OBJ.tree.y - 16);
+            this.treeFruitGlow.position.set(OBJ.tree.x + 8, OBJ.tree.y - 22);
             this.treeFruitGlow.alpha = 0.5 + k * 0.4;
             this.treeFruitGlow.visible = true;
         }
-        this.treeBubble.position.set(OBJ.tree.x + 20, Math.round(OBJ.tree.y - 50 + Math.sin(this.t * 3) * 1.5));
+        this.treeBubble.position.set(OBJ.tree.x + 26, Math.round(OBJ.tree.y - 78 + Math.sin(this.t * 3) * 1.5));
         this.boardBang.scale.set(1 + Math.max(0, Math.sin(this.t * 5)) * 0.15);
         this.lanterns.forEach((l) => { l.s.rotation = Math.sin(this.t * 1.4 + l.ph) * 0.08; });
 
@@ -1089,7 +1167,7 @@ export class FarmScene {
         this.updateEdges();
 
         for (const e of [this.dust, this.drops, this.leaves, this.sparks, this.hearts, this.fireflies, this.weather, this.weatherPetals, this.rain]) e.update(dt);
-        if (this.petals.cfg.rate) this.petals.cfg.area = () => ({ x: OBJ.tree.x + rnd(-24, 24), y: OBJ.tree.y - rnd(24, 48) });
+        if (this.petals.cfg.rate) this.petals.cfg.area = () => ({ x: OBJ.tree.x + rnd(-30, 30), y: OBJ.tree.y - rnd(30, 70) });
         this.petals.update(dt);
 
         // ánh sáng: vẽ bản sao normal map rồi cập nhật đèn
@@ -1218,7 +1296,7 @@ export class FarmScene {
         const s = this.state;
         const want = new Map<EdgeKind, { x: number; y: number; icon: string }>();
         if (s) {
-            const tree = { x: OBJ.tree.x, y: OBJ.tree.y - 24 };
+            const tree = { x: OBJ.tree.x, y: OBJ.tree.y - 36 };
             if (s.tree.ready) want.set('tree', { ...tree, icon: 'heart-fruit' });
             else if (this.ui.canWaterTree && !this.ui.tutorial) want.set('tree', { ...tree, icon: 'drop' });
             const ready = s.animals.find((a) => animalStatus(a, this.now).status === 'ready');
@@ -1267,6 +1345,7 @@ export class FarmScene {
         window.removeEventListener('keyup', this.onKey);
         window.removeEventListener('blur', this.onBlur);
         this.zoomTween?.kill();
+        this.bloomTl?.kill();
         this.tweens.forEach((t) => t.kill());
         this.plots.forEach((p) => p.destroy());
         this.animals.forEach((a) => a.destroy());

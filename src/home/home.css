@@ -366,3 +366,11 @@
         font-size: 10px;
     }
 }
+
+/* Ảnh polaroid vẽ bằng pixel (chương nông trại) */
+.pol-photo > canvas.pol-pixel {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}

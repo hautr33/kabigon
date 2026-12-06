@@ -62,9 +62,9 @@ src/
       clock.ts            giờ thật, ngày/đêm, tham số thử nghiệm (?farmdev, ?farmhour, ?farmreset)
       seasons.ts          6 mùa theo lịch (06/12/2026 → 06/06/2027): cây, đồ trang trí, thời tiết, mục tiêu mỗi mùa
       art/                toàn bộ hình vẽ cartoon bằng SVG (cây theo giai đoạn, nhà cửa, vật nuôi, Gà Bông, icon)
-      textures.ts         "nướng" hình SVG thành texture cho Pixi lúc vào game
       FarmScene.ts        cảnh Pixi: ruộng isometric, camera kéo/zoom, vật nuôi đi dạo, ngày đêm, hiệu ứng
       FarmGame.tsx        giao diện React: thanh công cụ, cửa hàng, kho, đơn hàng, hộp thư, mở đầu, hướng dẫn
+      progress.tsx        tiến độ dưới ảnh polaroid ở home (FarmGame tải lười khi bé bấm vào, xem themes/index.tsx)
       world.ts            cảnh nông trại hiện ở home khi rê chuột vào ảnh polaroid
 public/assets/            âm thanh, hình ảnh...
 ```
@@ -76,6 +76,11 @@ public/assets/            âm thanh, hình ảnh...
 - **Cây Thương Thương**: mỗi ngày tưới một lần → ra một trái tim → hái là đọc một lời nhắn. Đủ 6 trái tim thì cây nở hoa,
   hiện thư cuối và đánh dấu hoàn thành chương (sao trên ảnh polaroid). Sửa 6 lời nhắn trong `dialogue.ts` → `TREE_TEXT.hearts`.
 - Hộp thư nhận thư anh gửi theo cột mốc (thu hoạch đầu tiên, lên cấp 3/5/7/10, vật nuôi đầu tiên, hoa hồng đầu tiên...) → `LETTERS`.
+  Tab **Trái tim** / **Chai thư** đọc lại mọi lời nhắn đã hái / đã vớt. Mở thư "Cây Thương Thương nở hoa" là xem lại cả cảnh cây nở.
+- **Cây Thương Thương** vẽ riêng (`loveTree` trong `pixel/art.ts`): tán hình trái tim đổi theo 6 mùa, 36 trái tim đã hái treo trên tán (màu theo mùa).
+  Trái thứ 6: cảnh nở hoa riêng (`FarmScene.playBloom`, `sfx.bloom`), không pháo giấy; tôn trọng cài đặt giảm chuyển động.
+- Nhạc theo mùa + bài ru ban đêm (`FARM_SONGS`, `NIGHT_SONG` trong `core/sfx.ts`), mỗi vòng có 2 ô nhịp lặng.
+- Ảnh polaroid và nền home của nông trại vẽ bằng pixel cùng sprite với game (`pixel/diorama.ts`).
 - Công cụ: Giỏ (thu hoạch) · Cuốc · Hạt giống · Bình tưới · Găng tay (nhổ cỏ, bắt sâu) · Phân bón; phím 1–6 để đổi nhanh.
   Giữ chuột rồi kéo qua nhiều ô để làm một lúc. Lăn chuột / chụm 2 ngón để phóng to thu nhỏ, kéo nền cỏ để di chuyển.
   Cầm nhầm công cụ (vd: cầm Giỏ bấm vào đất hoang) thì nút công cụ đúng nhấp nháy nhắc.
@@ -92,22 +97,25 @@ Chơi lâu dài 6 tháng (06/12/2026 → 06/06/2027, theo lịch thật):
   Lần đầu vào game trong mùa mới có bảng chào mùa. 06/06/2027: thư tròn một năm.
 - **Cây Thương Thương 36 trái tim**: 6 trái đầu mỗi ngày tưới một trái (như cũ, xong chương). Từ mùa 2, tưới đủ 3 ngày (không cần liên tiếp)
   ra một trái, tối đa 6 trái mỗi mùa; hái hết thì mỗi lần tưới được 1 tim. Lời nhắn: `TREE_TEXT.hearts` (36 câu, xếp theo mùa).
-- **Sổ tay** (nút mới cạnh Hộp thư): 3 nhiệm vụ mỗi ngày (+ hộp quà khi xong cả 3), điểm danh vòng 7 ngày (mở game lần đầu trong ngày),
+- **Sổ tay** (nút mới cạnh Hộp thư): 3 nhiệm vụ mỗi ngày (+ hộp quà khi xong cả 3), quà ghé thăm vòng 7 lần ghé (lần đầu mở game trong ngày, không cần liên tiếp, gộp vào thẻ chào),
   6 mùa và mục tiêu, bộ sưu tập (thu đủ 25 / 100 / 300 mỗi loại → tim).
 - Cấp tối đa 50, kinh nghiệm mỗi cấp tăng dần (`xpToNext` trong `data.ts`). Thư mới theo cột mốc: cấp 15/20/30, ghé 30/100 ngày, đủ bộ cây, 36 trái tim.
 
 Nhịp chơi chậm, mỗi ngày ghé 5–10 phút (sáng gieo, tối hái):
 
 - Cây lớn lâu hơn (củ cải 2 phút → dưa hấu 12 giờ), vật nuôi 3–10 giờ. Đi vắng lâu thì mỗi ô chỉ có tối đa 1 sự cố (khô / cỏ / sâu).
-  `pacing.test.ts` mô phỏng 2 lần ghé mỗi ngày và in bảng cấp độ theo ngày (tuần 1 ≈ cấp 5, tháng 1 ≈ cấp 12, 6 tháng ≈ cấp 30).
+  `pacing.test.ts` mô phỏng 2 lần ghé mỗi ngày và in bảng cấp độ theo ngày (tuần 1 ≈ cấp 5, tháng 1 ≈ cấp 12, 6 tháng ≈ cấp 30),
+  thêm nhịp ghé thưa (2–3 ngày / mỗi tuần) và số trái tim + phiếu hẹn hò theo từng nhịp. `store.test.ts` kiểm tra thu hoạch, tưới cây, quà qua nửa đêm, bản lưu cũ.
 - **Bảng "Hôm nay"** (góc trái, thu gọn được): danh sách việc trong ngày có dấu tick, bấm vào là đi tới chỗ làm; kèm mẹo thời tiết, chợ phiên, giờ cây chín tiếp.
 - **Thời tiết theo ngày**: nắng / râm / mưa (mưa tự tưới cả ruộng, không bị khô). Giống nhau cả ngày, đổi qua ngày mới.
 - **Câu cá** (mua Ao sen, cấp 4): bấm ao → thả câu → phao chìm thì giật cần khi kim nằm trong vùng xanh. 3 lần mỗi ngày;
   cá rô / chép / koi, thỉnh thoảng vớt được chai thư (`BOTTLE_LINES`).
 - **Chợ phiên**: mỗi ngày một nông sản được giá gấp đôi ở Nhà kho.
 - **Hàng xóm** (Sổ tay → Hàng xóm): giao đơn cho ai thì thân với người đó hơn, 5 mức thân, mỗi mức có quà và khách trả thêm 5% xu.
-- **Phiếu hẹn hò** (Cửa hàng → Phiếu hẹn hò): đổi xu lấy phiếu ngoài đời thật (trà sữa, đấm lưng, đi chơi xa...), mở dần theo cấp.
-  Bé bấm phiếu để xem và chụp màn hình gửi anh. Sửa tên / mô tả / giá trong `VOUCHERS` (`dialogue.ts`) và `VOUCHER_PRICES` (`data.ts`).
+- **Phiếu hẹn hò** (Cửa hàng → Phiếu hẹn hò): phiếu ngoài đời thật (trà sữa, đấm lưng, đi chơi xa...), nhận miễn phí khi hái đủ số trái tim trên Cây Thương Thương.
+  Bé bấm phiếu để xem và chụp màn hình gửi anh. Sửa tên / mô tả trong `VOUCHERS` (`dialogue.ts`), số trái tim cần trong `VOUCHER_HEARTS` (`data.ts`).
+- Lời nhắn trong trái tim có thể gắn ngày (`from` trong `TREE_TEXT.hearts`): trước ngày đó trái tim lấy lời khác cùng mùa.
+- Tôn trọng cài đặt "giảm chuyển động" của máy (`core/motion.ts`): không lia camera, không pháo giấy / bay chữ, cảnh nở hoa rút gọn.
 - Cân chỉnh: cây/đồ/nhiệm vụ/điểm danh/bộ sưu tập trong `data.ts`, mục tiêu & thưởng mùa trong `seasons.ts`, mọi chữ trong `dialogue.ts`.
 
 Thử nghiệm:
@@ -118,6 +126,7 @@ Thử nghiệm:
 - `?farmseason=3` — giả làm đang ở mùa 4 (đếm từ 0; `6` = đã tròn 1 năm). Hoặc dùng `?date=2027-02-06`
 - `?farmweather=rain` — ép thời tiết hôm nay (`sunny` / `cloudy` / `rain`)
 - `?all&play=nong-trai` — vào thẳng nông trại, khỏi bấm ảnh polaroid (chỉ khi chạy `npm run dev`)
+- `?fps` — đồng hồ khung hình/giây góc dưới (chỉ khi chạy `npm run dev`; đo trên điện thoại qua `npm run dev -- --host`)
 - DevTools: `__farm.getState()` xem / sửa trạng thái (chỉ khi chạy `npm run dev`)
 
 ## Nông trại pixel 2.5D

@@ -92,7 +92,7 @@ export const FOCUS = {
     home: { x: 30 * T, y: 16 * T },
     field: { x: FIELD.x + FIELD_SIZE / 2, y: FIELD.y + FIELD_SIZE / 2 },
     pen: { x: PEN.x, y: PEN.y - 8 },
-    tree: { x: OBJ.tree.x, y: OBJ.tree.y - 24 },
+    tree: { x: OBJ.tree.x, y: OBJ.tree.y - 36 },
     board: { x: OBJ.board.x + 40, y: OBJ.board.y - 10 },
 } as const;
 

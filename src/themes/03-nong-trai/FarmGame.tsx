@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { playClick } from '../../core/audio';
+import { reducedMotion } from '../../core/motion';
 import { PixelArtMode } from '../../ui/Pixelated';
 import { formatDate, levelDate } from '../../core/dates';
 import { usePixiScene, useMetrics } from '../../core/pixi/PixiHost';
-import { FARM_SONG, musicBox, sfx } from '../../core/sfx';
+import { FARM_SONGS, NIGHT_SONG, musicBox, sfx } from '../../core/sfx';
 import { useProgress } from '../../store/progress';
 import { Dialog, type DialogContent } from '../../ui/Dialog';
 import { HomeButton } from '../../ui/HomeButton';
-import { Icon, ProgressStar } from '../../ui/Icon';
+import { Icon } from '../../ui/Icon';
+import { FARM_LEVEL_ID } from './progress';
 import { RichText } from '../../ui/RichText';
 import { ToolIcon } from './art/common';
-import { FARM_DEV, dayKey, fmtLeft, lighting, sunPath } from './clock';
-import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, TREE, VOUCHER_PRICES, type AnimalKind, type CropId, type DecorId, type ItemId, type StreakGift, type ToolId, type VoucherId } from './data';
+import { FARM_DEV, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
+import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, TREE, type AnimalKind, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
 import {
     BUTTERFLY, CORGI_LINES, DECOR_LINES, EXPAND, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, LETTERS, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
     SHOP, STAGE_NAME, TOOLS, TREE_TEXT, BOTTLE_LINES, FISH_TEXT, FRIEND_LINES, FRIEND_TEXT, MARKET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT, WEATHER_TEXT,
@@ -19,36 +21,27 @@ import {
 import { SEASONS, seasonIndex } from './seasons';
 import { FOCUS } from './layout';
 import { FishingModal, TodayPanel, VoucherModal, type TodayItem } from './ui/Extras';
+import { FpsMeter, SHOW_FPS } from './ui/FpsMeter';
 import { BookIcon } from './ui/Panels';
 import { CoinIcon, HeartIcon, ItemIcon } from './art/common';
 import { FarmScene, type SceneUi, type Target } from './FarmScene';
 import { OBJ, type ObjKind } from './layout';
-import { animalStatus, castsLeft, gameNow, marketDeal, nextLockedPlot, stageOf, treeCap, useFarm, weatherToday, type FarmState, type LetterId, type Plot, type Result } from './store';
-import { ensureFarmArt } from './textures';
+import { animalStatus, castsLeft, gameNow, heartMessageOf, marketDeal, nextLockedPlot, stageOf, treeCap, useFarm, weatherToday, type FarmState, type LetterId, type Plot, type Result } from './store';
 import { loadPixelArt } from './pixel/assets';
 import { MenuButtons, TOOL_ORDER, Toolbar, TopBar, type MenuId } from './ui/Hud';
 import {
-    BarnPanel, BookPanel, CheckInModal, Deed, LevelUpModal, MailPanel, OrdersPanel, SeasonModal, SeedPicker, ShopPanel, TutorialBubble, WelcomeCard,
-    useBookBadge, type BookTab, type ShopTab,
+    BarnPanel, BookPanel, Deed, LevelUpModal, MailPanel, OrdersPanel, SeasonModal, SeedPicker, ShopPanel, TutorialBubble, WelcomeCard,
+    useBookBadge, type BookTab, type ShopTab, type Welcome,
 } from './ui/Panels';
 import { confetti, floatText, flyTo, icoCoin, icoHeart, icoItem, icoTool, icoXp, setFxLayer, toolPop } from './ui/fx';
 import './farm.css';
 import './farm-pixel.css';
 import { installPixelUi } from './pixel/pixelUi';
 
-export const FARM_LEVEL_ID = 'nong-trai';
-
-// Tiến độ dưới ảnh polaroid ở home: số trái tim đã hái trên Cây Thương Thương (6 mùa · 36 trái; đủ 6 trái đầu thì có ngôi sao)
-export function FarmProgress() {
-    const n = useFarm((s) => Math.min(s.tree.picked, TREE.total));
-    return (
-        <span className="pol-hearts">
-            <Icon name="heart" />{n}/{TREE.total}
-            {n >= TREE.hearts && <span className="pol-stars"><ProgressStar filled /></span>}
-        </span>
-    );
-}
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+// Người chơi muốn giảm chuyển động (cài đặt hệ thống) → cảnh nở hoa rút gọn, không lia camera
+const calmMotion = reducedMotion;
+const isNight = () => lighting().day < 0.25;
 type Click = MouseEvent<HTMLButtonElement>;
 type Hover = { plot?: number; target?: Target; x: number; y: number };
 
@@ -95,12 +88,14 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     const [todayOpen, setTodayOpen] = useState(() => window.innerWidth > 720 && window.innerHeight > 520);
     const bottle = useRef<number | null>(null);
     const [bookTab, setBookTab] = useState<BookTab>(() => (import.meta.env.DEV && (new URLSearchParams(location.search).get('farmbook') as BookTab | null)) || 'today');
-    const [popup, setPopup] = useState<null | { kind: 'checkin'; streak: number; gift: StreakGift } | { kind: 'season'; k: number }>(null);
+    const [popup, setPopup] = useState<null | { kind: 'season'; k: number }>(null);
+    const [night, setNight] = useState(isNight);
+    const bloomPlaying = useRef(false);
     const bookBadge = useBookBadge();
     const [dialog, setDialog] = useState<{ open: boolean; content: DialogContent }>({ open: false, content: {} });
     const [deed, setDeed] = useState<null | 'intro' | 'view'>(null);
     const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
-    const [welcome, setWelcome] = useState<{ ripe: number; animals: number; helper: number } | null>(null);
+    const [welcome, setWelcome] = useState<Welcome | null>(null);
     const [hover, setHover] = useState<Hover | null>(null);
     const [tapInfo, setTapInfo] = useState<Hover | null>(null);
     const [now, setNow] = useState(() => gameNow());
@@ -140,7 +135,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     useEffect(() => {
         let alive = true;
         installPixelUi();
-        Promise.all([ensureFarmArt(), loadPixelArt()]).then(() => { if (alive) setReady(true); });
+        loadPixelArt().then(() => { if (alive) setReady(true); });
         return () => { alive = false; };
     }, []);
     useEffect(() => { setFxLayer(fxLayer.current); return () => setFxLayer(null); }, []);
@@ -174,7 +169,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             setNow(gameNow());
             syncScene();
         }, 1000);
-        const light = () => { const { day, dusk } = lighting(); sceneRef.current?.setLighting(day, dusk, sunPath()); };
+        const light = () => { const { day, dusk } = lighting(); sceneRef.current?.setLighting(day, dusk, sunPath()); setNight(isNight()); };
         const id2 = window.setInterval(light, 30_000);
         return () => { clearInterval(id); clearInterval(id2); };
     }, [syncScene]);
@@ -383,21 +378,17 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         const sc = sceneRef.current;
         const pos = sc?.treeFruitScreen() ?? { x: m.W / 2, y: m.H / 2 };
         if (st.tree.ready) {
+            if (bloomPlaying.current) return;
+            // trái tim thứ 6: cây chưa nở liền, đợi bé đọc xong lời nhắn rồi mới chạy cảnh nở hoa
+            if (st.tree.picked + 1 === TREE.hearts) sc?.holdBloom();
             const r = st.pickHeart();
             if (!r.ok) return;
             sc?.fxTreePick();
-            sfx.heart();
+            sfx.heartMotif();
             flyTo(pos.x, pos.y, document.getElementById('fm-hearts'), icoHeart(), 0.1);
             const n = useFarm.getState().tree.picked;
-            const msg = TREE_TEXT.hearts[n - 1] ?? TREE_TEXT.hearts[TREE_TEXT.hearts.length - 1];
             advance(6);
-            setDialog({
-                open: true,
-                content: {
-                    eyebrow: TREE_TEXT.eyebrow(n), title: msg.title, body: msg.body, tone: 'gold',
-                    buttons: [{ label: TREE_TEXT.button, variant: 'pink', onClick: () => { closeDialog(); if (n === TREE.hearts) setTimeout(bloom, 450); } }],
-                },
-            });
+            showHeart(n, () => { if (n === TREE.hearts) setTimeout(() => bloom(), 450); });
             return;
         }
         const r = st.waterTree();
@@ -417,13 +408,34 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     // Hái đủ 6 trái tim = xong chương (ghi nhận ngay cả khi bé thoát game trước lúc xem thư cuối)
     useEffect(() => { if (picked >= TREE.hearts) markCompleted(FARM_LEVEL_ID); }, [picked, markCompleted]);
 
-    // Đủ 6 trái tim: cây nở hoa, pháo giấy, thư cuối
-    const bloom = () => {
+    // Lời nhắn trong trái tim thứ n (vừa hái, hoặc đọc lại trong Hộp thư → Trái tim)
+    const showHeart = (n: number, after?: () => void) => {
+        const msg = heartMessageOf(useFarm.getState().tree, n);
+        setDialog({
+            open: true,
+            content: {
+                eyebrow: TREE_TEXT.eyebrow(n), title: msg.title, body: msg.body, tone: 'gold',
+                buttons: [{ label: TREE_TEXT.button, variant: 'pink', onClick: () => { closeDialog(); after?.(); } }],
+            },
+        });
+    };
+    const showBottle = (n: number) => setDialog({ open: true, content: { title: FISH_TEXT.bottleTitle, body: BOTTLE_LINES[(n - 1) % BOTTLE_LINES.length], tone: 'gold', buttons: [{ label: TREE_TEXT.button, variant: 'pink', onClick: closeDialog }] } });
+
+    // Đủ 6 trái tim: cảnh nở hoa riêng (nhạc lặng đi, motif riêng, cây nở bừng, cánh hoa) rồi mới mở thư cuối.
+    // Không pháo giấy, không tiếng lên cấp: khoảnh khắc này khác mọi phần thưởng khác. Xem lại được từ Hộp thư.
+    const bloom = async () => {
+        const sc = sceneRef.current;
+        if (bloomPlaying.current) return;
+        bloomPlaying.current = true;
+        setPanel(null);
+        musicBox.stop();
+        const calm = calmMotion();
+        setTimeout(() => sfx.bloom(), calm ? 0 : 1500);
+        if (sc) await sc.playBloom(calm);
+        bloomPlaying.current = false;
         useFarm.getState().readLetter('tree6');
-        confetti(110);
-        sfx.levelUp();
         const l = LETTERS.tree6;
-        setDialog({ open: true, content: { eyebrow: date, title: l.title, body: l.body, tone: 'gold', buttons: [{ label: MAIL.button, variant: 'pink', onClick: closeDialog }] } });
+        setDialog({ open: true, content: { eyebrow: date, title: l.title, body: l.body, tone: 'gold', buttons: [{ label: MAIL.button, variant: 'pink', onClick: () => { closeDialog(); playMusic(); } }] } });
     };
 
     const onAnimal = (id: number, x: number, y: number) => {
@@ -516,7 +528,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         setFishing(false);
         const n = bottle.current;
         bottle.current = null;
-        if (n) setTimeout(() => setDialog({ open: true, content: { title: FISH_TEXT.bottleTitle, body: BOTTLE_LINES[(n - 1) % BOTTLE_LINES.length], tone: 'gold', buttons: [{ label: TREE_TEXT.button, variant: 'pink', onClick: closeDialog }] } }), 300);
+        if (n) setTimeout(() => showBottle(n), 300);
     };
 
     // ---------------- Phiếu hẹn hò ----------------
@@ -531,10 +543,9 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
                 buttons: [
                     { label: VOUCHER_TEXT.yes, variant: 'pink', onClick: () => {
                         closeDialog();
-                        const r = useFarm.getState().buyVoucher(id);
+                        const r = useFarm.getState().claimVoucher(id);
                         if (!r.ok) { fail(r); return; }
                         sfx.levelUp(); confetti(120);
-                        floatText(m.W / 2, m.H / 2, `-${VOUCHER_PRICES[id].coins.toLocaleString('vi-VN')} ${icoCoin()}`, 'cost');
                         setTimeout(() => setVoucher(id), 350);
                     } },
                     { label: VOUCHER_TEXT.no, variant: 'ghost', onClick: () => { closeDialog(); setShopTab('vouchers'); setPanel('shop'); } },
@@ -602,6 +613,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     }, [doneCount, daily?.day, toast]);
 
     const openLetter = (id: LetterId) => {
+        if (id === 'tree6') { void bloom(); return; } // thư nở hoa: xem lại cả cảnh cây nở
         useFarm.getState().readLetter(id);
         sfx.heart();
         const l = LETTERS[id];
@@ -644,13 +656,14 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         if (!ready) return;
         const st = useFarm.getState();
         if (!st.introSeen) { setTimeout(() => showIntro(0), 500); return; }
-        if (lighting().day < 0.2) st.unlockLetter('night');
+        // thư "Khuya gòi nè": chỉ mở khi khuya thật (22h–4h), không phải mới chập tối
+        { const h = hourOfDay(); if (h >= 22 || h < 4) st.unlockLetter('night'); }
         if (away.current > 20 * 60_000) {
             const t = st.now();
             const ripe = st.plots.filter((p) => p.s === 'planted' && t >= (p.ready ?? Infinity)).length;
             const animals = st.animals.filter((a) => animalStatus(a, t).status === 'ready').length;
             const helper = away.current > 60 * 60_000 ? st.helperWater() : 0;
-            if (ripe || animals || helper) setWelcome({ ripe, animals, helper });
+            if (ripe || animals || helper) setWelcome((w) => ({ ...w, ripe, animals, helper }));
         }
     }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -673,8 +686,9 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             confetti(70);
             return;
         }
+        // quà ghé thăm: gộp vào thẻ chào (một thẻ duy nhất), không mở bảng riêng
         const c = st.checkIn();
-        if (c) { setPopup({ kind: 'checkin', ...c }); sfx.chime(); }
+        if (c) { setWelcome((w) => ({ ripe: 0, animals: 0, helper: 0, ...w, gift: c.gift, visits: c.visits })); sfx.chime(); }
     }, [ready, introSeen, tutorial, dialog.open, deed, popup, levelUps.length, panel, dayNow]);
     useEffect(() => {
         if (!showLevel) return;
@@ -692,10 +706,15 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     }, [inbox, toast]);
 
     // ---------------- Nhạc ----------------
+    // Nhạc theo mùa, ban đêm đổi sang bài ru nhỏ; mỗi vòng có quãng lặng. Âm lượng nhẹ hơn trước (0.42 → 0.3).
+    const playMusic = () => {
+        if (!useFarm.getState().music || bloomPlaying.current) return;
+        musicBox.start(isNight() ? 0.24 : 0.3, isNight() ? NIGHT_SONG : FARM_SONGS[seasonIndex()]);
+    };
     useEffect(() => {
-        if (music) musicBox.start(0.42, FARM_SONG);
+        if (music) playMusic();
         else musicBox.stop();
-    }, [music]);
+    }, [music, night]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => () => musicBox.stop(), []);
 
     // ---------------- Công cụ, phím tắt, con trỏ ----------------
@@ -836,7 +855,15 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
                 </div>
                 {tutorial < 0 && <TodayPanel items={todayItems} note={todayNote} open={todayOpen && !seedOpen} setOpen={(o) => { playClick(); setTodayOpen(o); }} />}
                 {tutorial >= 0 && !dialog.open && !deed && !showLevel && <TutorialBubble step={tutorial} raised={seedOpen && tool === 'seed'} onSkip={() => setTutorial(-1)} onDone={() => setTutorial(-1)} />}
-                {welcome && !dialog.open && <WelcomeCard {...welcome} onClose={() => setWelcome(null)} />}
+                {welcome && !dialog.open && <WelcomeCard {...welcome} onClose={() => {
+                const g = welcome.gift;
+                if (g) {
+                    sfx.coin();
+                    if (g.coins) flyTo(m.W / 2, 120, document.getElementById('fm-coins'), icoCoin(), 0);
+                    if (g.hearts) flyTo(m.W / 2, 120, document.getElementById('fm-hearts'), icoHeart(), 0.15);
+                }
+                setWelcome(null);
+            }} />}
                 {tip && (
                     <div className={`fm-tip ${tip.warn ? 'warn' : ''}`} style={{ left: Math.min(info!.x + 18, m.W - 220), top: Math.max(70, info!.y - 70) }}>
                         <b>{tip.title}</b>
@@ -849,21 +876,15 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             {panel === 'shop' && <ShopPanel tab={shopTab} setTab={setShopTab} onClose={() => setPanel(null)} onBuyAnimal={onBuyAnimal} onBuyDecor={onBuyDecor} onBuyFert={onBuyFert} onBuyVoucher={onBuyVoucher} onShowVoucher={(id) => { playClick(); setVoucher(id); }} />}
             {fishing && <FishingModal onClose={closeFishing} onCast={onCast} />}
             {voucher && <VoucherModal id={voucher} onClose={() => { playClick(); setVoucher(null); }} onUse={() => { useFarm.getState().useVoucher(voucher); sfx.chime(); }} />}
-            {panel === 'mail' && <MailPanel onClose={() => setPanel(null)} onOpen={openLetter} />}
+            {panel === 'mail' && <MailPanel onClose={() => setPanel(null)} onOpen={openLetter} onHeart={(n) => { sfx.heart(); showHeart(n); }} onBottle={(n) => { sfx.heart(); showBottle(n); }} />}
             {panel === 'book' && <BookPanel tab={bookTab} setTab={setBookTab} onClose={() => setPanel(null)} onClaimTask={onClaimTask} onBonus={onBonus} onClaimSeason={onClaimSeason} onClaimMedal={onClaimMedal} />}
-            {popup?.kind === 'checkin' && <CheckInModal streak={popup.streak} gift={popup.gift} onClose={() => {
-                playClick(); sfx.coin();
-                const g = popup.gift;
-                if (g.coins) flyTo(m.W / 2, m.H / 2, document.getElementById('fm-coins'), icoCoin(), 0);
-                if (g.hearts) flyTo(m.W / 2, m.H / 2, document.getElementById('fm-hearts'), icoHeart(), 0.15);
-                setPopup(null);
-            }} />}
             {popup?.kind === 'season' && <SeasonModal k={popup.k} onClose={() => { playClick(); setPopup(null); }} />}
             {showLevel && <LevelUpModal level={levelShown!} onClose={() => { playClick(); useFarm.getState().shiftLevelUp(); }} />}
             {deed && <Deed date={date} onDone={() => { playClick(); if (deed === 'intro') afterDeed(); else setDeed(null); }} />}
             <Dialog open={dialog.open} content={dialog.content} backdrop={4} skin="cream" />
             <div className="fm-toasts">{toasts.map((t) => <div key={t.id} className="fm-toast"><RichText text={t.text} /></div>)}</div>
             <div ref={fxLayer} className="fm-fx" />
+            {SHOW_FPS && <FpsMeter />}
             <div ref={cursor} className={`fm-cursor ${panel || dialog.open || deed || showLevel || popup || fishing || voucher ? 'off' : ''}`}><ToolIcon id={tool} /><span className="fm-cursor-hint">{TOOLS[tool].name}</span></div>
         </div>
         </PixelArtMode.Provider>

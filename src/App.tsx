@@ -3,7 +3,7 @@ import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { PixiHost } from './core/pixi/PixiHost';
 import { HomeScreen } from './home/HomeScreen';
 import { ThemeScreen } from './menu/ThemeScreen';
-import { findLevel, findTheme } from './themes';
+import { findLevel, findTheme, preloadLevels } from './themes';
 
 // Home → chọn theme → chọn màn → chơi. Thoát màn thì về lại màn chọn màn của theme đó.
 // Theme "một game riêng" (single, vd: Nông Trại): bấm ảnh là vào thẳng game, thoát ra về home.
@@ -28,6 +28,9 @@ export function App() {
     // Lần đầu mở: từ đen hiện dần lên
     useLayoutEffect(() => {
         gsap.to(fade.current, { opacity: 0, duration: 1, delay: 0.2, ease: 'power2.out' });
+        // Tải trước code các màn chơi sau khi hoạt ảnh mở đầu chạy xong → bấm vào là có ngay
+        const t = window.setTimeout(preloadLevels, 3000);
+        return () => clearTimeout(t);
     }, []);
 
     // Chuyển màn: tối dần → đổi → sáng dần
@@ -53,7 +56,7 @@ export function App() {
     if (screen.name === 'level') {
         const found = findLevel(screen.id);
         content = found
-            ? <div key={found.level.id} style={{ display: 'contents' }}>{found.level.render(() => go(found.theme.single ? { name: 'home' } : { name: 'theme', id: found.theme.id }), found.number)}</div>
+            ? <div key={found.level.id} style={{ display: 'contents' }}><Suspense fallback={null}>{found.level.render(() => go(found.theme.single ? { name: 'home' } : { name: 'theme', id: found.theme.id }), found.number)}</Suspense></div>
             : null;
     } else if (screen.name === 'theme') {
         const found = findTheme(screen.id);

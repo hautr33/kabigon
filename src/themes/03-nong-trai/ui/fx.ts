@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { reducedMotion } from '../../../core/motion';
 import { CoinIcon, HeartIcon, ItemIcon, ToolIcon, XpIcon } from '../art/common';
 import type { ItemId, ToolId } from '../data';
 
@@ -30,6 +31,10 @@ export function floatText(x: number, y: number, html: string, cls = '', delay = 
     el.style.top = `${y}px`;
     el.style.opacity = '0';
     layer.appendChild(el);
+    if (reducedMotion()) { // giảm chuyển động: hiện tại chỗ rồi mờ đi, không bay lên
+        gsap.timeline({ delay, onComplete: () => el.remove() }).set(el, { y: -30 }).to(el, { opacity: 1, duration: 0.2 }).to(el, { opacity: 0, duration: 0.4 }, '+=0.8');
+        return;
+    }
     gsap.timeline({ delay, onComplete: () => el.remove() })
         .fromTo(el, { y: 6, opacity: 0, scale: 0.6 }, { y: -30, opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2.2)' })
         .to(el, { y: -62, opacity: 0, duration: 0.6, ease: 'power1.in' }, '+=0.55');
@@ -37,7 +42,7 @@ export function floatText(x: number, y: number, html: string, cls = '', delay = 
 
 // Icon bay theo đường cong tới một phần tử (vd: nút Nhà kho), phần tử đó nảy lên khi icon tới nơi
 export function flyTo(x: number, y: number, target: Element | null, html: string, delay = 0) {
-    if (!layer || !target) return;
+    if (!layer || !target || reducedMotion()) return; // giảm chuyển động: số trên thanh trên cùng tự đổi là đủ
     const r = target.getBoundingClientRect();
     const tx = r.left + r.width / 2, ty = r.top + r.height / 2;
     const el = document.createElement('div');
@@ -67,7 +72,7 @@ export function flyTo(x: number, y: number, target: Element | null, html: string
 
 // Icon công cụ "vung" một cái tại chỗ thao tác (dùng khi chạm bằng tay, không có con trỏ chuột)
 export function toolPop(x: number, y: number, tool: ToolId) {
-    if (!layer) return;
+    if (!layer || reducedMotion()) return;
     const el = document.createElement('div');
     el.className = 'fm-toolpop';
     el.innerHTML = icoTool(tool);
@@ -82,7 +87,7 @@ export function toolPop(x: number, y: number, tool: ToolId) {
 
 // Pháo giấy (lên cấp, hoàn thành Cây Thương Thương)
 export function confetti(n = 70) {
-    if (!layer) return;
+    if (!layer || reducedMotion()) return;
     const colors = ['#ff8fa8', '#ffd23f', '#9be15d', '#8ec5ff', '#ffab45', '#fff'];
     for (let i = 0; i < n; i++) {
         const el = document.createElement('div');

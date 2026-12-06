@@ -541,6 +541,131 @@ export const blueToPink = (r: number, g: number, b: number): [number, number, nu
     const l = (r + g + b) / 3 / 255;
     return [Math.min(255, 180 + l * 90), Math.min(255, 70 + l * 120), Math.min(255, 110 + l * 110)];
 };
+// =====================================================================
+// Cây Thương Thương: tán hình trái tim, đổi theo 6 mùa, có 36 chỗ treo trái tim đã hái
+// =====================================================================
+export const TREE_W = 72;
+export const TREE_H = 80;
+// Tán cây = hợp các elip: hai thuỳ trên + thân thon dần xuống → hình trái tim
+const HEART_BLOBS: [number, number, number, number][] = [
+    [22, 22, 17, 14], [50, 22, 17, 14], [36, 36, 26, 13], [36, 46, 17, 8], [36, 53, 8, 4],
+];
+type TreePal = { leaf: string; leafD: string; leafL: string; deco: string; decoC: string; kind: 'blossom' | 'fruit' | 'snow' };
+// Mùa: Đông Ấm · Hoa Tết · Xuân Hồng · Nắng Ấm · Trái Ngọt · Hè Oải Hương
+const TREE_PAL: TreePal[] = [
+    { leaf: '#7fb88a', leafD: '#5e9a72', leafL: '#a9d7a4', deco: '#ff8fab', decoC: '#fffaf0', kind: 'snow' },
+    { leaf: '#8fc26a', leafD: '#6b9e52', leafL: '#b8de8e', deco: '#ffd765', decoC: '#f2a33a', kind: 'blossom' },
+    { leaf: '#f4b6c8', leafD: '#e08fa9', leafL: '#ffd9e4', deco: '#fffaf0', decoC: '#ffd765', kind: 'blossom' },
+    { leaf: '#96cc6c', leafD: '#73aa55', leafL: '#c2e597', deco: '#fff3a8', decoC: '#ffffff', kind: 'blossom' },
+    { leaf: '#7fb45e', leafD: '#5f9447', leafL: '#aad37f', deco: '#f2a33a', decoC: '#ffd765', kind: 'fruit' },
+    { leaf: '#8fc26a', leafD: '#6b9e52', leafL: '#b8de8e', deco: '#b39ae0', decoC: '#e9ddff', kind: 'blossom' },
+];
+// Màu trái tim đã hái theo mùa (6 trái mỗi mùa): đỏ ấm · vàng mai · hồng đào · san hô · mâm xôi · oải hương
+export const TREE_HEART_COLORS: [string, string][] = [
+    ['#e8584f', '#ffb3a8'], ['#f2b632', '#fff0a8'], ['#f27a9a', '#ffd0dc'], ['#ff8a5c', '#ffd2b8'], ['#d9507a', '#ffb8cc'], ['#a98fd6', '#e9ddff'],
+];
+
+const lcg = (seed: number) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+const heartCanopy = (p: Pix, dx: number, dy: number, c: string, shrink = 0) => {
+    for (const [cx, cy, rx, ry] of HEART_BLOBS) p.ell(cx + dx, cy + dy, rx - shrink, ry - shrink, c);
+};
+const isCol = (p: Pix, x: number, y: number, cols: string[]) => {
+    const v = x >= 0 && y >= 0 && x < p.w && y < p.h ? p.data[y * p.w + x] : null;
+    return !!v && cols.some((c) => { const h = hex(c); return h[0] === v[0] && h[1] === v[1] && h[2] === v[2]; });
+};
+
+/** Cây Thương Thương theo mùa (0..5). bloom: đã đủ 6 trái tim đầu → nở hoa dày */
+export function loveTree(season: number, bloom: boolean) {
+    const P = TREE_PAL[Math.max(0, Math.min(5, season))];
+    const leaves = [P.leaf, P.leafD, P.leafL];
+    return px(TREE_W, TREE_H, (p) => {
+        const r = lcg(20261206 + season * 31 + (bloom ? 7 : 0));
+        // cành + thân
+        for (const [x0, y0, x1, y1] of [[35, 60, 23, 44], [36, 60, 24, 44], [37, 59, 49, 44], [38, 59, 50, 44]] as const) p.line(x0, y0, x1, y1, C.brownD);
+        // gốc loe tròn + thân thon dần lên
+        p.ell(36, 77, 8, 2.4, C.brownD).ell(36, 76, 7, 2.2, C.brown);
+        p.rect(31, 66, 10, 10, C.brown).rect(32, 50, 8, 18, C.brown);
+        p.rect(33, 52, 1, 22, C.brownL).rect(38, 52, 2, 22, C.brownD).rect(39, 66, 2, 9, C.brownD);
+        p.dot(29, 77, C.brown).dot(43, 77, C.brown).dot(30, 76, C.brownL);
+        p.rows(34, 62, ['x.x', 'xxx', '.x.'], { x: C.pinkD }); // trái tim khắc trên thân
+        // tán: lớp tối (đổ bóng xuống) → lớp chính → vệt sáng phía trên trái
+        heartCanopy(p, 0, 2, P.leafD);
+        heartCanopy(p, 0, 0, P.leaf, 1);
+        p.ell(18, 16, 8, 5, P.leafL).ell(46, 15, 8, 5, P.leafL).ell(30, 31, 7, 3, P.leafL);
+        // vân lá
+        for (let k = 0; k < 70; k++) {
+            const x = Math.floor(r() * TREE_W), y = Math.floor(r() * 58);
+            if (isCol(p, x, y, [P.leaf])) { p.dot(x, y, P.leafD); if (r() < 0.5) p.dot(x + 1, y, P.leafD); }
+        }
+        // tuyết đọng trên tán (mùa Đông)
+        if (P.kind === 'snow') {
+            for (let x = 0; x < TREE_W; x++) {
+                for (let y = 0; y < 58; y++) {
+                    if (!isCol(p, x, y, leaves)) continue;
+                    p.dot(x, y, '#fffaf0');
+                    if (isCol(p, x, y + 1, leaves) && (x * 7) % 5) p.dot(x, y + 1, '#fffaf0');
+                    break;
+                }
+            }
+        }
+        // hoa / trái nhỏ trên tán (đủ 6 trái tim thì nở dày hơn, thêm hoa hồng phấn)
+        const inside = (x: number, y: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dy]) => isCol(p, x + dx, y + dy, leaves));
+        const sprinkle = (n: number, arm: string, center: string, fruit: boolean) => {
+            for (let k = 0, tries = 0; k < n && tries < 600; tries++) {
+                const x = Math.floor(r() * TREE_W), y = Math.floor(r() * 58);
+                if (!inside(x, y)) continue;
+                if (fruit) p.rect(x, y, 2, 2, arm).dot(x, y, center);
+                else p.dot(x - 1, y, arm).dot(x + 1, y, arm).dot(x, y - 1, arm).dot(x, y + 1, arm).dot(x, y, center);
+                k++;
+            }
+        };
+        const deco = P.kind === 'snow' ? 0 : bloom ? 14 : 6;
+        sprinkle(deco, P.deco, P.decoC, P.kind === 'fruit');
+        if (bloom) sprinkle(P.kind === 'snow' ? 16 : 12, season === 2 ? '#ff8fab' : '#ffc2d4', season === 2 ? '#fffaf0' : '#ff8fab', false);
+    });
+}
+
+/** 36 chỗ treo trái tim đã hái (so với gốc cây, giữa cạnh dưới). Trái đầu ở giữa tán, các mùa sau lan dần ra ngoài */
+export function loveTreeSlots(): [number, number][] {
+    const m = new Pix(TREE_W, TREE_H);
+    heartCanopy(m, 0, 0, '#000000', 3);
+    const cand: [number, number][] = [];
+    for (let y = 0; y < TREE_H; y++) for (let x = 0; x < TREE_W; x++) if (m.data[y * TREE_W + x]) cand.push([x, y]);
+    const r = lcg(36);
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    let out: [number, number][] = [];
+    for (let d = 8; d >= 4 && out.length < 36; d -= 0.25) {
+        out = [];
+        for (const c of cand) {
+            if (out.every((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) >= d)) out.push(c);
+            if (out.length >= 36) break;
+        }
+    }
+    const cx = TREE_W / 2, cy = 32;
+    out.sort((a, b) => Math.hypot(a[0] - cx, (a[1] - cy) * 1.3) - Math.hypot(b[0] - cx, (b[1] - cy) * 1.3));
+    return out.slice(0, 36).map(([x, y]) => [x - TREE_W / 2, y - TREE_H]);
+}
+
+// Dáng trái tim chín (sprite heart-fruit 7×6 trong trees.png): h điểm sáng · l thân · m bóng dưới · d viền sáng · o viền tối
+const HEART_ROWS = ['.dd.dd.', 'dhhdhld', 'dhllllo', 'dllllmo', '.ommmo.', '..ooo..'];
+export const TREE_HEART_W = 7;
+export const TREE_HEART_H = 6;
+const mixHex = (a: string, b: string, t: number) => {
+    const x = hex(a), y = hex(b);
+    return '#' + [0, 1, 2].map((k) => Math.round(x[k] * (1 - t) + y[k] * t).toString(16).padStart(2, '0')).join('');
+};
+/** Trái tim đã hái treo trên Cây Thương Thương: cùng dáng, cùng cách đổ bóng với trái tim chín, tô màu theo mùa */
+export function treeHeart(color: string, light: string) {
+    const pal = {
+        h: mixHex(light, '#ffffff', 0.55),
+        l: mixHex(color, light, 0.68),
+        m: mixHex(color, light, 0.22),
+        d: mixHex(color, '#5a2a3a', 0.22),
+        o: mixHex(color, '#4b2335', 0.4),
+    };
+    return px(TREE_HEART_W, TREE_HEART_H, (p) => p.rows(0, 0, HEART_ROWS, pal), false);
+}
+
 /** Héo: ngả nâu, nhạt màu */
 export const withered = (r: number, g: number, b: number): [number, number, number] => {
     const l = (r * 0.3 + g * 0.59 + b * 0.11);

@@ -5,9 +5,10 @@ import { FARM_DEV, FARM_SPEED, MIN, dayKey } from './clock';
 import {
     ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
     LEVEL_HEARTS, MARKET_MULT, MAX_LEVEL, MEDALS, NPCS, ORDER_SLOTS, ORDER_WAIT_MS, PLOT_CELLS, PLOT_COSTS, START_PLOTS, STREAK_GIFTS, TASKS, TASKS_PER_DAY,
-    TREE, VOUCHER_PRICES, WEATHER_CHANCE, WINDMILL_FACTOR, taskReward, xpToNext,
+    TREE, VOUCHER_HEARTS, WEATHER_CHANCE, WINDMILL_FACTOR, taskReward, xpToNext,
     type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type StreakGift, type TaskKind, type VoucherId,
 } from './data';
+import { TREE_TEXT } from './dialogue';
 import { SEASONS, dayWeather, seasonIndex, seasonOfCrop, seasonOfDecor, seededRand, yearDone, type DayWeather } from './seasons';
 
 // Trạng thái nông trại — tự lưu vào localStorage. Mọi mốc thời gian tính bằng "giờ game" (ms) = Date.now() + clockOffset
@@ -62,7 +63,7 @@ type Saved = {
     animals: Animal[];
     decor: Partial<Record<DecorId, boolean>>;
     orders: OrderSlot[];
-    tree: { picked: number; ready: boolean; lastDay?: string; drops: number };
+    tree: { picked: number; ready: boolean; lastDay?: string; drops: number; order?: number[] }; // order: lời nhắn (chỉ số TREE_TEXT.hearts) của từng trái đã hái
     letters: Partial<Record<LetterId, { at: number; read?: boolean }>>;
     stats: { harvests: number; orders: number; butterflies: number; crops: Partial<Record<CropId, number>>; products: Partial<Record<ProductId, number>> };
     daily?: Daily; // nhiệm vụ hôm nay
@@ -116,14 +117,14 @@ type Actions = {
     pickHeart: () => Result;
     catchButterfly: (gold: boolean) => Result;
     helperWater: () => number;
-    checkIn: () => { streak: number; gift: StreakGift } | null;
+    checkIn: () => { visits: number; gift: StreakGift } | null;
     claimTask: (k: number) => Result;
     claimDailyBonus: () => Result;
     claimSeason: (k: number) => Result;
     claimMedal: (item: ItemId) => Result;
     setSeasonSeen: (k: number) => void;
     cast: (quality: 'perfect' | 'good' | 'miss') => Result;
-    buyVoucher: (id: VoucherId) => Result;
+    claimVoucher: (id: VoucherId) => Result;
     useVoucher: (id: VoucherId) => void;
     finishIntro: () => void;
     setTutorial: (step: number) => void;
@@ -344,6 +345,25 @@ export const friendLevel = (n: number) => FRIEND_STEPS.filter((k) => n >= k).len
 
 // Số trái tim Cây Thương Thương cho phép tới mùa hiện tại (mùa 1: 6, mỗi mùa sau thêm 6)
 export const treeCap = (season = seasonIndex()) => Math.min(TREE.total, TREE.perSeason * (season + 1));
+
+// ---------------- Lời nhắn trong trái tim ----------------
+// Bản lưu cũ chưa có order: trái thứ k mang lời nhắn thứ k
+export const heartOrder = (t: Pick<Saved['tree'], 'picked' | 'order'>) => Array.from({ length: t.picked }, (_, k) => t.order?.[k] ?? k);
+/** Lời nhắn cho trái tim kế tiếp: lời nhắn đầu tiên chưa đọc trong 6 lời của mùa đó mà đã tới ngày (lời gắn ngày như Valentine, 8/3 đợi đúng ngày) */
+export function nextHeartMessage(order: number[], picked: number, day = dayKey()): number {
+    const block = Math.floor(picked / TREE.perSeason) * TREE.perSeason;
+    const all = TREE_TEXT.hearts;
+    const free = (k: number) => k < all.length && !order.includes(k);
+    for (let k = block; k < block + TREE.perSeason; k++) {
+        const from = (all[k] as { from?: string } | undefined)?.from;
+        if (free(k) && (!from || from <= day)) return k;
+    }
+    for (let k = block; k < block + TREE.perSeason; k++) if (free(k)) return k; // còn toàn lời gắn ngày chưa tới: lấy lời sớm nhất
+    for (let k = 0; k < all.length; k++) if (free(k)) return k;
+    return Math.min(picked, all.length - 1);
+}
+/** Lời nhắn của trái tim thứ n (1..) bé đã hái */
+export const heartMessageOf = (t: Pick<Saved['tree'], 'picked' | 'order'>, n: number) => TREE_TEXT.hearts[t.order?.[n - 1] ?? n - 1] ?? TREE_TEXT.hearts[TREE_TEXT.hearts.length - 1];
 
 // Số mốc bộ sưu tập đang chờ nhận của một loại
 export function medalReady(s: Pick<Saved, 'stats' | 'medals'>, item: ItemId) {
@@ -637,7 +657,9 @@ export const useFarm = create<FarmState>()(
                 pickHeart: () => {
                     const s = get();
                     if (!s.tree.ready) return fail('nothing');
-                    commit({ tree: { ...s.tree, ready: false, picked: s.tree.picked + 1 }, hearts: s.hearts + 1 });
+                    const order = heartOrder(s.tree);
+                    order.push(nextHeartMessage(order, s.tree.picked));
+                    commit({ tree: { ...s.tree, ready: false, picked: s.tree.picked + 1, order }, hearts: s.hearts + 1 });
                     return ok({ hearts: 1 });
                 },
 
@@ -663,7 +685,9 @@ export const useFarm = create<FarmState>()(
                     return n;
                 },
 
-                // Điểm danh: lần đầu mở game trong ngày → quà theo chuỗi ngày liên tiếp (null nếu hôm nay đã nhận)
+                // Quà ghé thăm: lần đầu mở game trong ngày → quà theo TỔNG số ngày đã ghé (vòng 7 lần ghé).
+                // Không tính "liên tiếp": bỏ vài ngày cũng không mất gì (null nếu hôm nay đã nhận).
+                // login.streak vẫn ghi lại cho tương thích với bản lưu cũ, giao diện không dùng nữa.
                 checkIn: () => {
                     const s = get();
                     const day = dayKey();
@@ -671,14 +695,15 @@ export const useFarm = create<FarmState>()(
                     const t = today();
                     const yesterday = dayKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1));
                     const streak = s.login.last === yesterday ? s.login.streak + 1 : 1;
-                    const gift = STREAK_GIFTS[(streak - 1) % STREAK_GIFTS.length];
+                    const visits = s.login.days + 1;
+                    const gift = STREAK_GIFTS[(visits - 1) % STREAK_GIFTS.length];
                     commit({
-                        login: { last: day, streak, days: s.login.days + 1 },
+                        login: { last: day, streak, days: visits },
                         coins: s.coins + (gift.coins ?? 0),
                         hearts: s.hearts + (gift.hearts ?? 0),
                         fertilizer: s.fertilizer + (gift.fertilizer ?? 0),
                     });
-                    return { streak, gift };
+                    return { visits, gift };
                 },
 
                 claimTask: (k) => {
@@ -750,13 +775,12 @@ export const useFarm = create<FarmState>()(
                     return ok({ xp, item: [got, 1] });
                 },
 
-                buyVoucher: (id) => {
-                    const s = get(), v = VOUCHER_PRICES[id];
+                // Nhận phiếu hẹn hò: đủ số trái tim đã hái trên Cây Thương Thương là nhận được, không tốn gì
+                claimVoucher: (id) => {
+                    const s = get();
                     if (s.vouchers[id]) return fail('owned');
-                    if (s.level < v.level) return fail('level');
-                    if (s.coins < v.coins) return fail('coins');
-                    if (v.hearts && s.hearts < v.hearts) return fail('hearts');
-                    commit({ vouchers: { ...s.vouchers, [id]: { at: now() } }, coins: s.coins - v.coins, hearts: s.hearts - (v.hearts ?? 0) }, 10);
+                    if (s.tree.picked < VOUCHER_HEARTS[id]) return fail('locked');
+                    commit({ vouchers: { ...s.vouchers, [id]: { at: now() } } }, 10);
                     return ok({ xp: 10 });
                 },
 

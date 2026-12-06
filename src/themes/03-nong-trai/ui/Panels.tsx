@@ -6,6 +6,7 @@ import { ClockIcon, CoinIcon, HeartIcon, ItemIcon, PixelIcon, ToolIcon, XpIcon }
 import { UI_GLYPHS } from '../art/pixelIcons';
 import { ANIMAL_VIEW, AnimalArt, Mascot, NpcPortrait, type MascotMood } from '../art/creatures';
 import { formatDate } from '../../../core/dates';
+import { reducedMotion } from '../../../core/motion';
 import {
     ArchArt, BalloonsArt, BenchArt, BikeArt, DoghouseArt, HammockArt, HammockNetArt, KabigonArt, LanternArt, MaiArt, PondArt, ScarecrowArt, SwingArt,
     TelescopeArt, WindmillArt, WindmillBladesArt, XmasArt,
@@ -17,10 +18,11 @@ import {
 } from '../data';
 import {
     BARN, BOOK, CHECKIN, DEED, LETTERS, LETTER_HINTS, LEVEL_LINES, LEVEL_LINE_DEFAULT, LEVEL_UP, MAIL, MASCOT, NPC_LINES, ORDERS, SEASON_TEXT, SEASON_UI,
-    SEEDS, SHOP, TASK_TEXT, TUTORIAL, TUTORIAL_DONE, TUTORIAL_SKIP, WELCOME,
+    SEEDS, SHOP, TASK_TEXT, TREE_TEXT, TUTORIAL, TUTORIAL_DONE, TUTORIAL_SKIP, WELCOME,
 } from '../dialogue';
+import { Icon } from '../../../ui/Icon';
 import { SEASONS, SEASON_COUNT, farmDay, seasonIndex, seasonOfCrop, seasonOfDecor, seasonProgress, seasonStart, yearDone } from '../seasons';
-import { LETTER_ORDER, cropOpen, growMinutes, decorOpen, marketDeal, medalReady, sellPrice, useFarm, type LetterId, type Order } from '../store';
+import { LETTER_ORDER, heartMessageOf, cropOpen, growMinutes, decorOpen, marketDeal, medalReady, sellPrice, useFarm, type LetterId, type Order } from '../store';
 import { FriendsTab, VoucherGrid } from './Extras';
 import { FRIEND_TEXT, MARKET_TEXT, VOUCHER_TEXT } from '../dialogue';
 import type { VoucherId } from '../data';
@@ -31,7 +33,7 @@ type Click = MouseEvent<HTMLButtonElement>;
 function Sheet({ title, icon, onClose, children, className = '' }: { title: string; icon: ReactNode; onClose: () => void; children: ReactNode; className?: string }) {
     const box = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
-        if (box.current) gsap.fromTo(box.current, { y: 30, scale: 0.94, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.6)' });
+        if (box.current) gsap.fromTo(box.current, { y: reducedMotion() ? 0 : 30, scale: reducedMotion() ? 1 : 0.94, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: reducedMotion() ? 0.2 : 0.45, ease: 'back.out(1.6)' });
     }, []);
     useEffect(() => {
         const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -296,29 +298,71 @@ export function ShopPanel({ tab, setTab, onClose, onBuyAnimal, onBuyDecor, onBuy
 }
 
 // ---------------- Hộp thư ----------------
-export function MailPanel({ onClose, onOpen }: { onClose: () => void; onOpen: (id: LetterId) => void }) {
+export type MailTab = 'letters' | 'hearts' | 'bottles';
+export function MailPanel({ onClose, onOpen, onHeart, onBottle }: {
+    onClose: () => void; onOpen: (id: LetterId) => void; onHeart: (n: number) => void; onBottle: (n: number) => void;
+}) {
     const letters = useFarm((s) => s.letters);
+    const picked = useFarm((s) => Math.min(s.tree.picked, TREE_TEXT.hearts.length));
+    const tree = useFarm((s) => s.tree);
+    const bottles = useFarm((s) => s.fishing.bottles);
+    const [tab, setTab] = useState<MailTab>('letters');
+    const icon = <Pixelated><svg viewBox="0 0 24 24" className="fm-ico"><path d="M3 7h18v12H3z" fill="#fff8ec" stroke="#4a3322" strokeWidth="1.8" /><path d="M3 7l9 7 9-7" stroke="#4a3322" strokeWidth="1.8" fill="none" /><path d="M12 15c-2-1.4-3-2.4-3-3.4a1.5 1.5 0 0 1 3-.5 1.5 1.5 0 0 1 3 .5c0 1-1 2-3 3.4z" fill="#ff6b8b" /></svg></Pixelated>;
     return (
-        <Sheet title={MAIL.title} icon={<Pixelated><svg viewBox="0 0 24 24" className="fm-ico"><path d="M3 7h18v12H3z" fill="#fff8ec" stroke="#4a3322" strokeWidth="1.8" /><path d="M3 7l9 7 9-7" stroke="#4a3322" strokeWidth="1.8" fill="none" /><path d="M12 15c-2-1.4-3-2.4-3-3.4a1.5 1.5 0 0 1 3-.5 1.5 1.5 0 0 1 3 .5c0 1-1 2-3 3.4z" fill="#ff6b8b" /></svg></Pixelated>} onClose={onClose}>
-            <div className="fm-letters">
-                {LETTER_ORDER.map((id) => {
-                    const l = letters[id];
-                    if (!l) return (
-                        <div key={id} className="fm-letter locked">
-                            <span className="fm-seal">?</span>
-                            <span className="fm-letter-lock"><b>{MAIL.locked}</b><span>{MAIL.lockedHint(LETTER_HINTS[id])}</span></span>
-                        </div>
-                    );
-                    return (
-                        <button key={id} className={`fm-letter ${l.read ? '' : 'new'}`} onClick={() => onOpen(id)}>
-                            <span className="fm-seal"><HeartIcon className="fm-ico-s" /></span>
-                            <span className="fm-letter-title"><RichText text={LETTERS[id].title} /></span>
-                            <small>{new Date(l.at).toLocaleDateString('vi-VN')}</small>
-                            {!l.read && <span className="fm-badge hot">{MAIL.unread}</span>}
-                        </button>
-                    );
-                })}
+        <Sheet title={MAIL.title} icon={icon} onClose={onClose}>
+            <div className="fm-tabs">
+                {(['letters', 'hearts', 'bottles'] as const).map((t) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{MAIL.tabs[t]}</button>)}
             </div>
+            {tab === 'letters' && (
+                <div className="fm-letters">
+                    {LETTER_ORDER.map((id) => {
+                        const l = letters[id];
+                        if (!l) {
+                            const hint = LETTER_HINTS[id];
+                            return (
+                                <div key={id} className="fm-letter locked">
+                                    <span className="fm-seal">?</span>
+                                    <span className="fm-letter-lock"><b>{MAIL.locked}</b><span>{hint ? MAIL.lockedHint(hint) : MAIL.lockedSoft}</span></span>
+                                </div>
+                            );
+                        }
+                        return (
+                            <button key={id} className={`fm-letter ${l.read ? '' : 'new'}`} onClick={() => onOpen(id)}>
+                                <span className="fm-seal"><HeartIcon className="fm-ico-s" /></span>
+                                <span className="fm-letter-title"><RichText text={LETTERS[id].title} /></span>
+                                <small>{new Date(l.at).toLocaleDateString('vi-VN')}</small>
+                                {!l.read && <span className="fm-badge hot">{MAIL.unread}</span>}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+            {tab === 'hearts' && (
+                <div className="fm-letters">
+                    {picked === 0 && <p className="fm-book-hint"><RichText text={MAIL.heartsEmpty} /></p>}
+                    {Array.from({ length: picked }, (_, k) => (
+                        <button key={k} className="fm-letter" onClick={() => onHeart(k + 1)}>
+                            <span className="fm-seal"><HeartIcon className="fm-ico-s" /></span>
+                            <span className="fm-letter-title"><RichText text={heartMessageOf(tree, k + 1).title} /></span>
+                            <small>{TREE_TEXT.eyebrow(k + 1)}</small>
+                        </button>
+                    ))}
+                    {picked > 0 && picked < TREE_TEXT.hearts.length && (
+                        <div className="fm-letter locked"><span className="fm-seal">?</span><span className="fm-letter-lock"><span>{MAIL.heartsLocked(TREE_TEXT.hearts.length - picked)}</span></span></div>
+                    )}
+                </div>
+            )}
+            {tab === 'bottles' && (
+                <div className="fm-letters">
+                    {bottles === 0 && <p className="fm-book-hint"><RichText text={MAIL.bottlesEmpty} /></p>}
+                    {Array.from({ length: bottles }, (_, k) => (
+                        <button key={k} className="fm-letter" onClick={() => onBottle(k + 1)}>
+                            <span className="fm-seal"><Icon name="envelope" className="fm-ico-s" /></span>
+                            <span className="fm-letter-title">{MAIL.bottle(k + 1)}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
         </Sheet>
     );
 }
@@ -398,22 +442,29 @@ export function Deed({ date, onDone }: { date: string; onDone: () => void }) {
 }
 
 // ---------------- Chào mừng trở lại ----------------
-export function WelcomeCard({ ripe, animals, helper, onClose }: { ripe: number; animals: number; helper: number; onClose: () => void }) {
-    // tự ẩn sau 9 giây (giữ hàm đóng trong ref: game render lại mỗi giây, không được đặt lại hẹn giờ)
+// Một thẻ chào duy nhất mỗi lần ghé: quà ghé thăm (lần đầu trong ngày) + ruộng chín, thú có quà, anh tưới giùm.
+// Thay cho bảng điểm danh riêng → bớt một lớp popup lúc mới vào.
+export type Welcome = { ripe: number; animals: number; helper: number; gift?: StreakGift; visits?: number };
+export function WelcomeCard({ ripe, animals, helper, gift, visits, onClose }: Welcome & { onClose: () => void }) {
+    // tự ẩn sau 9 giây (12 giây nếu có quà) — giữ hàm đóng trong ref: game render lại mỗi giây, không được đặt lại hẹn giờ
     const close = useRef(onClose);
     close.current = onClose;
+    const hasGift = !!gift;
     useEffect(() => {
-        const t = setTimeout(() => close.current(), 9000);
+        const t = setTimeout(() => close.current(), hasGift ? 12000 : 9000);
         return () => clearTimeout(t);
-    }, []);
+    }, [hasGift]);
     return (
         <div className="fm-welcome interactive" onClick={onClose}>
-            <Mascot mood="happy" />
+            <Mascot mood={gift ? 'love' : 'happy'} />
             <div>
                 <b>{WELCOME.title}</b>
+                {gift && visits !== undefined && <p><RichText text={CHECKIN.body(visits)} /></p>}
+                {gift && <p className="fm-welcome-gift"><span>{WELCOME.gift}</span><GiftChips g={gift} /></p>}
                 {ripe > 0 && <p><ItemIcon id="carrot" className="fm-ico-m" />{WELCOME.ripe(ripe)}</p>}
                 {animals > 0 && <p><ItemIcon id="egg" className="fm-ico-m" />{WELCOME.animals(animals)}</p>}
                 {helper > 0 && <p><RichText text={WELCOME.helper(helper)} /></p>}
+                {gift && <button className="fm-btn small" onClick={(e) => { e.stopPropagation(); onClose(); }}>{WELCOME.take}</button>}
             </div>
         </div>
     );
@@ -502,7 +553,7 @@ function TodayTab({ onClaimTask, onBonus }: { onClaimTask: (k: number, e: Click)
     const crop = CROPS[SEASONS[seasonIndex()].crop].name;
     const tasks = daily?.tasks ?? [];
     const allClaimed = tasks.length > 0 && tasks.every((t) => t.claimed);
-    const cycle = ((Math.max(1, login.streak) - 1) % STREAK_GIFTS.length);
+    const cycle = (Math.max(1, login.days) - 1) % STREAK_GIFTS.length;
     return (
         <div className="fm-book">
             <div className="fm-book-sec">
@@ -531,7 +582,7 @@ function TodayTab({ onClaimTask, onBonus }: { onClaimTask: (k: number, e: Click)
             </div>
             <div className="fm-book-sec">
                 <h3>{BOOK.streakTitle}</h3>
-                <p className="fm-book-hint">{BOOK.streak(login.streak)} · {BOOK.visits(login.days)}</p>
+                <p className="fm-book-hint">{BOOK.streakHint} · {BOOK.visits(login.days)}</p>
                 <StreakStrip at={cycle} />
             </div>
         </div>
@@ -621,26 +672,6 @@ function CollectionTab({ onClaim }: { onClaim: (it: ItemId, e: Click) => void })
                         </div>
                     );
                 })}
-            </div>
-        </div>
-    );
-}
-
-// ---------------- Điểm danh (lần đầu mở game trong ngày) ----------------
-export function CheckInModal({ streak, gift, onClose }: { streak: number; gift: StreakGift; onClose: () => void }) {
-    const box = useRef<HTMLDivElement>(null);
-    useLayoutEffect(() => {
-        if (box.current) gsap.fromTo(box.current, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(1.7)' });
-    }, []);
-    return (
-        <div className="fm-sheet-wrap interactive levelup">
-            <div ref={box} className="fm-levelup fm-checkin">
-                <Mascot mood="love" />
-                <h2>{CHECKIN.title}</h2>
-                <p><RichText text={CHECKIN.body(streak)} /></p>
-                <StreakStrip at={(streak - 1) % STREAK_GIFTS.length} fresh />
-                <div className="fm-levelup-gift"><GiftChips g={gift} /></div>
-                <button className="fm-btn big" onClick={onClose}>{CHECKIN.button}</button>
             </div>
         </div>
     );

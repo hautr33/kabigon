@@ -84,6 +84,19 @@ export const sfx = {
     swish() { noise(0, 0.28, { type: 'highpass', freq: 3000, to: 6000, vol: 0.07 }); tone(1500, 0, 0.25, 'sine', 0.06, 3000); },
     // mở thư / trái tim
     heart() { [0, 7, 12].forEach((s, i) => tone(hz(12 + s), i * 0.1, 0.8, 'sine', 0.09)); },
+    // hái trái tim trên Cây Thương Thương: motif riêng, chậm và ấm (chỉ dùng cho trái tim)
+    heartMotif() {
+        [[12, 0], [10, 0.22], [7, 0.44], [15, 0.7]].forEach(([s, at]) => { tone(hz(s), at, 1.1, 'sine', 0.1); tone(hz(s + 12), at, 0.5, 'sine', 0.025); });
+        tone(hz(-9), 0, 1.8, 'sine', 0.06);
+        tone(hz(-2), 0.7, 1.6, 'sine', 0.04);
+    },
+    // Cây Thương Thương nở hoa: chuông rải chậm đi lên rồi một hợp âm ngân dài (không dùng chung với lên cấp)
+    bloom() {
+        [0, 4, 7, 11, 14, 19].forEach((s, i) => tone(hz(3 + s), i * 0.24, 1.6, 'sine', 0.075));
+        [3, 10, 15, 19].forEach((s) => tone(hz(s), 1.65, 3.2, 'triangle', 0.05));
+        tone(hz(-21), 1.65, 3.4, 'sine', 0.07);
+        noise(1.6, 1.4, { freq: 6000, to: 9000, q: 0.5, vol: 0.025 });
+    },
 
     // ---- chung ----
     // "ting" lò nướng
@@ -118,6 +131,11 @@ export type Song = { melody: (number | null)[]; bass: (number | null)[]; bpm: nu
 export const BAKERY_SONG: Song = { melody: MELODY, bass: BASS, bpm: 100 };
 
 // Nông trại: đồng quê vui tươi, Đô trưởng ngũ cung, ~112 nhịp/phút, bè trầm "um-pa"
+// Mỗi bài kết thúc bằng 2 ô nhịp lặng (REST) → nghe lâu không mệt, có khoảng thở giữa các vòng.
+const REST: null[] = new Array(16).fill(null);
+const _ = null;
+// bè trầm "um-pa": mỗi ô nhịp một nốt gốc + quãng 5 (8 móc đơn)
+const umpa = (roots: number[], sparse = false) => roots.flatMap((r) => (sparse ? [r, _, _, _, _, _, _, _] : [r, _, _, _, r + 7, _, _, _]));
 export const FARM_SONG: Song = {
     bpm: 112, lead: 'triangle', leadDur: 0.32, leadVol: 0.1,
     melody: [
@@ -125,14 +143,78 @@ export const FARM_SONG: Song = {
         10, 12, 15, 12, 10, null, 7, 10, 12, 10, 7, 5, 3, null, null, null,
         15, 12, 10, 7, 10, null, 12, null, 10, 7, 5, 7, 10, null, null, null,
         7, 5, 3, 5, 7, 10, 12, 10, 7, 5, 5, 7, 3, null, null, null,
+        ...REST,
     ],
     bass: [
         -21, null, -14, null, -21, null, -14, null, -26, null, -19, null, -26, null, -19, null,
         -24, null, -17, null, -24, null, -17, null, -26, null, -19, null, -21, null, null, null,
         -28, null, -21, null, -28, null, -21, null, -21, null, -14, null, -21, null, -14, null,
         -24, null, -17, null, -24, null, -17, null, -26, null, -19, null, -21, null, null, null,
+        ...REST,
     ],
 };
+// Mùa Đông Ấm: hộp nhạc chậm, nốt sine ngân dài như chuông tuyết
+const WINTER_SONG: Song = {
+    bpm: 84, lead: 'sine', leadDur: 0.75, leadVol: 0.09,
+    melody: [
+        15, _, 12, _, 10, _, 7, _, 10, _, 12, _, 7, _, _, _,
+        5, _, 7, _, 10, _, 12, _, 10, _, 7, _, 5, _, _, _,
+        15, _, 12, _, 10, _, 12, _, 15, _, 17, _, 15, _, _, _,
+        12, _, 10, _, 7, _, 5, _, 7, _, 5, _, 3, _, _, _,
+        ...REST,
+    ],
+    bass: [...umpa([-21, -16, -19, -14, -21, -16, -14, -21], true), ...REST],
+};
+// Mùa Hoa Tết: ngũ cung, tươi và rộn ràng hơn
+const TET_SONG: Song = {
+    bpm: 104, lead: 'triangle', leadDur: 0.34, leadVol: 0.095,
+    melody: [
+        3, 5, 8, _, 10, 8, 5, _, 3, 5, 3, _, 0, _, _, _,
+        8, 10, 12, _, 15, 12, 10, _, 8, 10, 8, _, 5, _, _, _,
+        12, _, 10, 8, 10, _, 12, 15, 17, _, 15, _, 12, _, _, _,
+        10, 8, 5, _, 8, 5, 3, _, 5, 3, 0, _, 3, _, _, _,
+        ...REST,
+    ],
+    bass: [...umpa([-21, -21, -16, -21, -19, -16, -14, -21]), ...REST],
+};
+// Mùa Xuân Hồng: mềm, lửng lơ
+const SPRING_SONG: Song = {
+    bpm: 96, lead: 'sine', leadDur: 0.5, leadVol: 0.1,
+    melody: [
+        7, _, 10, 12, 15, _, 12, _, 10, _, 7, _, 10, _, _, _,
+        5, _, 7, 10, 12, _, 10, _, 7, _, 5, _, 7, _, _, _,
+        15, _, 17, 15, 12, _, 10, _, 12, _, 15, _, 19, _, _, _,
+        17, _, 15, 12, 10, _, 7, _, 5, _, 7, _, 3, _, _, _,
+        ...REST,
+    ],
+    bass: [...umpa([-21, -16, -19, -14, -16, -21, -14, -21]), ...REST],
+};
+// Mùa Hè Oải Hương: chậm, mơ màng
+const SUMMER_SONG: Song = {
+    bpm: 88, lead: 'triangle', leadDur: 0.55, leadVol: 0.09,
+    melody: [
+        10, _, _, 12, 10, _, 7, _, 5, _, 7, _, 10, _, _, _,
+        12, _, _, 15, 12, _, 10, _, 7, _, 10, _, 12, _, _, _,
+        15, _, _, 12, 10, _, 12, _, 15, _, 17, _, 19, _, _, _,
+        17, _, 15, _, 12, _, 10, _, 7, _, 5, _, 3, _, _, _,
+        ...REST,
+    ],
+    bass: [...umpa([-16, -21, -19, -14, -16, -21, -14, -21], true), ...REST],
+};
+// Ban đêm: thưa, nhỏ, như ru ngủ
+export const NIGHT_SONG: Song = {
+    bpm: 68, lead: 'sine', leadDur: 1.1, leadVol: 0.065,
+    melody: [
+        15, _, _, _, 10, _, _, _, 12, _, _, _, 7, _, _, _,
+        10, _, _, _, 5, _, _, _, 7, _, _, _, _, _, _, _,
+        15, _, _, _, 17, _, _, _, 15, _, _, _, 12, _, _, _,
+        10, _, _, _, 7, _, _, _, 3, _, _, _, _, _, _, _,
+        ...REST,
+    ],
+    bass: [...umpa([-21, -16, -19, -21, -16, -21, -14, -21], true), ...REST],
+};
+// Nhạc nông trại theo mùa (Đông Ấm · Hoa Tết · Xuân Hồng · Nắng Ấm · Trái Ngọt · Hè Oải Hương)
+export const FARM_SONGS: Song[] = [WINTER_SONG, TET_SONG, SPRING_SONG, FARM_SONG, FARM_SONG, SUMMER_SONG];
 
 class MusicBox {
     private timer = 0;

@@ -201,9 +201,13 @@ function build() {
     code('heart', A.heartIcon(), 2);
     code('heart-big', A.heartIcon(true), 3);
     code('sparkle', A.sparkle(), 1);
-    // Cây Thương Thương: cây anh đào lớn · cây mai: anh đào nhỏ đổi sang vàng
-    set('tree', sub(S.cherry, 112, 0, 48, 48));
-    code('tree-bloom', A.recolor(canvasCrop(imgs.cherry, 112, 0, 48, 48), (r, g, b) => (r > g + 20 ? [Math.min(255, r + 18), Math.min(255, g + 30), Math.min(255, b + 30)] : null)), 5);
+    // Cây Thương Thương: tán trái tim vẽ riêng, đổi theo 6 mùa (tree-<mùa> / tree-<mùa>-bloom) + trái tim nhỏ theo mùa
+    for (let k = 0; k < 6; k++) {
+        code(`tree-${k}`, A.loveTree(k, false), 5);
+        code(`tree-${k}-bloom`, A.loveTree(k, true), 5);
+        code(`tree-heart-${k}`, A.treeHeart(...A.TREE_HEART_COLORS[k]), 2);
+    }
+    // cây mai: anh đào nhỏ đổi sang vàng
     code('mai', A.recolor(canvasCrop(imgs.cherry, 80, 16, 32, 32), A.pinkToYellow), 5);
     set('heart-fruit', sub(S.trees, 96, 64, 16, 16));
     // ---- vật nuôi, nhân vật ----

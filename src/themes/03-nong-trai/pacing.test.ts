@@ -3,12 +3,14 @@ import {
     ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, ITEMS, LEVEL_HEARTS, MAX_LEVEL, PLOT_COSTS, START_PLOTS, TASKS_PER_DAY, taskReward, xpToNext,
     type AnimalKind, type CropId,
 } from './data';
-import { seasonOfCrop } from './seasons';
+import { seasonIndex, seasonOfCrop } from './seasons';
+import { TREE, VOUCHER_HEARTS } from './data';
 
 // Mô phỏng nhịp chơi 6 tháng: bé ghé 2 lần mỗi ngày (8h sáng, 21h tối), mỗi lần vài phút:
 // hái hết ruộng, gieo cây lớn kịp tới lần ghé sau, giao ~1/3 nông sản qua đơn hàng (giá ×1.5), cho thú ăn, làm 3 nhiệm vụ.
 // Dùng để chỉnh data.ts: chạy `npm test` sẽ in bảng cấp độ theo ngày.
-export function simulate(days: number, need: (level: number) => number = xpToNext) {
+// visit(day): bé có ghé ngày đó không (mặc định ngày nào cũng ghé). Ngày vắng: ruộng đứng yên chờ, không làm nhiệm vụ.
+export function simulate(days: number, need: (level: number) => number = xpToNext, visit: (day: number) => boolean = () => true) {
     let level = 1, xp = 0, coins = 120, hearts = 0, plots = START_PLOTS;
     const animals: AnimalKind[] = [];
     const field: { crop: CropId; ready: number }[] = [];
@@ -20,6 +22,7 @@ export function simulate(days: number, need: (level: number) => number = xpToNex
     const sessions = [8, 21];
     for (let day = 0; day < days; day++) {
         const season = Math.min(5, Math.floor(day / 30.4));
+        if (!visit(day)) { log[day + 1] = { level, coins: Math.round(coins), plots, animals: animals.length, hearts }; continue; }
         sessions.forEach((h, si) => {
             const t = day * 24 + h;
             const next = si === 0 ? day * 24 + sessions[1] : (day + 1) * 24 + sessions[0];
@@ -85,4 +88,46 @@ describe('nhịp chơi 6 tháng (ghé 2 lần/ngày)', () => {
         expect(Number(day)).toBeGreaterThan(30);
         expect(Number(day)).toBeLessThan(130);
     });
+});
+
+// Bé ghé thưa (2–3 ngày một lần, đôi khi vắng cả tuần): không bị phạt, chỉ chậm hơn
+const sparse = (day: number) => day % 7 === 0 || day % 7 === 3 || (day % 7 === 5 && day % 14 !== 5);
+const weekly = (day: number) => day % 7 === 0;
+
+describe('nhịp chơi khi ghé thưa', () => {
+    const daily = simulate(182), rare = simulate(182, xpToNext, sparse), week = simulate(182, xpToNext, weekly);
+    it('in bảng', () => {
+        console.table([7, 30, 90, 182].map((d) => ({ ngày: d, 'mỗi ngày': daily[d].level, '2–3 ngày': rare[d].level, 'mỗi tuần': week[d].level, 'xu 2–3 ngày': rare[d].coins })));
+    });
+    it('ghé 2–3 ngày một lần vẫn lên cấp đều (≥ cấp 15 sau 6 tháng)', () => expect(rare[182].level).toBeGreaterThanOrEqual(15));
+    it('ghé mỗi tuần vẫn có tiến bộ', () => expect(week[182].level).toBeGreaterThanOrEqual(8));
+});
+
+// Cây Thương Thương: tưới mỗi lần ghé (1 lần/ngày), hái ngay khi có trái. Ngày thật từ 06/12/2026.
+export function simulateTree(days: number, visit: (day: number) => boolean = () => true) {
+    let picked = 0, drops = 0;
+    const log: Record<number, number> = {};
+    for (let day = 0; day < days; day++) {
+        if (visit(day)) {
+            const cap = Math.min(TREE.total, TREE.perSeason * (seasonIndex(new Date(2026, 11, 6 + day)) + 1));
+            if (picked < TREE.hearts) picked++;
+            else if (picked < cap && ++drops >= TREE.drops) { drops = 0; picked++; }
+        }
+        log[day + 1] = picked;
+    }
+    return log;
+}
+
+describe('trái tim và phiếu hẹn hò theo nhịp ghé', () => {
+    const days = 183; // 06/12/2026 → 06/06/2027
+    const pats = { 'mỗi ngày': () => true, '2–3 ngày': sparse, 'mỗi tuần': weekly } as const;
+    const res = Object.fromEntries(Object.entries(pats).map(([k, f]) => [k, simulateTree(days, f)]));
+    it('in bảng', () => {
+        console.table([7, 30, 60, 90, 120, 150, days].map((d) => ({ ngày: d, ...Object.fromEntries(Object.entries(res).map(([k, l]) => [k, l[d]])) })));
+        const vouchers = (picked: number) => Object.values(VOUCHER_HEARTS).filter((n) => n <= picked).length;
+        console.table(Object.entries(res).map(([k, l]) => ({ nhịp: k, 'phiếu sau 1 tháng': vouchers(l[30]), 'phiếu sau 6 tháng': vouchers(l[days]) })));
+    });
+    it('ghé mỗi ngày: đủ 36 trái tim trước ngày tròn năm', () => expect(res['mỗi ngày'][days]).toBe(TREE.total));
+    it('ghé 2–3 ngày một lần vẫn hái được phần lớn (≥ 24)', () => expect(res['2–3 ngày'][days]).toBeGreaterThanOrEqual(24));
+    it('tuần đầu ai cũng có phiếu đầu tiên', () => expect(res['2–3 ngày'][7]).toBeGreaterThanOrEqual(VOUCHER_HEARTS.tea));
 });

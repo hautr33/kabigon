@@ -398,7 +398,10 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             flyTo(pos.x, pos.y, document.getElementById('fm-hearts'), icoHeart(), 0.1);
             const n = useFarm.getState().tree.picked;
             advance(6);
-            showHeart(n, () => { if (n === TREE.hearts) setTimeout(() => bloom(), 450); });
+            showHeart(n, () => {
+                if (n === TREE.hearts) setTimeout(() => bloom(), 450);
+                else sceneRef.current?.revealTreeMote(n);
+            });
             return;
         }
         const r = st.waterTree();

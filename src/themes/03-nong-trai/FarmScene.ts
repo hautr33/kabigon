@@ -49,10 +49,17 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ZOOM_MIN = 2, ZOOM_MAX = 6;
 const RAIN_RATE = 160; // vệt mưa mỗi giây (chỉ quanh khung nhìn)
+const TREE_AMBIENT_MOTES = 3;
+const TREE_MOTE_STYLES = [
+    { texture: 'p-spark', tint: 0xffedba, scale: 0.55 },
+    { texture: 'p-petal', tint: 0xffa9cb, scale: 1.05 },
+    { texture: 'p-heart', tint: 0xffa3cf, scale: 0.75 },
+] as const;
 
 type EdgeKind = 'tree' | 'pen' | 'field';
 type EdgeChip = { c: Container; icon: Sprite; arrow: Graphics; to: { x: number; y: number }; key: string };
 type Fm = Container & { fm?: Target };
+type TreeMote = { sprite: Sprite; x: number; y: number; phase: number; scale: number };
 
 // Số ngẫu nhiên có hạt giống (cỏ hoa, cây cối lần nào cũng y như nhau)
 function seeded(seed: number) {
@@ -113,6 +120,10 @@ export class FarmScene {
     private tree!: Container;
     private treeSprite!: Sprite;
     private treeHearts: Sprite[] = [];
+    private treeMotes: TreeMote[] = [];
+    private treeMotePulse = { index: -1, amount: 0 };
+    private treeMoteTween: gsap.core.Timeline | null = null;
+    private pendingBloomMote = false;
     private treeFruit!: Sprite;
     private treeFruitGlow!: Sprite;
     private treeBubble!: Container;
@@ -421,6 +432,7 @@ export class FarmScene {
         this.swing.visible = false;
         this.treeFruitGlow = this.glowSprite(0xff9cb8, 30);
         this.treeFruit = this.lit(pt('heart-fruit'), this.tree, 8, -30, [0.5, 0]);
+        this.buildTreeMotes();
         this.treeBubble = this.makeBubble('drop');
         this.top.addChild(this.treeBubble);
 
@@ -669,8 +681,56 @@ export class FarmScene {
         this.setPair(this.treeSprite, pt(key));
     }
 
+    private buildTreeMotes() {
+        const layer = new Container();
+        layer.position.set(OBJ.tree.x, OBJ.tree.y);
+        this.top.addChild(layer);
+        for (let i = 0; i < TREE_AMBIENT_MOTES + TREE.total; i++) {
+            const style = TREE_MOTE_STYLES[i % TREE_MOTE_STYLES.length];
+            // Góc vàng rải điểm đều quanh tán ngay cả khi mới mở được vài điểm.
+            const phase = i * Math.PI * (3 - Math.sqrt(5));
+            const x = Math.round(Math.cos(phase) * (41 + i % 4 * 5));
+            const y = Math.round(-39 + Math.sin(phase) * (29 + i % 3 * 5));
+            const sprite = new Sprite(pt(style.texture).d);
+            sprite.anchor.set(0.5);
+            sprite.tint = style.tint;
+            sprite.visible = i < TREE_AMBIENT_MOTES;
+            layer.addChild(sprite);
+            this.treeMotes.push({ sprite, x, y, phase, scale: style.scale });
+        }
+    }
+
+    revealTreeMote(picked: number) {
+        if (reducedMotion() || picked < 1 || picked > TREE.total) return;
+        this.treeMoteTween?.kill();
+        this.treeMotePulse.index = TREE_AMBIENT_MOTES + picked - 1;
+        this.treeMotePulse.amount = 0;
+        this.treeMoteTween = gsap.timeline()
+            .to(this.treeMotePulse, { amount: 1, duration: 0.35, ease: 'sine.out' })
+            .to(this.treeMotePulse, { amount: 0, duration: 1.3, ease: 'sine.inOut' });
+    }
+
+    private updateTreeMotes() {
+        const calm = reducedMotion();
+        const picked = clamp(this.state?.tree.picked ?? 0, 0, TREE.total);
+        const count = TREE_AMBIENT_MOTES + picked - Number(this.pendingBloomMote && picked === TREE.hearts);
+        this.treeMotes.forEach(({ sprite, x, y, phase, scale }, i) => {
+            sprite.visible = i < count;
+            if (!sprite.visible) return;
+            const wave = this.t * 1.2 + phase;
+            const glimmer = calm ? 0 : ((1 + Math.sin(wave)) / 2) ** 4;
+            const pulse = !calm && i === this.treeMotePulse.index ? this.treeMotePulse.amount : 0;
+            sprite.position.set(x + (calm ? 0 : Math.round(2 * Math.cos(wave))), y + (calm ? 0 : Math.round(3 * Math.sin(wave * 0.7))));
+            sprite.alpha = Math.min(1, (i < TREE_AMBIENT_MOTES ? 0.32 : 0.22) + 0.55 * glimmer + 0.62 * pulse);
+            sprite.scale.set(scale * (1 + 0.18 * glimmer + 0.6 * pulse));
+        });
+    }
+
     /** Trái tim thứ 6 vừa hái: cây chưa nở vội, đợi cảnh nở hoa */
-    holdBloom() { this.bloomHold = true; }
+    holdBloom() {
+        this.bloomHold = true;
+        this.pendingBloomMote = true;
+    }
 
     /**
      * Cảnh nở hoa (đủ 6 trái tim đầu): camera tới cây, 6 trái tim lần lượt sáng lên, cây rung nhẹ rồi nở bừng,
@@ -694,6 +754,7 @@ export class FarmScene {
             flash.destroy();
             this.bloomTl = null;
             this.bloomHold = false;
+            this.pendingBloomMote = false;
             this.setTree(true);
             this.tree.scale.set(1);
             this.petals.cfg.rate = 2;
@@ -723,6 +784,10 @@ export class FarmScene {
             // nở bừng
             tl.call(() => {
                 this.setTree(true);
+                if (this.pendingBloomMote) {
+                    this.pendingBloomMote = false;
+                    this.revealTreeMote(TREE.hearts);
+                }
                 this.petals.emit(o.x, o.y - 44, 46);
                 this.hearts.emit(o.x, o.y - 50, 14);
                 this.petals.cfg.rate = 14;
@@ -1163,6 +1228,7 @@ export class FarmScene {
         });
         this.setPair(this.xmas, pt(`xmas-${Math.floor(this.t * 4) % 8}`));
         // trái tim trên Cây Thương Thương
+        this.updateTreeMotes();
         this.treeHearts.forEach((h, k) => { if (h.visible) h.rotation = Math.sin(this.t * 1.7 + k * 1.9) * 0.07; });
         if (this.treeFruit.visible) {
             this.treeFruit.rotation = Math.sin(this.t * 2.2) * 0.1;
@@ -1365,6 +1431,7 @@ export class FarmScene {
         window.removeEventListener('blur', this.onBlur);
         this.zoomTween?.kill();
         this.bloomTl?.kill();
+        this.treeMoteTween?.kill();
         this.tweens.forEach((t) => t.kill());
         this.plots.forEach((p) => p.destroy());
         this.animals.forEach((a) => a.destroy());

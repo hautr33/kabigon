@@ -38,14 +38,14 @@ export const LETTERS: Record<string, { title: string; body: string }> = {
     // Tròn 6 tháng — dẫn bé tới món quà ở chương 3 (thư dài hơn nằm trong nông trại: src/themes/03-nong-trai/dialogue.ts)
     '2026-12': {
         title: 'Tròn 6 tháng gòi nè :heart-gold:',
-        body: 'Hôm nay tụi mình tròn [[6 tháng]] bên nhau gòi đó bé.\nAnh có chuẩn bị một món quà to to,\nbé bấm vào tấm ảnh [[Nông Trại Của Trăm]] để mở quà nha.\n\nCảm ơn bé vì 6 tháng thiệt dễ thương :heart:',
+        body: 'Mới đó mà tụi mình yêu nhau tròn [[6 tháng]] òi nàaa.\nCảm ơn bé đã ở cạnh anh suốt nửa năm qua nha :heart:\n\nMùng 6 này anh có làm quà cho bé nè :>>\nBé bấm vô [[Nông Trại Của Trăm]] để mở quà nhaaa.',
     },
 };
 
 export const LETTER_DEFAULT = {
     title: 'Mùng 6 zui zẻ nhaaa :heart-gold:',
     body: 'Thêm một tháng nữa anh được ở cạnh [[bé Trăm]] gòi nè.\nCảm ơn bé đã luôn ở đây,\ncùng anh đi qua mấy ngày nhỏ xíu xiu.\n\nNay có màn mới đó, bé chơi thử nhaaa :sparkles:',
-    button: 'Thương anh lunnn :heart-gold:',
+    button: 'Yêu anhhh :heart-gold:',
 };
 
 // ---------------- Easter egg: bấm 6 lần vào chữ "6" ----------------

@@ -437,7 +437,7 @@ export const LETTERS: Record<LetterId, { title: string; body: string }> = {
     },
     year1: {
         title: 'Tròn một năm :heart-sparkle:',
-        body: 'Hôm nay là [[06/06/2027]], tròn [[một năm]] tụi mình yêu nhau ùi nàaa.\n\nNửa năm trước anh tặng bé cái nông trại nhỏ này, mà giờ tụi mình đã đi cùng nhau được trọn một năm lunnn.\n\nCảm ơn bé vì một năm vừa rồi nhaaa. Có những hôm vui quá chời, cũng có những hôm tụi mình chưa hiểu nhau, nhma anh vẫn muốn được học cách thương bé nhiều hơn mỗi ngày á.\n\nNăm sau, năm sau nữa, anh vẫn muốn cùng bé làm thêm thiệt nhiều thứ xinh xinh nữa.\nMừng 1 năm yêu nhau nha [[bé Trăm]] của anh :heart-gold:',
+        body: 'Hôm nay là [[06/06/2027]], tròn [[một năm]] anh được thương bé.\nTừ mảnh đất 6 ô nhỏ xíu, giờ thành cả một nông trại,\ny như tụi mình, từ hai người lạ thành người thương nhất của nhau.\nCảm ơn bé vì một năm này.\nNăm sau, năm sau nữa, anh vẫn muốn trồng cây cùng bé.\n\nThương bé nhiều lắm, [[bé Trăm]] :heart-gold:',
     },
     level15: {
         title: 'Cấp 15 gòi đó',

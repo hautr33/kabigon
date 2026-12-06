@@ -93,7 +93,7 @@ export const HUD = {
 // ---------------- Lời nhắc khi thao tác ----------------
 export const SAY = {
     coins: 'Hong đủ xèng ùi bé :<',
-    hearts: 'Chưa đủ tim nè, chăm cây thêm xíu nha :heart:',
+    hearts: 'Chưa đủ tim nè, bé chăm cây thêm xíu nha :heart:',
     level: 'Lên cấp cao hơn mới mở được nha',
     busy: 'Ô này đang có cây nè',
     untilled: 'Ô này phải xới đất trước nha (dùng Cuốc)',

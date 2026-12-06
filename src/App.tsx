@@ -3,6 +3,7 @@ import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { PixiHost } from './core/pixi/PixiHost';
 import { HomeScreen } from './home/HomeScreen';
 import { ThemeScreen } from './menu/ThemeScreen';
+import { LoadBoundary } from './ui/LoadBoundary';
 import { findLevel, findTheme, preloadLevels } from './themes';
 
 // Home → chọn theme → chọn màn → chơi. Thoát màn thì về lại màn chọn màn của theme đó.
@@ -56,7 +57,7 @@ export function App() {
     if (screen.name === 'level') {
         const found = findLevel(screen.id);
         content = found
-            ? <div key={found.level.id} style={{ display: 'contents' }}><Suspense fallback={null}>{found.level.render(() => go(found.theme.single ? { name: 'home' } : { name: 'theme', id: found.theme.id }), found.number)}</Suspense></div>
+            ? <div key={found.level.id} style={{ display: 'contents' }}><LoadBoundary onHome={home}><Suspense fallback={null}>{found.level.render(() => go(found.theme.single ? { name: 'home' } : { name: 'theme', id: found.theme.id }), found.number)}</Suspense></LoadBoundary></div>
             : null;
     } else if (screen.name === 'theme') {
         const found = findTheme(screen.id);

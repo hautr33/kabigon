@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { today } from '../../core/dates';
+import { qaHas } from '../../core/qa';
 import { FARM_DEV, FARM_SPEED, MIN, dayKey } from './clock';
 import {
     ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
@@ -13,10 +14,10 @@ import { SEASONS, dayWeather, seasonIndex, seasonOfCrop, seasonOfDecor, seededRa
 
 // Trạng thái nông trại — tự lưu vào localStorage. Mọi mốc thời gian tính bằng "giờ game" (ms) = Date.now() + clockOffset
 // (clockOffset chỉ khác 0 khi thử nghiệm với ?farmdev — thời gian chạy nhanh hơn).
-const SAVE_KEY = 'kabigon.farm.v1';
+export const SAVE_KEY = 'kabigon.farm.v1';
 
-// ?farmreset → xoá tiến trình nông trại, chơi lại từ đầu (để thử nghiệm)
-if (new URLSearchParams(window.location.search).has('farmreset')) {
+// ?farmreset → xoá tiến trình nông trại, chơi lại từ đầu (chỉ dev / build QA — bản phát cho bé không bao giờ xoá save)
+if (qaHas('farmreset')) {
     try { localStorage.removeItem(SAVE_KEY); } catch { /* bỏ qua */ }
 }
 
@@ -861,3 +862,9 @@ export function nextLockedPlot(plots: Plot[]) {
 
 // Để thử nghiệm trong DevTools: window.__farm.getState()
 if (import.meta.env.DEV) (window as unknown as { __farm: typeof useFarm }).__farm = useFarm;
+
+// Tab khác vừa lưu (vd: bé hái tim ở cửa sổ kia) → nạp lại để tab này không giữ bản cũ rồi ghi đè lên (KBG-004).
+// Ghi lại đúng nội dung đó không phát thêm sự kiện `storage` nên không lặp vô hạn.
+if (typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', (e) => { if (e.key === SAVE_KEY) void useFarm.persist.rehydrate(); });
+}

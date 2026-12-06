@@ -401,6 +401,7 @@ export function Deed({ date, onDone }: { date: string; onDone: () => void }) {
     const [open, setOpen] = useState(false);
     const [stamped, setStamped] = useState(false);
     const book = useRef<HTMLDivElement>(null);
+    const done = useRef<HTMLButtonElement>(null);
     useLayoutEffect(() => {
         if (book.current) gsap.fromTo(book.current, { y: 80, rotate: -8, opacity: 0, scale: 0.8 }, { y: 0, rotate: 0, opacity: 1, scale: 1, duration: 0.9, ease: 'back.out(1.5)' });
     }, []);
@@ -409,16 +410,17 @@ export function Deed({ date, onDone }: { date: string; onDone: () => void }) {
         const t = setTimeout(() => setStamped(true), 1300);
         return () => clearTimeout(t);
     }, [open]);
+    useEffect(() => { if (stamped) done.current?.focus(); }, [stamped]); // bàn phím: đóng dấu xong thì tới ngay nút nhận sổ
     return (
         <div className="fm-sheet-wrap interactive deed-wrap">
             <div ref={book} className={`fm-deed ${open ? 'open' : ''}`} onClick={() => !open && setOpen(true)}>
                 {!open ? (
-                    <div className="fm-deed-cover">
-                        <div className="fm-deed-emblem"><HeartIcon className="fm-ico-l" /></div>
-                        <div className="fm-deed-title">{DEED.cover}</div>
-                        <div className="fm-deed-sub"><RichText text={DEED.coverSub} /></div>
-                        <div className="fm-deed-tap">{DEED.tap}</div>
-                    </div>
+                    <button type="button" className="fm-deed-cover" autoFocus onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
+                        <span className="fm-deed-emblem"><HeartIcon className="fm-ico-l" /></span>
+                        <span className="fm-deed-title">{DEED.cover}</span>
+                        <span className="fm-deed-sub"><RichText text={DEED.coverSub} /></span>
+                        <span className="fm-deed-tap">{DEED.tap}</span>
+                    </button>
                 ) : (
                     <div className="fm-deed-page">
                         <div className="fm-deed-nation">{DEED.nation}</div>
@@ -433,7 +435,7 @@ export function Deed({ date, onDone }: { date: string; onDone: () => void }) {
                             <span>{DEED.signer}</span>
                             <b>{DEED.signature}</b>
                         </div>
-                        <button className="fm-btn big" onClick={(e) => { e.stopPropagation(); onDone(); }} disabled={!stamped}>{DEED.button}</button>
+                        <button ref={done} className="fm-btn big" onClick={(e) => { e.stopPropagation(); onDone(); }} disabled={!stamped}>{DEED.button}</button>
                     </div>
                 )}
             </div>

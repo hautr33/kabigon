@@ -118,7 +118,7 @@ Nhịp chơi chậm, mỗi ngày ghé 5–10 phút (sáng gieo, tối hái):
 - Tôn trọng cài đặt "giảm chuyển động" của máy (`core/motion.ts`): không lia camera, không pháo giấy / bay chữ, cảnh nở hoa rút gọn.
 - Cân chỉnh: cây/đồ/nhiệm vụ/điểm danh/bộ sưu tập trong `data.ts`, mục tiêu & thưởng mùa trong `seasons.ts`, mọi chữ trong `dialogue.ts`.
 
-Thử nghiệm:
+Thử nghiệm (chỉ dev / build QA):
 
 - `?all&farmdev` — vào nông trại ngay, thời gian chạy nhanh 30 lần (`?farmdev=120` → 120 lần), tưới cây bao nhiêu lần cũng được
 - `?farmhour=20` — xem nông trại ban đêm (hoặc `6` bình minh, `18` hoàng hôn)
@@ -159,6 +159,8 @@ Một góc nông trại bằng sprite Sprout Lands (Cup Nooble, `public/assets/p
   mở PNG trong `public/assets/pixel`, lưu đè, tải lại trang.
 
 ## Thử nghiệm theo ngày
+
+Các tham số URL dưới đây chỉ chạy khi `npm run dev` hoặc bản QA `npm run build:qa` (ra `dist-qa/`, không deploy). Bản production bỏ qua tất cả để không xoá save, không lệch giờ, không mở quà trước ngày (`src/core/qa.ts`).
 
 - `?date=2026-12-06` — giả làm hôm nay là ngày đó (xem chế độ mùng 6, màn bị khoá…)
 - `?all` — mở khoá mọi theme / màn

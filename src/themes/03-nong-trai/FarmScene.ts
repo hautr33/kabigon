@@ -156,6 +156,7 @@ export class FarmScene {
     private sunT = 0.5;
     private t = 0;
     private tweens: gsap.core.Animation[] = [];
+    private treeGreet = { v: 0 }; // 0..1: quầng sáng quả tim ấm thêm khi vừa tới cây (greetTree)
     private ui: SceneUi = { tutorial: null, ordersReady: false, unread: false, canWaterTree: false, hoverPlot: null, waterMode: false };
     private state: FarmState | null = null;
     private now = Date.now();
@@ -885,6 +886,23 @@ export class FarmScene {
         }));
     }
 
+    /** Tới Cây Thương Thương từ bảng Hôm nay: camera tới nơi rồi một nhịp chào nhỏ để mắt tìm thấy cây —
+     *  quả tim chín nảy một lần, quầng sáng ấm lên rồi dịu lại; chưa có quả thì cây "hít một hơi". Giảm chuyển động: chỉ đưa camera tới. */
+    greetTree() {
+        this.focusOn(FOCUS.tree.x, FOCUS.tree.y);
+        if (reducedMotion()) return;
+        const tl = gsap.timeline({ delay: 0.8 });
+        if (this.treeFruit.visible) {
+            tl.to(this.treeGreet, { v: 1, duration: 0.35, ease: 'sine.out' }, 0);
+            tl.to(this.treeFruit, { y: -36, duration: 0.18, ease: 'power2.out' }, 0);
+            tl.to(this.treeFruit, { y: -30, duration: 0.55, ease: 'bounce.out' }, 0.18);
+            tl.to(this.treeGreet, { v: 0, duration: 1.2, ease: 'sine.inOut' }, 0.9);
+        } else {
+            tl.to(this.tree.scale, { x: 0.96, y: 1.04, duration: 0.3, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0);
+        }
+        this.tweens.push(tl);
+    }
+
     worldToScreen(x: number, y: number) {
         return { x: this.cam.x + x * this.cam.s, y: this.cam.y + y * this.cam.s };
     }
@@ -1150,7 +1168,8 @@ export class FarmScene {
             this.treeFruit.rotation = Math.sin(this.t * 2.2) * 0.1;
             const k = 0.5 + 0.5 * Math.sin(this.t * 3);
             this.treeFruitGlow.position.set(OBJ.tree.x + 8, OBJ.tree.y - 22);
-            this.treeFruitGlow.alpha = 0.5 + k * 0.4;
+            this.treeFruitGlow.alpha = Math.min(1, 0.5 + k * 0.4 + this.treeGreet.v * 0.5);
+            this.treeFruitGlow.scale.set(1 + this.treeGreet.v * 0.35);
             this.treeFruitGlow.visible = true;
         }
         this.treeBubble.position.set(OBJ.tree.x + 26, Math.round(OBJ.tree.y - 78 + Math.sin(this.t * 3) * 1.5));

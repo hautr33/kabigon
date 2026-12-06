@@ -86,6 +86,38 @@
     to { transform: translateY(-26px) scale(0.95, 1.05); }
 }
 
+/* Tải hình lỗi: hạt giống nằm nghiêng đứng yên, lời nhắn + nút thử lại */
+.fm-loading.fail {
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+}
+.fm-loading.fail .fm-loading-dot {
+    animation: fm-sway 2.4s ease-in-out infinite alternate;
+    transform: rotate(-14deg);
+}
+.fm-loading-title {
+    font-size: 24px;
+}
+.fm-loading-body {
+    max-width: 30ch;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+.fm-loading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+@keyframes fm-sway {
+    from { transform: rotate(-14deg); }
+    to { transform: rotate(-4deg); }
+}
+
 /* ---------- Nút về nhà ---------- */
 .fm-screen .icon-btn {
     color: var(--fm-ink);
@@ -1211,6 +1243,12 @@ button.fm-letter:hover {
 }
 
 .fm-deed-cover {
+    /* là <button> (mở được bằng bàn phím) nhưng trông như bìa sổ */
+    appearance: none;
+    width: 100%;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
     position: absolute;
     inset: 0;
     display: grid;
@@ -1445,6 +1483,51 @@ button.fm-letter:hover {
 
 .fm-welcome .fm-btn.small {
     margin-top: 4px;
+}
+
+/* ---------- Nông trại đang mở ở cửa sổ khác ---------- */
+.fm-elsewhere {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(74, 51, 34, 0.38);
+}
+
+.fm-elsewhere-card {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    max-width: min(360px, 100%);
+    padding: 16px 20px 20px;
+    border-radius: 22px;
+    background: var(--fm-paper);
+    border: 3px solid var(--fm-ink);
+    box-shadow: 0 6px 0 rgba(74, 51, 34, 0.3);
+    color: var(--fm-ink);
+    text-align: center;
+    animation: fm-welcome-in 0.5s var(--ease) both;
+}
+
+@keyframes fm-welcome-in {
+    from { opacity: 0; transform: translateY(14px); }
+}
+
+.fm-elsewhere-card .fm-mascot {
+    width: 72px;
+    height: 72px;
+}
+
+.fm-elsewhere-card b {
+    font-family: var(--fm-font);
+    font-size: 20px;
+}
+
+.fm-elsewhere-card p {
+    font-size: 15px;
+    line-height: 1.4;
 }
 
 /* ---------- Hướng dẫn (Gà Bông) ---------- */
@@ -2933,3 +3016,10 @@ body.fm-hide-cursor .pixi-host canvas {
 
 /* nhãn tua nhanh khi thử nghiệm ?farmdev */
 .fm-pill.dev-speed { background: #ffe066; color: var(--fm-ink); font-weight: 800; padding: 0 12px; }
+
+/* ---------- Viền focus bàn phím: viền hồng nét đậm kiểu pixel, chỉ hiện khi dùng phím ---------- */
+.fm-screen :focus-visible {
+    outline: 3px solid var(--fm-pink);
+    outline-offset: 3px;
+}
+

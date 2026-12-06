@@ -1,4 +1,5 @@
 import { daysBetween, today } from '../../core/dates';
+import { qaParam } from '../../core/qa';
 import type { CropId, DecorId } from './data';
 
 // 6 mùa của nông trại, theo lịch thật: mùa 1 mở ngày 06/12/2026 (tròn 6 tháng), cứ mùng 6 tháng sau mở mùa kế tiếp.
@@ -30,8 +31,7 @@ export const SEASONS: SeasonDef[] = [
     { id: 'summer', crop: 'lavender', decor: 'telescope', weather: 'none', goal: 30, reward: { coins: 2500, hearts: 12 } },
 ];
 
-const params = new URLSearchParams(window.location.search);
-const fs = params.get('farmseason');
+const fs = qaParam('farmseason'); // chỉ dev / build QA
 const FORCE_SEASON = fs !== null && fs !== '' && Number.isFinite(Number(fs)) ? Math.max(0, Math.min(SEASON_COUNT, Math.floor(Number(fs)))) : null;
 
 // Ngày mở mùa k (k = 6 là tròn 1 năm)
@@ -80,7 +80,7 @@ export function seededRand(key: string) {
 // ---------------- Thời tiết trong ngày ----------------
 // Mưa: tự tưới cả ruộng. Mùa Đông ít mưa hơn (đã có tuyết rơi). ?farmweather=rain để thử.
 export type DayWeather = 'sunny' | 'cloudy' | 'rain';
-const FW = params.get('farmweather');
+const FW = qaParam('farmweather'); // chỉ dev / build QA
 export function dayWeather(day: string, season: number, chance: { rain: number; cloudy: number }): DayWeather {
     if (FW === 'sunny' || FW === 'cloudy' || FW === 'rain') return FW;
     const r = seededRand(`weather-${day}`)();

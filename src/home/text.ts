@@ -61,3 +61,11 @@ export const TEASER = {
     soon: 'Mở vào mùng 6 · {date}',
     preparing: 'Anh đang làm nè :twinkle:',
 };
+
+// ---------------- Mở màn chơi bị lỗi (mất mạng lúc tải code màn) ----------------
+export const LOAD_FAIL = {
+    title: 'Ui, màn này chưa tải xong :<',
+    body: 'Mạng hơi chập chờn nè bé. Mọi thứ bé đã chơi vẫn được giữ nguyên nha.',
+    reload: 'Tải lại',
+    home: 'Về nhà',
+};

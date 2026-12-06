@@ -1,14 +1,14 @@
 import { today } from '../../core/dates';
+import { qaHas, qaParam } from '../../core/qa';
 
 // Thời gian của nông trại = giờ thật (cây vẫn lớn khi bé thoát game).
-// Thử nghiệm qua URL:
+// Thử nghiệm qua URL (chỉ dev / build QA — xem core/qa.ts):
 //   ?farmdev      → thời gian trong nông trại chạy nhanh gấp 30 lần, Cây Thương Thương tưới bao nhiêu lần cũng được
 //   ?farmdev=120  → nhanh gấp 120 lần
 //   ?farmhour=20  → giả làm 20 giờ (xem nông trại ban đêm / hoàng hôn)
-const params = new URLSearchParams(window.location.search);
-export const FARM_DEV = params.has('farmdev');
-export const FARM_SPEED = FARM_DEV ? Math.max(1, Number(params.get('farmdev')) || 30) : 1;
-const fh = params.get('farmhour');
+export const FARM_DEV = qaHas('farmdev');
+export const FARM_SPEED = FARM_DEV ? Math.max(1, Number(qaParam('farmdev')) || 30) : 1;
+const fh = qaParam('farmhour');
 export const FORCE_HOUR = fh !== null && fh !== '' && Number.isFinite(Number(fh)) ? ((Number(fh) % 24) + 24) % 24 : null;
 
 export const MIN = 60_000;

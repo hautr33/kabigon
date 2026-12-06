@@ -16,6 +16,9 @@ type Click = MouseEvent<HTMLButtonElement>;
 // =====================================================================
 export type TodayItem = { key: string; text: string; done: boolean; icon: ReactNode; go?: () => void };
 
+// Màn nhỏ (điện thoại): bảng mở ra che gần hết cảnh → bấm một việc thì tự thu gọn để lộ chỗ cần tới (vd: Cây Thương Thương)
+const compact = () => window.innerWidth <= 720 || window.innerHeight <= 520;
+
 export function TodayPanel({ items, note, open, setOpen }: { items: TodayItem[]; note?: string; open: boolean; setOpen: (o: boolean) => void }) {
     const done = items.filter((i) => i.done).length;
     const all = done === items.length;
@@ -30,7 +33,7 @@ export function TodayPanel({ items, note, open, setOpen }: { items: TodayItem[];
                 <div className="fm-today-list">
                     {all && <p className="fm-today-all"><RichText text={TODAY.allDone} /></p>}
                     {items.map((it) => (
-                        <button key={it.key} className={`fm-today-item ${it.done ? 'done' : ''}`} onClick={it.go} disabled={!it.go || it.done}>
+                        <button key={it.key} className={`fm-today-item ${it.done ? 'done' : ''}`} onClick={() => { it.go?.(); if (compact()) setOpen(false); }} disabled={!it.go || it.done}>
                             <span className="fm-today-check">{it.done ? '✓' : ''}</span>
                             <span className="fm-today-ico">{it.icon}</span>
                             <span className="fm-today-text">{it.text}</span>

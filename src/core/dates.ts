@@ -1,3 +1,5 @@
+import { qaHas, qaParam } from './qa';
+
 // Mỗi màn cách nhau đúng 1 tháng, bắt đầu từ ngày 06/06/2026 (màn 1). Ngày kỷ niệm hàng tháng: mùng 6.
 const FIRST = { day: 6, month: 6, year: 2026 };
 export const ANNIV_DAY = FIRST.day;
@@ -5,14 +7,13 @@ export const ANNIV_DAY = FIRST.day;
 // Ngày bắt đầu đếm "bên nhau N ngày" — sửa nếu khác ngày màn 1.
 export const TOGETHER_SINCE = new Date(FIRST.year, FIRST.month - 1, FIRST.day);
 
-// Thử nghiệm qua URL:
+// Thử nghiệm qua URL (chỉ dev / build QA — xem core/qa.ts):
 //   ?date=2026-12-06  → giả làm hôm nay là ngày đó (để xem chế độ mùng 6, khoá/mở màn...)
 //   ?all              → mở khoá mọi theme / màn
-const params = new URLSearchParams(window.location.search);
-export const UNLOCK_ALL = params.has('all');
+export const UNLOCK_ALL = qaHas('all');
 
 export function today(): Date {
-    const fake = params.get('date')?.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    const fake = qaParam('date')?.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     const now = new Date();
     if (!fake) return now;
     return new Date(+fake[1], +fake[2] - 1, +fake[3], now.getHours(), now.getMinutes());

@@ -83,8 +83,8 @@ export const HUD = {
     devSpeed: (n: number) => `⏩ ×${n}`,
     devSpeedTip: 'Đang thử nghiệm (?farmdev): thời gian trong nông trại chạy nhanh. Bỏ ?farmdev khỏi địa chỉ để chạy theo giờ thật.',
     level: 'Cấp',
-    musicOn: 'Tắt nhạc',
-    musicOff: 'Bật nhạc',
+    musicOn: 'Tắt âm thanh',
+    musicOff: 'Bật âm thanh',
     zoomIn: 'Phóng to',
     zoomOut: 'Thu nhỏ',
     seedPick: 'Chọn hạt giống',
@@ -118,6 +118,22 @@ export const SAY = {
     noPond: 'Mua [[Ao sen]] trong Cửa hàng là câu cá được nha',
     noCasts: 'Hôm nay câu đủ 3 lần gòi, mai câu tiếp nha :3',
     lost: (n: number) => `Mất ${n} vì cỏ, sâu, đất khô :<`,
+};
+
+// ---------------- Lúc mở nông trại ----------------
+export const LOADING = {
+    seeding: 'Đang gieo hạt giống... :sparkles:',
+    failTitle: 'Ủa, hạt giống bay đâu mất gòi :<',
+    failBody: 'Mạng hơi chập chờn nên Gà Bông chưa mang đồ nghề ra kịp. Ruộng của bé vẫn được giữ nguyên nha!',
+    retry: 'Thử lại nha',
+    home: 'Về nhà',
+};
+
+// Nông trại đang mở ở tab / cửa sổ khác
+export const ELSEWHERE = {
+    title: 'Nông trại đang mở ở cửa sổ khác nè',
+    body: 'Gà Bông đang chăm ruộng bên đó. Bé muốn chăm ở đây thì bấm nút dưới nha!',
+    claim: 'Chăm ở đây',
 };
 
 export const WELCOME = {

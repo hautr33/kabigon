@@ -24,7 +24,7 @@ export default defineConfig({
                 icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
             },
             workbox: {
-                globPatterns: ['**/*.{js,css,html,svg,png,webp,mp3,json}'],
+                globPatterns: ['**/*.{js,css,html,svg,png,webp,mp3,json,ttf,woff2}'], // ttf: font pixel nông trại (FmPixel/FmTitle) — thiếu thì offline rơi về font dự phòng
                 maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
                 runtimeCaching: [
                     {

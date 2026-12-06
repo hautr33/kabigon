@@ -51,7 +51,7 @@
    Khung 9-slice (ảnh 26×28: viền 1px, mép sáng, dải bóng 2px phía dưới)
    ========================================================================= */
 .fm-screen :is(
-    .fm-today, .fm-seeds, .fm-sheet, .fm-levelup, .fm-welcome, .fm-tip, .fm-toast, .fm-tut-bubble,
+    .fm-today, .fm-seeds, .fm-sheet, .fm-levelup, .fm-welcome, .fm-elsewhere-card, .fm-tip, .fm-toast, .fm-tut-bubble,
     .fm-level, .fm-pill, .fm-round, .icon-btn, .fm-menu-btn, .fm-btn, .fm-tab, .fm-x,
     .fm-card, .fm-order, .fm-letter, .fm-friend, .fm-voucher, .fm-ticket, .fm-streak-day, .fm-today-item, .fm-chip,
     .dialog-card, .dialog-buttons button, .fm-toolbar

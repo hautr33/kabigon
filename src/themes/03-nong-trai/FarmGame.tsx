@@ -1,3 +1,4 @@
+import { Howler } from 'howler';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { playClick } from '../../core/audio';
 import { reducedMotion } from '../../core/motion';
@@ -15,12 +16,14 @@ import { ToolIcon } from './art/common';
 import { FARM_DEV, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
 import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, TREE, type AnimalKind, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
 import {
-    BUTTERFLY, CORGI_LINES, DECOR_LINES, EXPAND, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, LETTERS, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
+    BUTTERFLY, CORGI_LINES, DECOR_LINES, EXPAND, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
     SHOP, STAGE_NAME, TOOLS, TREE_TEXT, BOTTLE_LINES, FISH_TEXT, FRIEND_LINES, FRIEND_TEXT, MARKET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT, WEATHER_TEXT,
 } from './dialogue';
 import { SEASONS, seasonIndex } from './seasons';
 import { FOCUS } from './layout';
 import { FishingModal, TodayPanel, VoucherModal, type TodayItem } from './ui/Extras';
+import { useFarmTab } from './tabGuard';
+import { Mascot } from './art/creatures';
 import { FpsMeter, SHOW_FPS } from './ui/FpsMeter';
 import { BookIcon } from './ui/Panels';
 import { CoinIcon, HeartIcon, ItemIcon } from './art/common';
@@ -132,12 +135,15 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     const closeDialog = () => setDialog((d) => ({ ...d, open: false }));
 
     // ---------------- Tải hình ----------------
+    const [loadFail, setLoadFail] = useState(false);
+    const [loadTry, setLoadTry] = useState(0);
     useEffect(() => {
         let alive = true;
         installPixelUi();
-        loadPixelArt().then(() => { if (alive) setReady(true); });
+        setLoadFail(false);
+        loadPixelArt().then(() => { if (alive) setReady(true); }, () => { if (alive) setLoadFail(true); });
         return () => { alive = false; };
-    }, []);
+    }, [loadTry]);
     useEffect(() => { setFxLayer(fxLayer.current); return () => setFxLayer(null); }, []);
 
     // ---------------- Đồng bộ cảnh Pixi ----------------
@@ -159,8 +165,12 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     useEffect(() => useFarm.subscribe(syncScene), [syncScene]);
     useEffect(() => { L.current.tool = tool; syncScene(); }, [tool, syncScene]);
 
+    // tab khác đang chăm nông trại → tab này dừng đồng hồ, không ghi gì vào bản lưu
+    const { elsewhere, claim } = useFarmTab();
+
     // đồng hồ: mỗi giây chạy logic (sự cố, đơn mới) + cập nhật cảnh; mỗi 30 giây đổi ánh sáng
     useEffect(() => {
+        if (elsewhere) return;
         let last = performance.now();
         const id = window.setInterval(() => {
             const t = performance.now();
@@ -172,7 +182,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         const light = () => { const { day, dusk } = lighting(); sceneRef.current?.setLighting(day, dusk, sunPath()); setNight(isNight()); };
         const id2 = window.setInterval(light, 30_000);
         return () => { clearInterval(id); clearInterval(id2); };
-    }, [syncScene]);
+    }, [syncScene, elsewhere]);
 
     // ---------------- Thao tác (gọi từ cảnh qua ref để luôn dùng state mới nhất) ----------------
     const H = useRef({
@@ -711,11 +721,14 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         if (!useFarm.getState().music || bloomPlaying.current) return;
         musicBox.start(isNight() ? 0.24 : 0.3, isNight() ? NIGHT_SONG : FARM_SONGS[seasonIndex()]);
     };
+    // Nút loa (lưu ở `music`): tắt là im hẳn cả nhạc lẫn tiếng động (mọi âm đều qua âm lượng tổng của Howler).
+    // Rời nông trại thì trả lại tiếng cho các chương khác.
     useEffect(() => {
+        Howler.mute(!music);
         if (music) playMusic();
         else musicBox.stop();
     }, [music, night]); // eslint-disable-line react-hooks/exhaustive-deps
-    useEffect(() => () => musicBox.stop(), []);
+    useEffect(() => () => { musicBox.stop(); Howler.mute(false); }, []);
 
     // ---------------- Công cụ, phím tắt, con trỏ ----------------
     const chooseTool = (t: ToolId) => {
@@ -811,8 +824,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     const icoS = 'fm-ico';
     const todayItems: TodayItem[] = [
         fs.tree.ready
-            ? { key: 'heart', text: TODAY.heart, done: false, icon: <HeartIcon className={icoS} />, go: () => sceneRef.current?.focusOn(FOCUS.tree.x, FOCUS.tree.y) }
-            : { key: 'tree', text: TODAY.tree, done: !FARM_DEV && fs.tree.lastDay === todayKey, icon: <HeartIcon className={icoS} />, go: () => sceneRef.current?.focusOn(FOCUS.tree.x, FOCUS.tree.y) },
+            ? { key: 'heart', text: TODAY.heart, done: false, icon: <HeartIcon className={icoS} />, go: () => sceneRef.current?.greetTree() }
+            : { key: 'tree', text: TODAY.tree, done: !FARM_DEV && fs.tree.lastDay === todayKey, icon: <HeartIcon className={icoS} />, go: () => sceneRef.current?.greetTree() },
         { key: 'tasks', text: TODAY.tasks(tasks.filter((t) => t.claimed).length, tasks.length), done: !!daily?.bonus, icon: <BookIcon className={icoS} />, go: () => { setBookTab('today'); openPanel('book'); } },
         ...(fs.decor.pond ? [{ key: 'fish', text: TODAY.fish(castsLeft(fs)), done: castsLeft(fs) === 0, icon: <ItemIcon id="carp" className={icoS} />, go: openFishing }] : []),
         ...(ripeN ? [{ key: 'ripe', text: TODAY.ripe(ripeN), done: false, icon: <ToolIcon id="hand" className={icoS} />, go: () => focusField('hand') }] : []),
@@ -844,8 +857,32 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     return (
         <PixelArtMode.Provider value>
         <div className={`screen fm-screen ${ready ? 'ready' : ''}`}>
-            {!ready && <div className="fm-loading"><div className="fm-loading-dot" /><RichText text="Đang gieo hạt giống... :sparkles:" /></div>}
+            {!ready && !loadFail && <div className="fm-loading"><div className="fm-loading-dot" /><RichText text={LOADING.seeding} /></div>}
+            {!ready && loadFail && (
+                <div className="fm-loading fail" role="alert">
+                    <div className="fm-loading-dot" />
+                    <div className="fm-loading-title"><RichText text={LOADING.failTitle} /></div>
+                    <div className="fm-loading-body"><RichText text={LOADING.failBody} /></div>
+                    <div className="fm-loading-actions">
+                        <button className="fm-btn big pink" onClick={() => { playClick(); setLoadTry((n) => n + 1); }}>{LOADING.retry}</button>
+                        <button className="fm-btn big" onClick={() => { playClick(); onExit(); }}>{LOADING.home}</button>
+                    </div>
+                </div>
+            )}
             <HomeButton onClick={() => { playClick(); onExit(); }} />
+            {elsewhere && (
+                <div className="fm-elsewhere interactive" role="alertdialog" aria-modal="true" aria-labelledby="fm-elsewhere-title">
+                    <div className="fm-elsewhere-card">
+                        <Mascot mood="wink" />
+                        <b id="fm-elsewhere-title">{ELSEWHERE.title}</b>
+                        <p><RichText text={ELSEWHERE.body} /></p>
+                        <div className="fm-loading-actions">
+                            <button className="fm-btn big pink" autoFocus onClick={() => { playClick(); claim(); }}>{ELSEWHERE.claim}</button>
+                            <button className="fm-btn big" onClick={() => { playClick(); onExit(); }}>{LOADING.home}</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             {ready && <>
                 <TopBar onMusic={() => { playClick(); useFarm.getState().setMusic(!music); }} onZoom={(f) => sceneRef.current?.zoomBy(f)} />
                 {seedOpen && tool === 'seed' && <SeedPicker seed={seed} onPick={(c) => { playClick(); setSeed(c); setSeedOpen(false); }} onClose={() => setSeedOpen(false)} />}

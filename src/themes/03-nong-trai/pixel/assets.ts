@@ -98,7 +98,8 @@ async function loadImg(name: SheetName) {
 export function loadPixelArt(): Promise<void> {
     // font pixel cho chữ trong cảnh (Pixi chỉ vẽ đúng font đã tải xong)
     const fonts = document.fonts ? Promise.all(['16px FmPixel', '16px FmTitle'].map((f) => document.fonts.load(f).catch(() => []))) : Promise.resolve();
-    loading ??= Promise.all([...FILES.map(loadImg), fonts]).then(build);
+    // lỗi (mất mạng giữa chừng) → bỏ Promise hỏng để lần sau bấm "Thử lại" tải lại từ đầu
+    loading ??= Promise.all([...FILES.map(loadImg), fonts]).then(build).catch((e) => { loading = null; throw e; });
     return loading;
 }
 

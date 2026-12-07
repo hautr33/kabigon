@@ -5,7 +5,8 @@ import { HeartIcon, ItemIcon, PixelIcon } from '../art/common';
 import { UI_GLYPHS } from '../art/pixelIcons';
 import { Mascot, NpcPortrait } from '../art/creatures';
 import { FRIEND_BONUS, FRIEND_STEPS, ITEMS, NPCS, NPC_ORDER, VOUCHER_HEARTS, VOUCHER_ORDER, type ItemId, type NpcId, type VoucherId } from '../data';
-import { FISH_TEXT, FRIEND_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT } from '../dialogue';
+import { FISH_TEXT, FRIEND_TEXT, SECRET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT } from '../dialogue';
+import { reducedMotion } from '../../../core/motion';
 import { castsLeft, useFarm, type Result } from '../store';
 import { POND_W, POND_H, fishPondUrl } from '../pixel/fishPond';
 
@@ -268,6 +269,59 @@ export function VoucherModal({ id, onClose, onUse }: { id: VoucherId; onClose: (
                 <div className="fm-ticket-actions">
                     {o && !o.used && <button className="fm-link" onClick={onUse}>{VOUCHER_TEXT.markUsed}</button>}
                     <button className="fm-btn" onClick={onClose}>OK</button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// =====================================================================
+// Trứng màu: nhìn kính thiên văn lúc khuya → chòm sao hình trái tim
+// =====================================================================
+// Sao nền cố định (không ngẫu nhiên mỗi lần mở) · chòm sao: 14 điểm trên đường cong trái tim, nối dần bằng nét sáng
+const SKY_STARS = Array.from({ length: 46 }, (_, i) => {
+    const r = (k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    return { x: Math.round(r(1) * 300), y: Math.round(r(2) * 180), s: r(3) < 0.2 ? 2 : 1, d: r(4) * 3 };
+});
+const HEART_STARS = Array.from({ length: 14 }, (_, i) => {
+    const a = (i / 14) * Math.PI * 2;
+    return { x: Math.round(150 + Math.sin(a) ** 3 * 62), y: Math.round(88 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 3.6) };
+});
+
+export function StarSky({ onClose }: { onClose: () => void }) {
+    const box = useRef<HTMLDivElement>(null);
+    const line = useRef<SVGPolylineElement>(null);
+    const ok = useRef<HTMLButtonElement>(null);
+    const [replay, setReplay] = useState(0);
+    useLayoutEffect(() => {
+        if (replay === 0 && box.current) gsap.fromTo(box.current, { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.6)' });
+        const el = line.current;
+        if (!el) return;
+        const len = el.getTotalLength?.() ?? 400;
+        if (reducedMotion()) { gsap.set(el, { strokeDasharray: len, strokeDashoffset: 0 }); return; }
+        const tw = gsap.fromTo(el, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 2.6, delay: 0.4, ease: 'sine.inOut' });
+        return () => { tw.kill(); };
+    }, [replay]);
+    useEffect(() => {
+        ok.current?.focus();
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', esc);
+        return () => window.removeEventListener('keydown', esc);
+    }, [onClose]);
+    const pts = [...HEART_STARS, HEART_STARS[0]].map((p) => `${p.x},${p.y}`).join(' ');
+    return (
+        <div className="fm-sheet-wrap interactive levelup" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+            <div ref={box} className="fm-starsky" role="dialog" aria-modal="true" aria-label={SECRET_TEXT.stars.title}>
+                <svg viewBox="0 0 300 180" className="fm-starsky-sky" aria-hidden="true">
+                    {SKY_STARS.map((st, i) => <rect key={i} x={st.x} y={st.y} width={st.s} height={st.s} className="fm-star" style={{ animationDelay: `${st.d}s` }} />)}
+                    <polyline ref={line} points={pts} className="fm-starsky-line" />
+                    {HEART_STARS.map((p, i) => <g key={i} className="fm-star big" style={{ animationDelay: `${(i % 5) * 0.4}s` }}><rect x={p.x - 1} y={p.y - 2} width="2" height="4" /><rect x={p.x - 2} y={p.y - 1} width="4" height="2" /></g>)}
+                </svg>
+                <h2>{SECRET_TEXT.stars.title}</h2>
+                <p><RichText text={SECRET_TEXT.stars.body} /></p>
+                <div className="fm-starsky-actions">
+                    <button className="fm-btn ghost small" onClick={() => setReplay((r) => r + 1)}>{SECRET_TEXT.stars.button}</button>
+                    <button ref={ok} className="fm-btn" onClick={onClose}>{SECRET_TEXT.stars.close}</button>
                 </div>
             </div>
         </div>

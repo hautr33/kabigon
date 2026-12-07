@@ -697,3 +697,39 @@ export const VOUCHERS: Record<VoucherId, { title: string; desc: string }> = {
 
 // ---------------- Chợ phiên ----------------
 export const MARKET_TEXT = { tag: 'Chợ phiên ×2', hint: (item: string) => `Hôm nay chợ phiên mua ${item} giá gấp đôi nè!` };
+
+// ---------------- Trứng màu (bí mật nhỏ) — số lần chạm, giờ giấc: data.ts → SECRETS ----------------
+export const SECRET_TEXT = {
+    kabigon: 'Kabigon trở mình một cái... Zzz... mơ thấy bé Trăm nè :heart:',
+    scarecrow: ['Bù nhìn nháy mắt với bé kìa! Suỵt, đừng nói ai nha :3', 'Bù nhìn xoay một vòng khoe đồ mới nè :sparkles:'],
+    scarecrowSeason: { 0: 'Trời lạnh, bù nhìn đội mũ len cho ấm nè', 1: 'Bù nhìn cầm cành mai chúc Tết bé nè :heart-gold:' } as Partial<Record<number, string>>,
+    windmill: 'Vù vù vù! Cối xay gió quay tít, gió thổi bay cánh hoa khắp vườn luôn :sparkles:',
+    koi: 'Cá koi vẫy đuôi một cái, mặt ao gợn thành hình trái tim kìa :heart:',
+    stars: {
+        title: 'Chòm sao Trăm',
+        body: 'Mấy ngôi sao xếp thành hình trái tim nè.\nAnh đặt tên cho nó là chòm sao Trăm đó :stars:',
+        button: 'Ngắm thêm chút nữa',
+        close: 'Đóng',
+    },
+    starsDay: 'Ban ngày đâu thấy sao, tối khuya bé nhìn thử coi :moon:',
+    lanterns: '06:06! Dây đèn lồng sáng lên từng chiếc một, chào buổi sáng bé nha :sparkles:',
+    tet: 'Giao thừa gòi! Pháo hoa bay đầy trời, Corgi cũng đội mũ lân chúc Tết bé nè :heart-gold:',
+    tetCorgi: ['Gâu! Corgi múa lân chúc bé năm mới phát tài nè!', 'Tùng tùng xèng! Năm mới bé zui nhất nhà nha, gâu!'],
+    rainCorgi: ['Hắt xì! Mưa lạnh quá, Corgi trốn trong nhà thôi :3', 'Hắt... xì! Corgi chờ tạnh mưa rồi ra chơi với bé nha'],
+    belly: 'Corgi nằm ngửa đòi gãi bụng nè! Gãi gãi gãi... Corgi sướng rung chân luôn :heart:',
+    cat: {
+        trailTitle: 'Mèo Mun có bí mật nè',
+        trail: 'Meo~ Bé cho Mèo Mun nhiều đồ ngon quá.\nĐi theo Mèo Mun, Mèo Mun chỉ chỗ này cho nha!',
+        follow: 'Đi theo Mèo Mun',
+        later: 'Để sau',
+        stashTitle: 'Chỗ giấu đồ của Mèo Mun',
+        stash: (hearts: number) => `Sau cối xay gió có một hộp quà nhỏ, dấu chân mèo lấm tấm xung quanh.\nTrong hộp có [[${hearts} trái tim]] Mèo Mun để dành tặng bé nè, meo~`,
+        thanks: 'Cảm ơn Mèo Mun!',
+        nap: ['Meo~ Mèo Mun ngủ trưa ở đây nha', 'Prrr... Mèo Mun canh chỗ bí mật nè', 'Meo! Bé ghé thăm Mèo Mun hả?'],
+    },
+    duck: [
+        'Cạp! Bé hỏi hoài nên chị kể nè: tiệm chị có món "Cơm Bé Trăm", khách gọi nhiều nhất luôn!',
+        'Suỵt... chị lỡ ăn vụng một trái dâu nhà bé, bé tha cho chị nha, cạp cạp :3',
+        'Cạp~ Chị Vịt Bầu thấy bé chăm vườn giỏi quá, chị phong bé làm Đại sứ Rau Tươi của xóm luôn!',
+    ],
+};

@@ -186,7 +186,14 @@ function build() {
     code('windmill', A.windmill(), 5);
     code('windmill-blades', A.windmillBlades(), 2);
     code('pond', A.pond(), 6);
-    code('scarecrow', A.scarecrow(), 3);
+    for (const acc of ['none', 'beanie', 'mai'] as const) {
+        code(`scarecrow-${acc}`, A.scarecrow(acc), 3);
+        code(`scarecrow-${acc}-wink`, A.scarecrow(acc, true), 3);
+    }
+    set('scarecrow', pt('scarecrow-none'));
+    code('corgi-peek', A.corgiPeek(), 3);
+    code('corgi-belly', A.corgiBelly(), 3);
+    code('cat-stash', A.catStash(), 2);
     code('bench', A.bench(), 3);
     code('arch', A.arch(), 3);
     code('swing', A.swing(), 2);
@@ -220,6 +227,8 @@ function build() {
     for (const f of ['stand', 'walk'] as const) {
         code(`chick-${f}`, A.chick(f), 3);
         code(`corgi-${f}`, A.corgi(f), 3);
+        code(`corgi-lion-${f}`, A.corgi(f, true), 3);
+        code(`cat-${f}`, A.catLoaf(f), 3);
         code(`duck-${f}`, A.duck(f), 2);
         code(`sleepy-${f}`, A.sleepy(f), 6);
     }

@@ -98,6 +98,18 @@ export const sfx = {
         noise(1.6, 1.4, { freq: 6000, to: 9000, q: 0.5, vol: 0.025 });
     },
 
+    // ---- trứng màu nông trại ----
+    // tìm thấy bí mật: chuông nhỏ lấp lánh đi lên (nhẹ hơn chime)
+    twinkle() { [19, 23, 26, 31].forEach((s, i) => tone(hz(s), i * 0.07, 0.55, 'sine', 0.05)); },
+    // Corgi hắt xì
+    sneeze() { tone(900, 0, 0.12, 'sine', 0.06, 1400); noise(0.13, 0.16, { type: 'highpass', freq: 2500, vol: 0.12 }); },
+    // Mèo Mun "meo~"
+    meow() { tone(720, 0, 0.36, 'triangle', 0.06, 520); tone(940, 0.02, 0.22, 'sine', 0.03, 700); },
+    // Chị Vịt Bầu "cạp cạp"
+    quack() { [0, 0.13].forEach((at) => tone(420, at, 0.09, 'sawtooth', 0.035, 300)); },
+    // cối xay gió quay tít
+    whoosh() { noise(0, 0.35, { freq: 700, to: 1600, q: 0.6, vol: 0.07 }); },
+
     // ---- chung ----
     // "ting" lò nướng
     ting() { tone(1568, 0, 1.4, 'sine', 0.22); tone(3136, 0, 0.8, 'sine', 0.07); tone(2093, 0.02, 1.1, 'sine', 0.1); },

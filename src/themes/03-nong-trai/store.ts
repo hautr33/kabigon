@@ -5,9 +5,9 @@ import { qaHas } from '../../core/qa';
 import { FARM_DEV, FARM_SPEED, MIN, dayKey } from './clock';
 import {
     ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
-    LEVEL_HEARTS, MARKET_MULT, MAX_LEVEL, MEDALS, NPCS, ORDER_SLOTS, ORDER_WAIT_MS, PLOT_CELLS, PLOT_COSTS, START_PLOTS, STREAK_GIFTS, TASKS, TASKS_PER_DAY,
+    LEVEL_HEARTS, MARKET_MULT, MAX_LEVEL, MEDALS, NPCS, SECRETS, ORDER_SLOTS, ORDER_WAIT_MS, PLOT_CELLS, PLOT_COSTS, START_PLOTS, STREAK_GIFTS, TASKS, TASKS_PER_DAY,
     TREE, VOUCHER_HEARTS, WEATHER_CHANCE, WINDMILL_FACTOR, taskReward, xpToNext,
-    type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type StreakGift, type TaskKind, type VoucherId,
+    type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type SecretId, type StreakGift, type TaskKind, type VoucherId,
 } from './data';
 import { TREE_TEXT } from './dialogue';
 import { SEASONS, dayWeather, seasonIndex, seasonOfCrop, seasonOfDecor, seededRand, yearDone, type DayWeather } from './seasons';
@@ -75,6 +75,7 @@ type Saved = {
     fishing: { day?: string; casts: number; bottles: number }; // số lần đã câu hôm nay, tổng số chai thư vớt được
     friends: Partial<Record<NpcId, { n: number; lvl: number }>>; // tình thân: số đơn đã giao, mức thân đã nhận quà
     vouchers: Partial<Record<VoucherId, { at: number; used?: number }>>; // phiếu hẹn hò đã đổi (used: lúc đã dùng ngoài đời)
+    secrets: { found: Partial<Record<SecretId, number>>; cat: number }; // trứng màu: lúc tìm thấy lần đầu · số đơn có món Mèo Mun thích đã giao
     clockOffset: number;
     lastSeen: number;
     helperDay?: string;
@@ -92,6 +93,7 @@ export type Fail = 'coins' | 'hearts' | 'level' | 'busy' | 'locked' | 'untilled'
 export type Result = {
     ok: true; xp?: number; coins?: number; hearts?: number; item?: [ItemId, number]; lost?: number; drops?: number; fertilizer?: number;
     friend?: { npc: NpcId; lvl: number }; // vừa lên mức thân với khách này
+    catTrail?: boolean; // vừa đủ số đơn Mèo Mun thích → mèo dẫn bé tới chỗ giấu quà
     bottle?: number; // vớt được chai thư (số thứ tự lời nhắn)
 }
     | { ok: false; why: Fail; left?: number; need?: [ItemId, number] };
@@ -127,6 +129,8 @@ type Actions = {
     cast: (quality: 'perfect' | 'good' | 'miss') => Result;
     claimVoucher: (id: VoucherId) => Result;
     useVoucher: (id: VoucherId) => void;
+    findSecret: (id: SecretId) => boolean; // true = lần đầu tìm thấy
+    openCatStash: () => Result;
     finishIntro: () => void;
     setTutorial: (step: number) => void;
     unlockLetter: (id: LetterId) => void;
@@ -242,7 +246,7 @@ function initial(now: number): Saved {
         letters: {},
         stats: { harvests: 0, orders: 0, butterflies: 0, crops: {}, products: {} },
         login: { streak: 0, days: 0 }, seasonSeen: -1, seasonClaimed: [], medals: {},
-        fishing: { casts: 0, bottles: 0 }, friends: {}, vouchers: {},
+        fishing: { casts: 0, bottles: 0 }, friends: {}, vouchers: {}, secrets: { found: {}, cat: 0 },
         clockOffset: 0, lastSeen: now, music: true, nextId: 3,
     };
 }
@@ -268,6 +272,7 @@ function sanitize(s: Saved): Saved {
         fishing: { casts: 0, bottles: 0, ...(s.fishing as Partial<Saved['fishing']> | undefined) },
         friends: s.friends ?? {},
         vouchers: s.vouchers ?? {},
+        secrets: { found: {}, cat: 0, ...(s.secrets as Partial<Saved['secrets']> | undefined) },
         clockOffset: s.clockOffset ?? 0,
     };
 }
@@ -615,6 +620,9 @@ export const useFarm = create<FarmState>()(
                     const fr = s.friends[o.npc] ?? { n: 0, lvl: 0 };
                     const lvl = friendLevel(fr.n + 1);
                     const up = lvl > fr.lvl ? FRIEND_GIFTS[lvl - 1] : null;
+                    // trứng màu: đơn của Mèo Mun có món mèo thích
+                    const treat = o.npc === 'cat' && o.items.some(([i]) => NPCS.cat.likes.includes(i));
+                    const cat = s.secrets.cat + (treat ? 1 : 0);
                     commit({
                         items,
                         friends: { ...s.friends, [o.npc]: { n: fr.n + 1, lvl } },
@@ -624,8 +632,12 @@ export const useFarm = create<FarmState>()(
                         orders: s.orders.map((x, j) => (j === slot ? { wait: now() + ORDER_WAIT_MS } : x)),
                         stats: { ...s.stats, orders: s.stats.orders + 1 },
                         daily: bump(s, 'order'),
+                        secrets: { ...s.secrets, cat },
                     }, o.xp);
-                    return ok({ xp: o.xp, coins: o.coins, hearts: o.hearts, ...(up ? { friend: { npc: o.npc, lvl } } : {}) });
+                    return ok({
+                        xp: o.xp, coins: o.coins, hearts: o.hearts, ...(up ? { friend: { npc: o.npc, lvl } } : {}),
+                        ...(treat && cat === SECRETS.catTreats && !s.secrets.found.cat ? { catTrail: true } : {}),
+                    });
                 },
 
                 skipOrder: (slot) => {
@@ -790,6 +802,23 @@ export const useFarm = create<FarmState>()(
                     if (v && !v.used) set({ vouchers: { ...s.vouchers, [id]: { ...v, used: now() } } });
                 },
 
+                findSecret: (id) => {
+                    const s = get();
+                    if (s.secrets.found[id]) return false;
+                    set({ secrets: { ...s.secrets, found: { ...s.secrets.found, [id]: now() } } });
+                    return true;
+                },
+
+                // Quà Mèo Mun giấu: mở một lần (đủ số đơn mèo thích), tặng vài trái tim
+                openCatStash: () => {
+                    const s = get();
+                    if (s.secrets.found.cat) return fail('owned');
+                    if (s.secrets.cat < SECRETS.catTreats) return fail('locked');
+                    const hearts = SECRETS.catGift.hearts;
+                    set({ hearts: s.hearts + hearts, secrets: { ...s.secrets, found: { ...s.secrets.found, cat: now() } } });
+                    return ok({ hearts });
+                },
+
                 finishIntro: () => {
                     const s = get();
                     set({ introSeen: true, letters: { ...s.letters, intro: { at: now(), read: true } } });
@@ -823,7 +852,7 @@ export const useFarm = create<FarmState>()(
                 tree: s.tree, letters: s.letters, stats: s.stats, clockOffset: s.clockOffset, lastSeen: s.lastSeen,
                 helperDay: s.helperDay, music: s.music, nextId: s.nextId,
                 daily: s.daily, login: s.login, seasonSeen: s.seasonSeen, seasonClaimed: s.seasonClaimed, medals: s.medals,
-                fishing: s.fishing, friends: s.friends, vouchers: s.vouchers,
+                fishing: s.fishing, friends: s.friends, vouchers: s.vouchers, secrets: s.secrets,
             }),
             merge: (persisted, current) => ({ ...current, ...sanitize({ ...(current as Saved), ...(persisted as Partial<Saved>) }) }),
         },

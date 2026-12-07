@@ -71,6 +71,8 @@ export const OBJ = {
     bike: at(27, 30),
     hammock: at(64, 41),
     telescope: at(56, 9),
+    // trứng màu: góc Mèo Mun giấu quà (sau cối xay gió, gần ao)
+    catNook: at(66.5, 27.5),
 } as const;
 export type ObjKind = keyof typeof OBJ;
 

@@ -1,6 +1,6 @@
 import { daysBetween, today } from '../../core/dates';
 import { qaParam } from '../../core/qa';
-import type { CropId, DecorId } from './data';
+import { SECRETS, type CropId, type DecorId } from './data';
 
 // 6 mùa của nông trại, theo lịch thật: mùa 1 mở ngày 06/12/2026 (tròn 6 tháng), cứ mùng 6 tháng sau mở mùa kế tiếp.
 // 06/06/2027 là tròn 1 năm: mọi mùa đã mở, có thư tròn 1 năm.
@@ -64,6 +64,13 @@ export const farmDay = (now: Date = today()) => Math.max(1, daysBetween(seasonSt
 // Mùa mở cây trồng / đồ trang trí (undefined = có sẵn từ đầu)
 export const seasonOfCrop = (c: CropId) => { const k = SEASONS.findIndex((s) => s.crop === c); return k < 0 ? undefined : k; };
 export const seasonOfDecor = (d: DecorId) => { const k = SEASONS.findIndex((s) => s.decor === d); return k < 0 ? undefined : k; };
+
+// Tết (trứng màu): 0 = đêm giao thừa, 1..3 = mùng 1..3; -1 = không phải Tết. ?date=2027-02-05 để thử.
+export function tetDay(now: Date = today()): number {
+    const [y, m, d] = SECRETS.tet.eve;
+    const k = daysBetween(new Date(y, m - 1, d), now);
+    return k >= 0 && k < SECRETS.tet.days ? k : -1;
+}
 
 // ---------------- Số ngẫu nhiên theo ngày (cùng một ngày luôn ra cùng kết quả) ----------------
 export function seededRand(key: string) {

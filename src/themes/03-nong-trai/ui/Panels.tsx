@@ -25,7 +25,7 @@ import { SEASONS, SEASON_COUNT, farmDay, seasonIndex, seasonOfCrop, seasonOfDeco
 import { LETTER_ORDER, heartMessageOf, cropOpen, growMinutes, decorOpen, marketDeal, medalReady, sellPrice, useFarm, type LetterId, type Order } from '../store';
 import { FriendsTab, VoucherGrid } from './Extras';
 import { FRIEND_TEXT, MARKET_TEXT, VOUCHER_TEXT } from '../dialogue';
-import type { VoucherId } from '../data';
+import type { NpcId, VoucherId } from '../data';
 
 type Click = MouseEvent<HTMLButtonElement>;
 
@@ -135,13 +135,13 @@ export function BarnPanel({ onClose, onSell }: { onClose: () => void; onSell: (i
 }
 
 // ---------------- Đơn hàng ----------------
-export function OrdersPanel({ now, onClose, onDeliver, onSkip }: { now: number; onClose: () => void; onDeliver: (slot: number, e: Click) => void; onSkip: (slot: number) => void }) {
+export function OrdersPanel({ now, onClose, onDeliver, onSkip, onNpcPoke }: { now: number; onClose: () => void; onDeliver: (slot: number, e: Click) => void; onSkip: (slot: number) => void; onNpcPoke?: (npc: NpcId) => string | null }) {
     const orders = useFarm((s) => s.orders);
     return (
         <Sheet title={ORDERS.title} icon={<NpcPortrait npc="bear" className="fm-sheet-npc" />} onClose={onClose} className="wide">
             <div className="fm-orders">
                 {orders.map((slot, k) => slot.order
-                    ? <OrderCard key={slot.order.id} order={slot.order} onDeliver={(e) => onDeliver(k, e)} onSkip={() => onSkip(k)} />
+                    ? <OrderCard key={slot.order.id} order={slot.order} onDeliver={(e) => onDeliver(k, e)} onSkip={() => onSkip(k)} onPoke={onNpcPoke} />
                     : (
                         <div key={`w${k}`} className="fm-order waiting">
                             <Mascot mood="wink" />
@@ -154,16 +154,20 @@ export function OrdersPanel({ now, onClose, onDeliver, onSkip }: { now: number; 
     );
 }
 
-function OrderCard({ order, onDeliver, onSkip }: { order: Order; onDeliver: (e: Click) => void; onSkip: () => void }) {
+function OrderCard({ order, onDeliver, onSkip, onPoke }: { order: Order; onDeliver: (e: Click) => void; onSkip: () => void; onPoke?: (npc: NpcId) => string | null }) {
     const items = useFarm((s) => s.items);
+    const [rare, setRare] = useState<string | null>(null); // trứng màu: câu tám chuyện hiếm của Chị Vịt Bầu
+    const [wiggle, setWiggle] = useState(0);
     const can = order.items.every(([i, n]) => (items[i] ?? 0) >= n);
     return (
         <div className={`fm-order ${can ? 'ready' : ''} npc-${order.npc}`}>
             <div className="fm-order-who">
-                <NpcPortrait npc={order.npc} />
+                <button type="button" className="fm-npc-poke" aria-label={NPCS[order.npc].name} onClick={() => { setWiggle((w) => w + 1); const line = onPoke?.(order.npc); if (line) setRare(line); }}>
+                    <span key={wiggle} className={wiggle ? 'wiggle' : ''}><NpcPortrait npc={order.npc} /></span>
+                </button>
                 <div>
                     <b>{NPCS[order.npc].name}</b>
-                    <p><RichText text={NPC_LINES[order.npc][order.line % NPC_LINES[order.npc].length]} /></p>
+                    <p className={rare ? 'fm-order-rare' : ''}><RichText text={rare ?? NPC_LINES[order.npc][order.line % NPC_LINES[order.npc].length]} /></p>
                 </div>
             </div>
             <div className="fm-order-items">

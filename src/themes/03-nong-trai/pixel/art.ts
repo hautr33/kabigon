@@ -172,7 +172,8 @@ export function chick(f: Frame) {
     });
 }
 
-export function corgi(f: Frame) {
+/** lion: đội mũ lân ngày Tết (trứng màu) */
+export function corgi(f: Frame, lion = false) {
     return px(22, 16, (p) => {
         const O = '#f0a35c', D = '#d9874a', W = C.white;
         const legs = f === 'walk' ? [[5, 1], [8, 0], [14, 1], [17, 0]] : [[5, 0], [8, 0], [14, 0], [17, 0]];
@@ -187,8 +188,69 @@ export function corgi(f: Frame) {
         p.dot(19, 4, C.ink);
         p.rect(15, 0, 2, 3, O).rect(19, 0, 2, 3, O).dot(16, 1, '#f7c3a0').dot(20, 1, '#f7c3a0');
         p.dot(17, 9, '#f08f8f');
+        if (lion) {
+            // mũ lân: đỏ viền vàng, sừng nhỏ, tua lông trắng sau gáy
+            p.rect(14, 0, 8, 3, '#e8584f').rect(14, 3, 8, 1, C.yellow).dot(18, 0, C.yellow).dot(18, 1, '#ffef9e');
+            p.dot(16, 1, C.white).dot(20, 1, C.white).dot(16, 2, C.ink).dot(20, 2, C.ink);
+            p.rect(11, 3, 3, 2, C.white).dot(10, 4, C.white).dot(12, 2, '#e8584f');
+        }
         void D;
     });
+}
+
+/** Corgi trốn mưa trong nhà, chỉ ló đầu với cái mũi ra cửa */
+export function corgiPeek() {
+    return px(10, 8, (p) => {
+        const O = '#f0a35c';
+        p.rect(1, 0, 2, 3, O).rect(7, 0, 2, 3, O).dot(2, 1, '#f7c3a0').dot(8, 1, '#f7c3a0');
+        p.ell(5, 4.5, 3.6, 2.8, O);
+        p.rect(3, 5, 5, 3, C.white);
+        p.dot(3, 4, C.ink).dot(7, 4, C.ink).dot(5, 6, C.ink);
+    });
+}
+
+/** Corgi nằm ngửa đòi gãi bụng */
+export function corgiBelly() {
+    return px(22, 14, (p) => {
+        const O = '#f0a35c', W = C.white;
+        p.box(4, 6, 15, 6, O);
+        p.ell(11, 7, 6, 2.5, W);
+        p.dot(10, 8, '#f7c3a0').dot(13, 7, '#f7c3a0');
+        // bốn chân chổng lên trời
+        for (const x of [5, 8, 14, 17]) p.rect(x, 2 + (x % 2), 2, 4 - (x % 2), O).dot(x, 2 + (x % 2), W).dot(x + 1, 2 + (x % 2), W);
+        p.ell(2.5, 10, 1.8, 1.4, O);
+        // đầu ngửa ra sau, mắt cười
+        p.ell(19, 9, 3, 2.8, O);
+        p.rect(19, 10, 3, 2, W);
+        p.line(18, 8, 19, 7, C.ink).dot(21, 11, C.ink);
+        p.rect(17, 12, 2, 2, O).dot(17, 13, '#f7c3a0');
+        p.dot(20, 12, '#f08f8f');
+    });
+}
+
+/** Mèo Mun cuộn tròn ngủ (đen tuyền, mắt khép, đuôi quấn) */
+export function catLoaf(f: Frame) {
+    return px(16, 12, (p) => {
+        const K = '#3d3442', L = '#5a4f62';
+        const up = f === 'walk' ? 1 : 0;
+        p.ell(8, 8 - up * 0.5, 6, 3.6 + up * 0.4, K);
+        p.ell(12, 5, 3, 2.6, K);
+        p.dot(10, 2, K).dot(10, 3, K).dot(14, 2, K).dot(14, 3, K).dot(10, 3, '#f4a7b5').dot(14, 3, '#f4a7b5');
+        p.line(11, 5, 12, 5, C.yellow).dot(14, 5, C.yellow);
+        p.dot(13, 6, '#f4a7b5');
+        p.line(2, 10, 7, 11, L).dot(8, 11, L);
+        p.dot(5, 6, L).dot(7, 5, L);
+    });
+}
+
+/** Hộp quà nhỏ Mèo Mun giấu, dấu chân mèo xung quanh */
+export function catStash() {
+    return px(20, 14, (p) => {
+        p.box(5, 4, 10, 9, '#f4a0b5').rect(6, 4, 8, 1, '#ffc2d4');
+        p.rect(9, 4, 2, 9, C.yellow).rect(5, 7, 10, 2, C.yellow);
+        p.dot(8, 2, C.yellow).dot(7, 1, C.yellow).dot(11, 2, C.yellow).dot(12, 1, C.yellow).dot(9, 3, C.yellowD).dot(10, 3, C.yellowD);
+        for (const [x, y] of [[1, 10], [3, 12], [17, 11], [18, 13]]) p.dot(x, y, '#5a4f62');
+    }, false);
 }
 
 export function duck(f: Frame) {
@@ -316,7 +378,8 @@ export function windmillBlades() {
     });
 }
 
-export function scarecrow() {
+/** acc: đồ theo mùa (mũ len mùa Đông / cành mai ngày Tết) · wink: nháy mắt (trứng màu) */
+export function scarecrow(acc: 'none' | 'beanie' | 'mai' = 'none', wink = false) {
     return px(22, 32, (p) => {
         p.rect(10, 10, 2, 22, C.woodD);
         p.rect(1, 13, 20, 2, C.woodD);
@@ -324,9 +387,23 @@ export function scarecrow() {
         p.rect(9, 13, 4, 9, '#e8584f');
         p.dot(1, 15, C.yellow).dot(0, 16, C.yellow).dot(21, 15, C.yellow).dot(21, 16, C.yellow);
         p.ell(11, 7, 4, 4, '#f6e3b0');
-        p.dot(9, 7, C.ink).dot(13, 7, C.ink).line(10, 9, 12, 9, C.ink);
-        p.rect(4, 3, 14, 2, C.yellowD).box(7, 0, 8, 4, C.yellow);
-        p.rect(7, 3, 8, 1, C.red);
+        p.dot(9, 7, C.ink).line(10, 9, 12, 9, C.ink);
+        if (wink) p.line(12, 7, 14, 7, C.ink).dot(8, 8, '#f4a7b5').dot(14, 8, '#f4a7b5');
+        else p.dot(13, 7, C.ink);
+        if (acc === 'beanie') {
+            // mũ len đỏ, viền trắng, quả bông trên chóp
+            p.ell(11, 3.5, 4.5, 2.5, '#d9534f').rect(6, 4, 11, 2, C.white).dot(8, 2, '#f08a85').dot(11, 2, '#f08a85');
+            p.ell(11, 0.6, 1.4, 1.2, C.white);
+        } else {
+            p.rect(4, 3, 14, 2, C.yellowD).box(7, 0, 8, 4, C.yellow);
+            p.rect(7, 3, 8, 1, C.red);
+        }
+        if (acc === 'mai') {
+            // cành mai vàng cầm ở tay trái
+            p.line(1, 15, 3, 8, C.woodD).line(2, 11, 0, 9, C.woodD);
+            for (const [x, y] of [[3, 7], [0, 8], [4, 10], [1, 11]]) p.dot(x, y, C.yellow).dot(x + 1, y, C.yellowD).dot(x, y - 1, C.yellow);
+            p.dot(3, 7, C.orange);
+        }
     });
 }
 

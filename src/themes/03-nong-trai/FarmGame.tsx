@@ -14,14 +14,14 @@ import { FARM_LEVEL_ID } from './progress';
 import { RichText } from '../../ui/RichText';
 import { ToolIcon } from './art/common';
 import { FARM_DEV, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
-import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, TREE, type AnimalKind, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
+import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, SECRETS, TREE, type AnimalKind, type NpcId, type SecretId, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
 import {
     BUTTERFLY, CORGI_LINES, DECOR_LINES, EXPAND, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
-    SHOP, STAGE_NAME, TOOLS, TREE_TEXT, BOTTLE_LINES, FISH_TEXT, FRIEND_LINES, FRIEND_TEXT, MARKET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT, WEATHER_TEXT,
+    SECRET_TEXT, SHOP, STAGE_NAME, TOOLS, TREE_TEXT, BOTTLE_LINES, FISH_TEXT, FRIEND_LINES, FRIEND_TEXT, MARKET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT, WEATHER_TEXT,
 } from './dialogue';
-import { SEASONS, seasonIndex } from './seasons';
+import { SEASONS, seasonIndex, tetDay } from './seasons';
 import { FOCUS } from './layout';
-import { FishingModal, TodayPanel, VoucherModal, type TodayItem } from './ui/Extras';
+import { FishingModal, StarSky, TodayPanel, VoucherModal, type TodayItem } from './ui/Extras';
 import { useFarmTab } from './tabGuard';
 import { Mascot } from './art/creatures';
 import { FpsMeter, SHOW_FPS } from './ui/FpsMeter';
@@ -190,6 +190,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         tap: (_t: Target, _x: number, _y: number) => {},
         hover: (_h: Hover | null) => {},
         butterfly: (_x: number, _y: number, _gold: boolean) => {},
+        secret: (_id: SecretId) => {},
     });
 
     usePixiScene((app, root) => {
@@ -200,6 +201,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             tap: (t, x, y) => H.current.tap(t, x, y),
             hover: (h) => H.current.hover(h ? { ...h, x: h.sx, y: h.sy } : null),
             butterfly: (x, y, gold) => H.current.butterfly(x, y, gold),
+            secret: (id) => H.current.secret(id),
         }, app.renderer);
         root.addChild(sc.view);
         sceneRef.current = sc;
@@ -371,8 +373,48 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             case 'sign': playClick(); setDeed('view'); break;
             case 'tree': onTree(); break;
             case 'animal': if (t.id !== undefined) onAnimal(t.id, x, y); break;
-            case 'corgi': case 'doghouse': sfx.pop(); sc?.fxAt({ kind: 'corgi' }, 'hearts'); toast(pick(CORGI_LINES)); break;
-            case 'kabigon': sfx.pop(); sc?.fxAt(t, 'hearts'); toast(pick(KABIGON_LINES)); break;
+            case 'corgi': case 'doghouse': {
+                const mode = sc?.corgiTap() ?? 'walk';
+                if (mode === 'peek') { sfx.sneeze(); toast(pick(SECRET_TEXT.rainCorgi)); found('rainCorgi'); break; }
+                if (mode === 'belly') { sfx.pop(); setTimeout(() => sfx.twinkle(), 200); toast(SECRET_TEXT.belly); found('belly'); break; }
+                sfx.pop(); sc?.fxAt({ kind: 'corgi' }, 'hearts');
+                toast(pick(tetDay() >= 0 ? SECRET_TEXT.tetCorgi : CORGI_LINES));
+                break;
+            }
+            case 'kabigon': {
+                if (poke('kabigon') >= SECRETS.taps.kabigon) {
+                    pokes.current = null;
+                    sfx.heart(); sc?.kabigonRoll(); toast(SECRET_TEXT.kabigon); found('kabigon');
+                } else { sfx.pop(); sc?.fxAt(t, 'hearts'); toast(pick(KABIGON_LINES)); }
+                break;
+            }
+            case 'scarecrow': {
+                const n = poke('scarecrow'), wink = n >= SECRETS.taps.scarecrow;
+                sc?.scarecrowPoke(wink);
+                if (wink) { pokes.current = null; sfx.twinkle(); toast(pick(SECRET_TEXT.scarecrow)); found('scarecrow'); }
+                else {
+                    sfx.tick();
+                    const line = SECRET_TEXT.scarecrowSeason[seasonIndex()];
+                    if (n === 1 && line) toast(line);
+                }
+                break;
+            }
+            case 'windmill': {
+                const burst = poke('windmill') >= SECRETS.taps.windmill;
+                sc?.windmillPoke(burst);
+                sfx.whoosh();
+                if (burst) { pokes.current = null; setTimeout(() => sfx.twinkle(), 250); toast(SECRET_TEXT.windmill); found('windmill'); }
+                break;
+            }
+            case 'koi': sc?.koiTap(); sfx.splash(); setTimeout(() => sfx.twinkle(), 250); toast(SECRET_TEXT.koi); found('koi'); break;
+            case 'telescope': {
+                const h = hourOfDay();
+                if (h >= SECRETS.stars.from || h < SECRETS.stars.to) { playClick(); setStars(true); found('stars'); }
+                else { sfx.pop(); sc?.fxAt(t, 'hearts'); toast(pick([...(DECOR_LINES.telescope ?? []), SECRET_TEXT.starsDay])); }
+                break;
+            }
+            case 'catStash': openCatStash(); break;
+            case 'cat': sfx.meow(); sc?.fxAt(t, 'hearts'); toast(pick(SECRET_TEXT.cat.nap)); break;
             case 'mascot': sfx.pop(); sc?.fxAt(t, 'sparks'); toast(pick(MASCOT_TIPS)); break;
             case 'pond': openFishing(); break;
             default: {
@@ -381,6 +423,60 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
                 break;
             }
         }
+    };
+
+    // ---------------- Trứng màu ----------------
+    // Đếm số lần chạm liên tiếp vào cùng một thứ (mỗi lần cách nhau không quá SECRETS.tapGapMs)
+    const pokes = useRef<{ kind: string; n: number; t: number } | null>(null);
+    const poke = (kind: string) => {
+        const t = performance.now(), p = pokes.current;
+        const n = p && p.kind === kind && t - p.t <= SECRETS.tapGapMs ? p.n + 1 : 1;
+        pokes.current = { kind, n, t };
+        return n;
+    };
+    // Ghi nhận đã tìm thấy (lần đầu kêu "ting" nhỏ); không ghi khi tab khác đang giữ nông trại
+    const found = (id: SecretId) => { if (!elsewhere && useFarm.getState().findSecret(id)) setTimeout(() => sfx.twinkle(), 500); };
+    // Trứng màu tự xảy ra trong cảnh (đèn lồng 06:06, pháo hoa giao thừa)
+    H.current.secret = (id) => {
+        if (id === 'lanterns') { sfx.twinkle(); toast(SECRET_TEXT.lanterns); }
+        if (id === 'tet') { sfx.chime(); toast(SECRET_TEXT.tet); }
+        found(id);
+    };
+    // Chị Vịt Bầu (bảng đơn hàng): chạm hình chị liên tục → câu tám chuyện hiếm
+    const onNpcPoke = (npc: NpcId): string | null => {
+        if (npc !== 'duck') { sfx.pop(); return null; }
+        sfx.quack();
+        if (poke('duck') < SECRETS.taps.duck) return null;
+        pokes.current = null;
+        setTimeout(() => sfx.twinkle(), 200);
+        found('duck');
+        return pick(SECRET_TEXT.duck);
+    };
+    // Mèo Mun: đủ số đơn mèo thích → dẫn bé tới góc giấu quà; mở hộp được vài trái tim
+    const [stars, setStars] = useState(false);
+    const showCatTrail = () => {
+        sfx.meow();
+        setDialog({
+            open: true,
+            content: {
+                title: SECRET_TEXT.cat.trailTitle, body: SECRET_TEXT.cat.trail,
+                buttons: [
+                    { label: SECRET_TEXT.cat.follow, variant: 'pink', onClick: () => { closeDialog(); setPanel(null); sceneRef.current?.focusOn(OBJ.catNook.x, OBJ.catNook.y - 10); } },
+                    { label: SECRET_TEXT.cat.later, variant: 'ghost', onClick: closeDialog },
+                ],
+            },
+        });
+    };
+    const openCatStash = () => {
+        const r = useFarm.getState().openCatStash();
+        if (!r.ok) return;
+        sfx.meow();
+        setTimeout(() => sfx.heart(), 300);
+        sceneRef.current?.fxAt({ kind: 'catStash' }, 'sparks');
+        const pos = sceneRef.current?.objScreen({ kind: 'catStash' });
+        if (pos) flyTo(pos.x, pos.y, document.getElementById('fm-hearts'), icoHeart(), 0.2);
+        setTimeout(() => sfx.twinkle(), 900);
+        setDialog({ open: true, content: { title: SECRET_TEXT.cat.stashTitle, body: SECRET_TEXT.cat.stash(r.hearts ?? 0), tone: 'gold', buttons: [{ label: SECRET_TEXT.cat.thanks, variant: 'pink', onClick: closeDialog }] } });
     };
 
     const onTree = () => {
@@ -518,6 +614,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             const { npc, lvl } = r.friend;
             setTimeout(() => { sfx.levelUp(); confetti(40); toast(`${FRIEND_TEXT.up(NPCS[npc].name)} ${NPCS[npc].name}: “${FRIEND_LINES[npc][lvl - 1]}”`); }, 600);
         }
+        if (r.catTrail) setTimeout(showCatTrail, r.friend ? 2200 : 900);
     };
 
     // ---------------- Câu cá ----------------
@@ -912,8 +1009,9 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
                 )}
             </>}
             {panel === 'barn' && <BarnPanel onClose={() => setPanel(null)} onSell={onSell} />}
-            {panel === 'orders' && <OrdersPanel now={now} onClose={() => setPanel(null)} onDeliver={onDeliver} onSkip={(k) => { playClick(); useFarm.getState().skipOrder(k); }} />}
+            {panel === 'orders' && <OrdersPanel now={now} onClose={() => setPanel(null)} onDeliver={onDeliver} onNpcPoke={onNpcPoke} onSkip={(k) => { playClick(); useFarm.getState().skipOrder(k); }} />}
             {panel === 'shop' && <ShopPanel tab={shopTab} setTab={setShopTab} onClose={() => setPanel(null)} onBuyAnimal={onBuyAnimal} onBuyDecor={onBuyDecor} onBuyFert={onBuyFert} onBuyVoucher={onBuyVoucher} onShowVoucher={(id) => { playClick(); setVoucher(id); }} />}
+            {stars && <StarSky onClose={() => { playClick(); setStars(false); }} />}
             {fishing && <FishingModal onClose={closeFishing} onCast={onCast} />}
             {voucher && <VoucherModal id={voucher} onClose={() => { playClick(); setVoucher(null); }} onUse={() => { useFarm.getState().useVoucher(voucher); sfx.chime(); }} />}
             {panel === 'mail' && <MailPanel onClose={() => setPanel(null)} onOpen={openLetter} onHeart={(n) => { sfx.heart(); showHeart(n); }} onBottle={(n) => { sfx.heart(); showBottle(n); }} />}
@@ -925,7 +1023,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             <div className="fm-toasts">{toasts.map((t) => <div key={t.id} className="fm-toast"><RichText text={t.text} /></div>)}</div>
             <div ref={fxLayer} className="fm-fx" />
             {SHOW_FPS && <FpsMeter />}
-            <div ref={cursor} className={`fm-cursor ${panel || dialog.open || deed || showLevel || popup || fishing || voucher ? 'off' : ''}`}><ToolIcon id={tool} /><span className="fm-cursor-hint">{TOOLS[tool].name}</span></div>
+            <div ref={cursor} className={`fm-cursor ${panel || dialog.open || deed || showLevel || popup || fishing || voucher || stars ? 'off' : ''}`}><ToolIcon id={tool} /><span className="fm-cursor-hint">{TOOLS[tool].name}</span></div>
         </div>
         </PixelArtMode.Provider>
     );

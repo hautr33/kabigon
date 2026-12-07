@@ -8,7 +8,8 @@ import type { Metrics } from '../../core/metrics';
 import { reducedMotion } from '../../core/motion';
 import { tex } from '../../core/pixi/art';
 import { Emitter } from '../../core/pixi/particles';
-import { ANIMALS, CROPS, PLOT_COSTS, START_PLOTS, TREE, type DecorId } from './data';
+import { ANIMALS, CROPS, PLOT_COSTS, SECRETS, START_PLOTS, TREE, type DecorId, type SecretId } from './data';
+import { dayKey, hourOfDay } from './clock';
 import {
     BOUNDS, FIELD, FIELD_SIZE, FOCUS, LANTERN_LINE, MAP, OBJ, PATHS, PEN, PLANT_SPOTS, PLOT, T, WEED_SPOTS,
     plotAt, plotCenter, plotOrigin, type ObjKind,
@@ -18,7 +19,7 @@ import { bug as bugCanvas } from './pixel/critters';
 import { NormalLightFilter, type PointLight } from './pixel/lightFilter';
 import { loveTreeSlots } from './pixel/art';
 import { TiltShift } from './pixel/tiltShift';
-import { seasonIndex, type DayWeather, type Weather } from './seasons';
+import { seasonIndex, tetDay, type DayWeather, type Weather } from './seasons';
 import { animalStatus, stageOf, type Animal, type FarmState, type Plot } from './store';
 
 // Cảnh nông trại pixel art nhìn từ trên xuống (sprite Sprout Lands của Cup Nooble + sprite tự vẽ trong pixel/art.ts).
@@ -27,14 +28,17 @@ import { animalStatus, stageOf, type Animal, type FarmState, type Plot } from '.
 // thêm toả sáng, tia nắng, chỉnh màu (pixi-filters) và bóng mây trôi trên mặt đất.
 // Giao diện React (thanh công cụ, bảng, khung thoại) nằm phía trên canvas; cảnh báo sự kiện qua SceneEvents.
 
-export type Target = { kind: ObjKind | 'animal' | 'corgi' | 'mascot'; id?: number };
+export type Target = { kind: ObjKind | 'animal' | 'corgi' | 'mascot' | 'koi' | 'cat' | 'catStash'; id?: number };
 export type SceneEvents = {
     plotDown: (i: number, sx: number, sy: number) => void; // bấm xuống một ô đất
     plotDrag: (i: number, sx: number, sy: number) => void; // kéo qua ô đất khác (áp dụng công cụ hàng loạt)
     tap: (t: Target, sx: number, sy: number) => void; // chạm vào nhà cửa / vật nuôi / cây
     hover: (h: { plot?: number; target?: Target; sx: number; sy: number } | null) => void;
     butterfly: (sx: number, sy: number, gold: boolean) => void;
+    secret: (id: SecretId) => void; // trứng màu tự xảy ra trong cảnh (đèn lồng 06:06, pháo hoa giao thừa)
 };
+/** Corgi đang làm gì: đi dạo · trốn mưa ló mũi · nằm ngửa đòi gãi bụng */
+export type CorgiMode = 'walk' | 'peek' | 'belly';
 export type SceneUi = {
     tutorial: { plot?: number; obj?: ObjKind } | null; // chỗ cần chỉ mũi tên hướng dẫn
     ordersReady: boolean; // có đơn hàng giao được → bảng nhấp nháy dấu "!"
@@ -162,6 +166,29 @@ export class FarmScene {
     private dayWeather: DayWeather = 'sunny';
     private seasonal: { balloons?: Sprite; net?: Sprite } = {};
 
+    // ---- trứng màu ----
+    private scarecrow!: Sprite;
+    private scarecrowAcc: 'none' | 'beanie' | 'mai' = 'none';
+    private scarecrowWinkUntil = 0;
+    private windBoost = 0; // cối xay gió quay nhanh thêm (vòng/giây), giảm dần
+    private secretPetals: Emitter;
+    private fireworks: Emitter;
+    private nextFirework = 1;
+    private tet = false;
+    private koi!: Container & { fm?: Target };
+    private koiSprite!: Sprite;
+    private koiState = { up: false, wait: rnd(8, 14), t: 0, dur: 3.6, x: 0, y: 0, dir: 1 };
+    private lanternBoost: { v: number }[] = [];
+    private lanternKey = '';
+    private corgiPeek!: Container;
+    private corgiPeekSprite!: Sprite;
+    private corgiState: CorgiMode = 'walk';
+    private lastInput = 0;
+    private bellyUntil = 0;
+    private bellyCooldown = 10;
+    private tetSeen = false;
+    private catNook!: { stash: Container; cat: Container; catSprite: Sprite };
+
     private day = 1;
     private dusk = 0;
     private sunT = 0.5;
@@ -205,8 +232,10 @@ export class FarmScene {
         this.weather = new Emitter(P('p-snow'), { life: [4000, 6500], speedX: [-4, 4], speedY: [8, 14], spin: [-60, 60], scale: [0.7, 1.1], scaleEnd: 0.8, alpha: [0.7, 1], curve: 'pulse', blend: 'normal', rate: 0, max: 180, area: nearView(40) });
         this.weatherPetals = new Emitter(P('p-petal'), { ...this.weather.cfg, speedX: [3, 10], speedY: [5, 11], spin: [-120, 120] });
         this.rain = new Emitter(P('p-rain'), { life: [600, 900], speedX: [-44, -38], speedY: [190, 215], scale: [1, 1.4], scaleEnd: 1, alpha: [0.5, 0.85], curve: 'fade', blend: 'normal', rate: 0, max: 500, area: () => { const r = this.viewRect(60); return { x: rnd(r.x, r.x + r.w + 60), y: rnd(r.y - 40, r.y + r.h - 60) }; } });
-        this.fx.addChild(this.dust.view, this.drops.view, this.leaves.view, this.petals.view, this.hearts.view, this.sparks.view, this.weather.view, this.weatherPetals.view, this.rain.view);
-        this.glow.addChild(this.fireflies.view);
+        this.secretPetals = new Emitter(P('p-petal'), { life: [1800, 3000], speed: [24, 70], angle: [200, 340], gravity: 14, spin: [-200, 200], scale: [0.9, 1.3], scaleEnd: 0.7, alpha: [0.8, 1], curve: 'pulse', blend: 'normal' });
+        this.fireworks = new Emitter(P('p-spark'), { life: [900, 1500], speed: [22, 58], angle: [0, 360], gravity: 16, spin: [-90, 90], scale: [0.7, 1.1], scaleEnd: 0.2 });
+        this.fx.addChild(this.dust.view, this.drops.view, this.leaves.view, this.petals.view, this.hearts.view, this.sparks.view, this.weather.view, this.weatherPetals.view, this.rain.view, this.secretPetals.view);
+        this.glow.addChild(this.fireflies.view, this.fireworks.view);
         this.top.addChild(this.highlight, this.arrow);
         this.buildArrow();
         this.buildClouds();
@@ -437,10 +466,10 @@ export class FarmScene {
         this.top.addChild(this.treeBubble);
 
         // đồ trang trí (ẩn cho tới khi mua)
-        this.place('scarecrow', O.scarecrow.x, O.scarecrow.y, { kind: 'scarecrow', tap: false });
+        this.scarecrow = this.place('scarecrow', O.scarecrow.x, O.scarecrow.y, { kind: 'scarecrow' }).s;
         this.place('bench', O.bench.x, O.bench.y, { kind: 'bench', tap: false });
         this.place('arch', O.arch.x, O.arch.y, { kind: 'arch', tap: false });
-        const wm = this.place('windmill', O.windmill.x, O.windmill.y, { kind: 'windmill', tap: false });
+        const wm = this.place('windmill', O.windmill.x, O.windmill.y, { kind: 'windmill' });
         this.blades = this.lit(pt('windmill-blades'), wm.c, 0, -47, [0.5, 0.5]);
         const pond = this.place('pond', O.pond.x, O.pond.y, { kind: 'pond', hit: new Rectangle(-42, -25, 84, 50) });
         this.setPair(pond.s, pt('pond'));
@@ -448,6 +477,15 @@ export class FarmScene {
         this.twins.get(pond.s)?.anchor.set(0.5);
         pond.c.zIndex = O.pond.y - 30;
         for (const [x, y] of [[-26, 2], [24, -8], [8, 12]] as const) this.lit(pt('lily'), pond.c, x, y, [0.5, 0.5]);
+        // trứng màu: cá koi thỉnh thoảng nổi lên, chạm trúng lúc đó → mặt nước gợn hình trái tim
+        this.koi = new Container() as Container & { fm?: Target };
+        this.koi.fm = { kind: 'koi' };
+        this.koi.hitArea = new Rectangle(-11, -9, 22, 18);
+        this.koi.eventMode = 'none';
+        this.koi.alpha = 0;
+        this.koiSprite = this.lit(pt('item-koi'), this.koi, 0, 0, [0.5, 0.5]);
+        this.koiSprite.scale.set(0.75);
+        pond.c.addChild(this.koi);
         for (let k = 0; k < 2; k++) {
             const d = this.lit(pt('duck-stand'), pond.c, 0, 0, [0.5, 0.8]);
             this.ducks.push({ s: d, t: k * Math.PI, speed: rnd(0.25, 0.4) * (k ? -1 : 1), rx: 24 - k * 8, ry: 10 - k * 3 });
@@ -464,6 +502,33 @@ export class FarmScene {
         this.place('doghouse', O.doghouse.x, O.doghouse.y, { kind: 'doghouse' });
         this.corgi = this.walker('corgi', O.doghouse.x + 22, O.doghouse.y + 6, { kind: 'corgi' });
         this.corgi.c.visible = false;
+        // trứng màu: trời mưa Corgi trốn trong nhà, chỉ ló đầu ra cửa
+        this.corgiPeek = new Container() as Fm;
+        this.corgiPeek.position.set(O.doghouse.x, O.doghouse.y - 2);
+        this.corgiPeek.zIndex = O.doghouse.y + 1;
+        this.corgiPeekSprite = this.lit(pt('corgi-peek'), this.corgiPeek);
+        this.corgiPeek.eventMode = 'static';
+        this.corgiPeek.cursor = 'pointer';
+        this.corgiPeek.hitArea = new Rectangle(-8, -12, 16, 13);
+        (this.corgiPeek as Fm).fm = { kind: 'corgi' };
+        this.corgiPeek.visible = false;
+        this.objects.addChild(this.corgiPeek);
+        // trứng màu: góc Mèo Mun giấu quà → sau khi mở thì Mèo Mun ngủ ở đó
+        const nook = (key: string, kind: Target['kind']) => {
+            const c = new Container() as Fm;
+            c.position.set(O.catNook.x, O.catNook.y);
+            c.zIndex = O.catNook.y;
+            const sp = this.lit(pt(key), c);
+            c.eventMode = 'static';
+            c.cursor = 'pointer';
+            c.hitArea = new Rectangle(-12, -16, 24, 18);
+            c.fm = { kind };
+            c.visible = false;
+            this.objects.addChild(c);
+            return { c, sp };
+        };
+        const stash = nook('cat-stash', 'catStash'), cat = nook('cat-stand', 'cat');
+        this.catNook = { stash: stash.c, cat: cat.c, catSprite: cat.sp };
         this.mascot = this.walker('chick', O.house.x + 26, O.house.y + 14, { kind: 'mascot' });
 
         // đồ trang trí theo mùa (bấm vào có lời nhắn)
@@ -492,6 +557,7 @@ export class FarmScene {
             const s = this.lit(pt('lantern'), lc, p.x, p.y, [0.5, 0]);
             s.tint = tints[k % tints.length];
             this.lanterns.push({ s, ph: Math.random() * 6, x: p.x, y: p.y + 6, tint: tints[k % tints.length] });
+            this.lanternBoost.push({ v: 0 });
         }
         this.objects.addChild(lc);
         this.objs.set('lanterns', lc);
@@ -606,7 +672,7 @@ export class FarmScene {
         c.hitArea = new Rectangle(-s.texture.width / 2 - 2, -s.texture.height - 2, s.texture.width + 4, s.texture.height + 4);
         c.fm = fm;
         this.objects.addChild(c);
-        return { c, s, kind, target: { x, y }, wait: 1, t: 0, home: { x, y } };
+        return { c, s, kind, skin: '', target: { x, y }, wait: 1, t: 0, home: { x, y } };
     }
 
     private buildArrow() {
@@ -648,7 +714,15 @@ export class FarmScene {
         show('lanterns', !!s.decor.lanterns);
         show('fence', !!s.decor.fence);
         show('fence2', !!s.decor.fence);
-        if (this.corgi) this.corgi.c.visible = !!s.decor.doghouse;
+        this.syncCorgi();
+        // trứng màu: bù nhìn mặc đồ theo mùa, góc Mèo Mun, đèn lồng 06:06, Tết
+        const acc = (['beanie', 'mai'] as const)[seasonIndex()] ?? 'none';
+        if (acc !== this.scarecrowAcc) { this.scarecrowAcc = acc; this.scarecrowWinkUntil = 0; this.setPair(this.scarecrow, pt(`scarecrow-${acc}`)); }
+        this.catNook.stash.visible = s.secrets.cat >= SECRETS.catTreats && !s.secrets.found.cat;
+        this.catNook.cat.visible = !!s.secrets.found.cat;
+        this.checkLanterns();
+        const tet = tetDay() >= 0;
+        if (tet !== this.tet) { this.tet = tet; if (this.corgi) this.corgi.skin = tet ? '-lion' : ''; }
         this.objs.get('coop')!.visible = s.animals.some((a) => a.kind === 'chicken') || s.level >= ANIMALS.chicken.level;
         this.swing.visible = !!s.decor.swing;
 
@@ -813,6 +887,7 @@ export class FarmScene {
         this.rain.cfg.rate = w === 'rain' ? RAIN_RATE : 0;
         if (w === 'rain') this.rain.prewarm(1000);
         this.clouds.forEach((c) => { c.s.alpha = w === 'sunny' ? 0.1 : w === 'cloudy' ? 0.16 : 0.2; });
+        this.syncCorgi();
     }
 
     private applyLight() {
@@ -843,7 +918,7 @@ export class FarmScene {
         // đèn quanh khung nhìn (đi tới đâu cũng đủ sáng để chơi ban đêm)
         if (lamp > 0) add((W / 2 - this.cam.x) / s, (H / 2 - this.cam.y) / s, Math.max(W, H) / s * 0.5, 0.22 * lamp, [1, 0.9, 0.75]);
         for (const g of this.windowGlows) add(g.x, g.y + 6, 40, 0.6 * lamp * flick, [1, 0.78, 0.45]);
-        if (this.decorOwned.lanterns) for (const l of this.lanterns) add(l.x, l.y, 26, 0.75 * lamp, [((l.tint >> 16) & 255) / 255, ((l.tint >> 8) & 255) / 255, (l.tint & 255) / 255]);
+        if (this.decorOwned.lanterns) for (const [k, l] of this.lanterns.entries()) add(l.x, l.y, 26 + this.lanternBoost[k].v * 10, 0.75 * lamp + this.lanternBoost[k].v * 0.9, [((l.tint >> 16) & 255) / 255, ((l.tint >> 8) & 255) / 255, (l.tint & 255) / 255]);
         if (this.decorOwned.xmas) add(OBJ.xmas.x, OBJ.xmas.y - 28, 40, (0.8 * lamp + 0.1) * (0.8 + Math.sin(this.t * 3) * 0.2), [1, 0.86, 0.55]);
         if (this.state?.tree.ready) add(OBJ.tree.x + 8, OBJ.tree.y - 22, 34, 0.55 + lamp * 0.4, [1, 0.5, 0.7]);
         add(OBJ.shop.x, OBJ.shop.y - 14, 34, 0.6 * lamp, [1, 0.8, 0.5]);
@@ -988,8 +1063,11 @@ export class FarmScene {
             const a = this.animals.get(t.id);
             if (a) return this.worldToScreen(a.c.x, a.c.y - 14);
         }
+        if (t.kind === 'corgi' && this.corgiState === 'peek') return this.worldToScreen(this.corgiPeek.x, this.corgiPeek.y - 10);
         if (t.kind === 'corgi' && this.corgi) return this.worldToScreen(this.corgi.c.x, this.corgi.c.y - 14);
         if (t.kind === 'mascot') return this.worldToScreen(this.mascot.c.x, this.mascot.c.y - 12);
+        if (t.kind === 'koi') return this.worldToScreen(OBJ.pond.x + this.koiState.x, OBJ.pond.y + this.koiState.y - 4);
+        if (t.kind === 'cat' || t.kind === 'catStash') return this.worldToScreen(OBJ.catNook.x, OBJ.catNook.y - 14);
         const o = OBJ[t.kind as ObjKind];
         return o ? this.worldToScreen(o.x, o.y + dy) : { x: this.m.W / 2, y: this.m.H / 2 };
     }
@@ -1027,6 +1105,7 @@ export class FarmScene {
     }
 
     private onDown = (e: FederatedPointerEvent) => {
+        this.lastInput = this.t;
         this.pointers.set(e.pointerId, { x: e.global.x, y: e.global.y });
         this.vel = { x: 0, y: 0 };
         if (this.pointers.size === 2) {
@@ -1121,6 +1200,7 @@ export class FarmScene {
     };
 
     private onWheel = (e: FederatedWheelEvent) => {
+        this.lastInput = this.t;
         this.wheelAcc += e.deltaY;
         if (Math.abs(this.wheelAcc) < 60) return;
         const dir = this.wheelAcc > 0 ? -1 : 1;
@@ -1134,7 +1214,7 @@ export class FarmScene {
         const el = e.target as HTMLElement | null;
         if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
         const k = e.key.toLowerCase();
-        if (e.type === 'keydown') { this.keys.add(k); e.preventDefault(); } else this.keys.delete(k);
+        if (e.type === 'keydown') { this.keys.add(k); e.preventDefault(); this.lastInput = this.t; } else this.keys.delete(k);
     };
     private onBlur = () => this.keys.clear();
 
@@ -1179,6 +1259,204 @@ export class FarmScene {
         }
     }
 
+
+    // ================================================================ trứng màu
+    private syncCorgi() {
+        const owned = !!this.decorOwned.doghouse;
+        const rain = this.dayWeather === 'rain';
+        if (rain && this.corgiState !== 'peek') this.corgiState = 'peek';
+        else if (!rain && this.corgiState === 'peek') this.corgiState = 'walk';
+        if (this.corgi) this.corgi.c.visible = owned && this.corgiState !== 'peek';
+        if (this.corgiPeek) this.corgiPeek.visible = owned && this.corgiState === 'peek';
+    }
+
+    corgiMode(): CorgiMode { return this.corgiState; }
+
+    /** Chạm vào Corgi: hắt xì (đang trốn mưa) · được gãi bụng (đang nằm ngửa) · bình thường */
+    corgiTap(): CorgiMode {
+        const mode = this.corgiState;
+        const calm = reducedMotion();
+        if (mode === 'peek') {
+            const s = this.corgiPeekSprite;
+            this.dust.emit(this.corgiPeek.x + 2, this.corgiPeek.y - 3, 6);
+            if (!calm) this.tweens.push(gsap.timeline().to(s.scale, { x: 1.15, y: 0.85, duration: 0.12 }).to(s.scale, { x: 1, y: 1, duration: 0.45, ease: 'elastic.out(1, 0.5)' }));
+        } else if (mode === 'belly' && this.corgi) {
+            const c = this.corgi;
+            this.hearts.emit(c.c.x, c.c.y - 10, 10);
+            if (!calm) this.tweens.push(gsap.to(c.s, { x: 1, duration: 0.06, yoyo: true, repeat: 7, onComplete: () => { c.s.x = 0; } }));
+            this.bellyUntil = this.t + 1.6;
+        }
+        return mode;
+    }
+
+    // Để yên màn hình gần nhà chó một lúc → Corgi lăn ra nằm ngửa đòi gãi bụng
+    private updateCorgiSecrets(_sec: number) {
+        const c = this.corgi;
+        if (!c || !c.c.visible) return;
+        if (this.corgiState === 'belly') {
+            if (this.t > this.bellyUntil) this.endBelly();
+            return;
+        }
+        if (this.corgiState !== 'walk' || this.t < this.bellyCooldown || this.press || this.keys.size) return;
+        if (this.t - this.lastInput < SECRETS.bellyIdleMs / 1000) return;
+        const p = this.worldToScreen(c.c.x, c.c.y);
+        if (Math.hypot(p.x - this.m.W / 2, p.y - this.m.H / 2) > Math.min(this.m.W, this.m.H) * 0.35) return;
+        this.corgiState = 'belly';
+        this.bellyUntil = this.t + 25;
+        c.target = { x: c.c.x, y: c.c.y };
+        this.setPair(c.s, pt('corgi-belly'));
+        this.dust.emit(c.c.x, c.c.y, 6);
+        if (!reducedMotion()) this.tweens.push(gsap.fromTo(c.s, { y: -4 }, { y: 0, duration: 0.4, ease: 'bounce.out' }));
+    }
+
+    private endBelly() {
+        const c = this.corgi;
+        if (!c) return;
+        this.corgiState = 'walk';
+        this.bellyCooldown = this.t + 45;
+        this.lastInput = this.t;
+        c.s.x = 0;
+        this.setPair(c.s, pt(`corgi${c.skin}-stand`));
+    }
+
+    /** Chạm Kabigon đủ số lần: trở mình, bong bóng trái tim */
+    kabigonRoll() {
+        const s = this.sleepy, o = OBJ.kabigon;
+        this.hearts.emit(o.x, o.y - 30, 10);
+        const b = this.makeBubble('heart');
+        b.position.set(o.x + 14, o.y - 36);
+        b.alpha = 0;
+        this.top.addChild(b);
+        const tl = gsap.timeline({ onComplete: () => b.destroy({ children: true }) });
+        if (reducedMotion()) s.scale.x *= -1;
+        else tl.to(s.scale, { y: 0.82, duration: 0.18, ease: 'sine.out' }).add(() => { s.scale.x *= -1; }).to(s.scale, { y: 1, duration: 0.6, ease: 'elastic.out(1, 0.5)' });
+        tl.to(b, { alpha: 1, duration: 0.3 }, 0.2).to(b, { y: b.y - 14, alpha: 0, duration: 1.6, ease: 'sine.in' }, 1.6);
+        this.tweens.push(tl);
+    }
+
+    /** Chạm bù nhìn: lắc nhẹ; đủ số lần thì nháy mắt + xoay một vòng */
+    scarecrowPoke(wink: boolean) {
+        const s = this.scarecrow, o = OBJ.scarecrow;
+        const calm = reducedMotion();
+        if (!calm) this.tweens.push(gsap.fromTo(s, { rotation: -0.08 }, { rotation: 0, duration: 0.5, ease: 'elastic.out(1, 0.4)' }));
+        if (!wink) return;
+        this.setPair(s, pt(`scarecrow-${this.scarecrowAcc}-wink`));
+        this.scarecrowWinkUntil = this.t + 1.8;
+        this.sparks.cfg.tint = [0xffe066, 0xffffff, 0xffb3c8];
+        this.sparks.emit(o.x + 3, o.y - 26, 12);
+        if (!calm) this.tweens.push(gsap.timeline().to(s.scale, { x: -1, duration: 0.18, ease: 'sine.inOut' }).to(s.scale, { x: 1, duration: 0.18, ease: 'sine.inOut' }));
+    }
+
+    /** Chạm cối xay gió: quay nhanh thêm; đủ số lần thì gió thổi tung cánh hoa theo mùa */
+    windmillPoke(burst: boolean) {
+        this.windBoost = Math.min(10, this.windBoost + 2.2);
+        if (!burst) return;
+        this.windBoost = 12;
+        const o = OBJ.windmill;
+        const tints = [[0xffffff, 0xe6f4ff], [0xffe066, 0xffd23f], [0xffc2d4, 0xffe0ea], [0xb8e3ff, 0xffffff], [0xffd27a, 0xffb86b], [0xd7c4ff, 0xb39ddb]];
+        this.secretPetals.cfg.tint = tints[seasonIndex()] ?? tints[2];
+        const n = reducedMotion() ? 2 : 4;
+        for (let k = 0; k < n; k++) this.secretPetals.emit(o.x + rnd(-12, 12), o.y - 47 + rnd(-12, 12), 10);
+    }
+
+    // Cá koi: thỉnh thoảng nổi lên vài giây rồi lặn
+    private updateKoi(sec: number) {
+        const k = this.koiState;
+        if (!this.decorOwned.pond) { if (k.up) this.koiDive(); return; }
+        if (!k.up) {
+            k.wait -= sec;
+            if (k.wait > 0) return;
+            k.up = true;
+            k.t = 0;
+            const a = Math.random() * Math.PI * 2;
+            k.x = Math.round(Math.cos(a) * 14);
+            k.y = Math.round(Math.sin(a) * 5);
+            k.dir = Math.random() < 0.5 ? -1 : 1;
+            this.koi.position.set(k.x, k.y);
+            this.koiSprite.scale.x = 0.75 * k.dir;
+            this.koi.eventMode = 'static';
+            this.drops.emit(OBJ.pond.x + k.x, OBJ.pond.y + k.y, 4);
+            return;
+        }
+        k.t += sec;
+        this.koi.alpha = Math.max(0, Math.min(1, k.t / 0.5, (k.dur - k.t) / 0.5)) * 0.9;
+        this.koiSprite.rotation = Math.sin(k.t * 6) * 0.12;
+        this.koi.x = k.x + Math.round(k.t * 2 * k.dir);
+        if (k.t >= k.dur) this.koiDive();
+    }
+
+    private koiDive() {
+        const k = this.koiState;
+        k.up = false;
+        k.wait = rnd(10, 18);
+        this.koi.alpha = 0;
+        this.koi.eventMode = 'none';
+    }
+
+    /** Chạm trúng cá koi: mặt nước gợn thành hình trái tim */
+    koiTap() {
+        const p = { x: OBJ.pond.x + this.koi.x, y: OBJ.pond.y + this.koi.y };
+        this.drops.emit(p.x, p.y, 10);
+        const pts: number[] = [];
+        for (let i = 0; i < 40; i++) {
+            const a = (i / 40) * Math.PI * 2;
+            pts.push(Math.sin(a) ** 3 * 10, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.34);
+        }
+        const rings = reducedMotion() ? 1 : 2;
+        for (let k = 0; k < rings; k++) {
+            const g = new Graphics().poly(pts, true).stroke({ width: 1, color: 0xffffff, alpha: 0.95 });
+            g.position.set(p.x, p.y);
+            g.scale.set(0.3);
+            this.fx.addChild(g);
+            const tl = gsap.timeline({ delay: k * 0.35, onComplete: () => g.destroy() });
+            tl.to(g.scale, { x: 1.5, y: 1.5, duration: 1.6, ease: 'sine.out' }, 0).to(g, { alpha: 0, duration: 1.6, ease: 'sine.in' }, 0);
+            this.tweens.push(tl);
+        }
+        this.koiDive();
+    }
+
+    // Đúng 06:06 (giờ trong nông trại) mỗi ngày: dây đèn lồng sáng lần lượt như sóng
+    private checkLanterns() {
+        if (!this.decorOwned.lanterns) return;
+        const h = hourOfDay();
+        const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 + 1e-6);
+        if (hh !== SECRETS.lanterns.h || mm !== SECRETS.lanterns.m) return;
+        const key = dayKey();
+        if (this.lanternKey === key) return;
+        this.lanternKey = key;
+        this.playLanternWave();
+        this.ev.secret('lanterns');
+    }
+
+    playLanternWave() {
+        const calm = reducedMotion();
+        const tl = gsap.timeline();
+        this.lanterns.forEach((l, k) => {
+            const b = this.lanternBoost[k];
+            const at = k * (calm ? 0.05 : 0.16);
+            tl.to(b, { v: 1, duration: 0.25, ease: 'sine.out' }, at);
+            tl.add(() => { this.sparks.cfg.tint = [l.tint, 0xffffff]; this.sparks.emit(l.x, l.y, 5); }, at);
+            if (!calm) tl.fromTo(l.s.scale, { x: 1, y: 1 }, { x: 1.3, y: 1.3, duration: 0.18, yoyo: true, repeat: 1, ease: 'sine.inOut' }, at);
+            tl.to(b, { v: 0.3, duration: 1.4, ease: 'sine.inOut' }, at + 1.2);
+        });
+        tl.to(this.lanternBoost, { v: 0, duration: 2, ease: 'sine.in' }, '+=4');
+        this.tweens.push(tl);
+    }
+
+    // Tết: pháo hoa trên mái nhà mỗi tối (từ đêm giao thừa tới hết mùng 3)
+    private updateFireworks(sec: number) {
+        if (!this.tet || this.day > 0.5) return;
+        if (!this.tetSeen) { this.tetSeen = true; this.ev.secret('tet'); }
+        this.nextFirework -= sec;
+        if (this.nextFirework > 0) return;
+        const calm = reducedMotion();
+        this.nextFirework = calm ? rnd(2.5, 4) : rnd(0.9, 2.4);
+        const palettes = [[0xff8fa8, 0xffd765, 0xffffff], [0xffd765, 0xff6b6b, 0xfff6a8], [0x9be15d, 0xfff6a8, 0xffffff], [0xb39ddb, 0xffc2d4, 0xffffff]];
+        this.fireworks.cfg.tint = palettes[Math.floor(Math.random() * palettes.length)];
+        const o = OBJ.house;
+        this.fireworks.emit(o.x + rnd(-110, 110), o.y - rnd(70, 120), calm ? 14 : 30);
+    }
+
     // ---------------------------------------------------------------- vòng lặp
     update(dt: number) {
         const sec = dt / 1000;
@@ -1211,7 +1489,13 @@ export class FarmScene {
         this.animals.forEach((a) => a.update(dt));
 
         // cối xay gió, xích đu, vịt, Kabigon, cây thông
-        this.blades.rotation += sec * 0.9;
+        this.blades.rotation += sec * (0.9 + this.windBoost);
+        this.windBoost = Math.max(0, this.windBoost - sec * this.windBoost * 0.6 - sec * 0.2);
+        if (this.scarecrowWinkUntil && this.t > this.scarecrowWinkUntil) { this.scarecrowWinkUntil = 0; this.setPair(this.scarecrow, pt(`scarecrow-${this.scarecrowAcc}`)); }
+        this.updateKoi(sec);
+        this.updateCorgiSecrets(sec);
+        this.updateFireworks(sec);
+        if (this.catNook.cat.visible) this.setPair(this.catNook.catSprite, pt(Math.sin(this.t * 1.1) > 0 ? 'cat-walk' : 'cat-stand'));
         this.swing.rotation = Math.sin(this.t * 1.6) * 0.12;
         if (this.seasonal.balloons) { this.seasonal.balloons.rotation = Math.sin(this.t * 1.1) * 0.04; this.seasonal.balloons.y = Math.round(Math.sin(this.t * 1.7) * 1.2); }
         for (const d of this.ducks) {
@@ -1243,7 +1527,7 @@ export class FarmScene {
         this.lanterns.forEach((l) => { l.s.rotation = Math.sin(this.t * 1.4 + l.ph) * 0.08; });
 
         // Bé Corgi & Gà Bông đi dạo
-        if (this.corgi?.c.visible) this.wander(this.corgi, sec, 14, 34, 14);
+        if (this.corgi?.c.visible && this.corgiState === 'walk') this.wander(this.corgi, sec, 14, 34, 14);
         this.wander(this.mascot, sec, 10, 26, 10);
 
         this.updateButterflies(sec);
@@ -1251,7 +1535,7 @@ export class FarmScene {
         this.updateHighlight();
         this.updateEdges();
 
-        for (const e of [this.dust, this.drops, this.leaves, this.sparks, this.hearts, this.fireflies, this.weather, this.weatherPetals, this.rain]) e.update(dt);
+        for (const e of [this.dust, this.drops, this.leaves, this.sparks, this.hearts, this.fireflies, this.weather, this.weatherPetals, this.rain, this.secretPetals, this.fireworks]) e.update(dt);
         if (this.petals.cfg.rate) this.petals.cfg.area = () => ({ x: OBJ.tree.x + rnd(-30, 30), y: OBJ.tree.y - rnd(30, 70) });
         this.petals.update(dt);
 
@@ -1271,9 +1555,9 @@ export class FarmScene {
             node.x += (dx / dist) * step;
             node.y += (dy / dist) * step;
             if (Math.abs(dx) > 0.5) w.s.scale.x = dx > 0 ? 1 : -1;
-            this.setPair(w.s, pt(`${w.kind}-${Math.floor(w.t * 6) % 2 ? 'walk' : 'stand'}`));
+            this.setPair(w.s, pt(`${w.kind}${w.skin}-${Math.floor(w.t * 6) % 2 ? 'walk' : 'stand'}`));
         } else {
-            this.setPair(w.s, pt(`${w.kind}-stand`));
+            this.setPair(w.s, pt(`${w.kind}${w.skin}-stand`));
             w.wait -= sec;
             if (w.wait <= 0) {
                 const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
@@ -1435,14 +1719,14 @@ export class FarmScene {
         this.tweens.forEach((t) => t.kill());
         this.plots.forEach((p) => p.destroy());
         this.animals.forEach((a) => a.destroy());
-        for (const e of [this.dust, this.drops, this.leaves, this.sparks, this.hearts, this.petals, this.fireflies, this.weather, this.weatherPetals, this.rain]) e.destroy();
+        for (const e of [this.dust, this.drops, this.leaves, this.sparks, this.hearts, this.petals, this.fireflies, this.weather, this.weatherPetals, this.rain, this.secretPetals, this.fireworks]) e.destroy();
         this.nroot.destroy({ children: true });
         this.view.destroy({ children: true });
         this.rt.destroy(true);
     }
 }
 
-type Walker = { c: Container; s: Sprite; kind: 'corgi' | 'chick'; target: { x: number; y: number }; wait: number; t: number; home: { x: number; y: number } };
+type Walker = { c: Container; s: Sprite; kind: 'corgi' | 'chick'; skin: string; target: { x: number; y: number }; wait: number; t: number; home: { x: number; y: number } };
 
 function nextCost(i: number) {
     return PLOT_COSTS[i - START_PLOTS] ?? { coins: 0, level: 0 };

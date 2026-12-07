@@ -256,3 +256,24 @@ export const VOUCHER_ORDER: VoucherId[] = ['tea', 'massage', 'movie', 'cook', 'd
 export const VOUCHER_HEARTS: Record<VoucherId, number> = {
     tea: 1, massage: 3, movie: 5, cook: 7, dinner: 10, obey: 13, photo: 16, flowers: 20, park: 24, surprise: 30, trip: 36,
 };
+
+// ---------------- Trứng màu (bí mật nhỏ rải trong nông trại) ----------------
+// Không có cái nào bắt buộc, không đếm ngược, không mất gì nếu bỏ lỡ. Lời thoại: dialogue.ts → SECRET_TEXT.
+//   taps   : số lần chạm liên tiếp (mỗi lần cách nhau ≤ tapGapMs) để mở
+//   stars  : nhìn kính thiên văn từ giờ này tới giờ kia (qua nửa đêm) thì thấy chòm sao
+//   lanterns: đúng giờ:phút này dây đèn lồng sáng lần lượt như sóng
+//   catTreats: giao bấy nhiêu đơn có món Mèo Mun thích (không cần liên tiếp) → mèo dẫn tới chỗ giấu quà
+//   tet    : đêm giao thừa (30 Tết Đinh Mùi = 5/2/2027) tới hết mùng 3: pháo hoa ban đêm, Corgi đội mũ lân
+//   bellyIdleMs: để yên màn hình gần nhà chó bấy lâu thì Corgi nằm ngửa đòi gãi bụng
+export type SecretId = 'kabigon' | 'scarecrow' | 'windmill' | 'koi' | 'stars' | 'lanterns' | 'tet' | 'rainCorgi' | 'belly' | 'cat' | 'duck';
+export const SECRET_ORDER: SecretId[] = ['kabigon', 'scarecrow', 'windmill', 'koi', 'stars', 'lanterns', 'tet', 'rainCorgi', 'belly', 'cat', 'duck'];
+export const SECRETS = {
+    taps: { kabigon: 7, scarecrow: 5, windmill: 6, duck: 5 },
+    tapGapMs: 1500,
+    stars: { from: 22, to: 4 },
+    lanterns: { h: 6, m: 6 },
+    catTreats: 3,
+    catGift: { hearts: 3 },
+    tet: { eve: [2027, 2, 5] as const, days: 4 },
+    bellyIdleMs: 6000,
+};

@@ -434,3 +434,37 @@
     .fm-screen .fm-menu-btn { width: calc(var(--u) * 26); height: calc(var(--u) * 27); }
     .fm-screen .fm-menu-name { display: none; }
 }
+
+/* =========================================================================
+   Trứng màu
+   ========================================================================= */
+/* Bảng đơn hàng: chạm vào hình khách (Chị Vịt Bầu có câu tám chuyện hiếm) */
+.fm-npc-poke { all: unset; display: block; flex-shrink: 0; cursor: var(--ui-cursor-point) 8 2, pointer; }
+.fm-npc-poke:focus-visible { outline: 2px dashed #6a2a45; outline-offset: 2px; }
+.fm-npc-poke .wiggle { display: block; animation: fm-npc-wiggle 0.35s steps(4); }
+@keyframes fm-npc-wiggle { 25% { transform: rotate(-8deg); } 50% { transform: rotate(6deg) translateY(-2px); } 75% { transform: rotate(-3deg); } }
+.fm-screen .fm-order-who p.fm-order-rare { color: #b0467a; }
+
+/* Kính thiên văn lúc khuya: bầu trời đêm và chòm sao trái tim */
+.fm-starsky {
+    width: min(420px, calc(100vw - 32px));
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 14px 16px 16px;
+    background: #1f2147;
+    color: #f4ecff;
+    text-align: center;
+    box-shadow: 0 0 0 3px #4b3540, 0 0 0 6px #8f86c9, 0 0 0 9px #4b3540, 0 18px 50px rgba(20, 16, 50, 0.55);
+}
+.fm-starsky-sky { width: 100%; aspect-ratio: 300 / 180; background: linear-gradient(#141633, #2b2d63 70%, #4a3f7a); image-rendering: pixelated; }
+.fm-starsky h2 { font-family: var(--fm-title); font-size: 22px; color: #ffd765; text-shadow: 0 2px 0 #6a3f86; }
+.fm-starsky p { font-size: 14px; line-height: 1.45; color: #e6dcff; white-space: pre-line; }
+.fm-star { fill: #fff8d6; animation: fm-twinkle 2.4s steps(3) infinite; }
+.fm-star.big { fill: #ffe7a3; animation-duration: 1.8s; }
+.fm-starsky-line { fill: none; stroke: #ff9cc4; stroke-width: 1; stroke-linejoin: round; opacity: 0.85; }
+@keyframes fm-twinkle { 50% { opacity: 0.35; } }
+.fm-starsky-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+@media (prefers-reduced-motion: reduce) {
+    .fm-star, .fm-npc-poke .wiggle { animation: none; }
+}

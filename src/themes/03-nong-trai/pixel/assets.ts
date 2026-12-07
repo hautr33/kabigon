@@ -288,6 +288,8 @@ function build() {
     flat('p-smoke', A.dot(3, 3, '#f4f1ec'));
     for (let i = 0; i < 6; i++) flat(`butterfly-${i}`, butterfly(i + 1));
     flat('butterfly-gold', A.recolor(butterfly(3), (r, g, b) => (r + g + b > 200 ? [255, 214, 100] : [200, 140, 50])));
+    flat('moth-open', A.moth(true));
+    flat('moth-folded', A.moth(false));
     if (import.meta.env.DEV) (window as unknown as { __pxDump: (k: string) => void }).__pxDump = (k) => {
         const t = pt(k).d;
         const c = canvasCrop(t.source.resource as CanvasImageSource, t.frame.x, t.frame.y, t.frame.width, t.frame.height);

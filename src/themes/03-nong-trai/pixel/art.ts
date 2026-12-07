@@ -556,6 +556,29 @@ export function wool() {
     });
 }
 
+export function moth(wingsOpen: boolean) {
+    const wings = wingsOpen ? [
+        '....a.a....',
+        '....aba....',
+        '.ddccbccdd.',
+        'dcdcbbbcdcd',
+        '.dccbcbccd.',
+        '..ddcbcdd..',
+        '....dbd....',
+    ] : [
+        '....a.a....',
+        '....aba....',
+        '...dcbcd...',
+        '..dcbbbcd..',
+        '..dcbcbcd..',
+        '...dcbcd...',
+        '....dbd....',
+    ];
+    return px(11, 7, (p) => p.rows(0, 0, wings, {
+        a: '#be9a7d', b: '#806252', c: '#f0d6a9', d: '#c29678',
+    }), false);
+}
+
 export function sparkle() {
     return px(9, 9, (p) => {
         p.rect(4, 0, 1, 9, '#fff6b0').rect(0, 4, 9, 1, '#fff6b0');

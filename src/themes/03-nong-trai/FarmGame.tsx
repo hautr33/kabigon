@@ -13,7 +13,7 @@ import { Icon } from '../../ui/Icon';
 import { FARM_LEVEL_ID } from './progress';
 import { RichText } from '../../ui/RichText';
 import { ToolIcon } from './art/common';
-import { FARM_DEV, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
+import { FARM_DEV, NIGHT_LIGHT_THRESHOLD, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
 import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, SECRETS, TREE, type AnimalKind, type NpcId, type SecretId, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
 import {
     BUTTERFLY, CORGI_LINES, DECOR_LINES, EXPAND, GIFT_CODE, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
@@ -48,7 +48,7 @@ const CheatMenu = import.meta.env.DEV || import.meta.env.MODE === 'qa' ? lazy(()
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 // Người chơi muốn giảm chuyển động (cài đặt hệ thống) → cảnh nở hoa rút gọn, không lia camera
 const calmMotion = reducedMotion;
-const isNight = () => lighting().day < 0.25;
+const isNight = () => lighting().day < NIGHT_LIGHT_THRESHOLD;
 type Click = MouseEvent<HTMLButtonElement>;
 type Hover = { plot?: number; target?: Target; x: number; y: number };
 

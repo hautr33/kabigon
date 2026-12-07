@@ -24,6 +24,7 @@ export function hourOfDay(d = new Date()) {
 }
 
 // Ánh sáng theo giờ: day 0 (đêm) → 1 (ngày) · dusk 0..1: độ ửng cam của bình minh / hoàng hôn
+export const NIGHT_LIGHT_THRESHOLD = 0.25;
 const KEYS: [hour: number, day: number, dusk: number][] = [
     [0, 0, 0], [4.6, 0, 0], [5.4, 0.3, 0.75], [6.3, 0.85, 0.45], [7.2, 1, 0], [16.4, 1, 0],
     [17.3, 0.9, 0.6], [18.1, 0.55, 1], [18.9, 0.18, 0.45], [19.6, 0, 0], [24, 0, 0],

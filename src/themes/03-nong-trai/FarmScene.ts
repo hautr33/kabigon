@@ -9,7 +9,7 @@ import { reducedMotion } from '../../core/motion';
 import { tex } from '../../core/pixi/art';
 import { Emitter } from '../../core/pixi/particles';
 import { ANIMALS, CROPS, PLOT_COSTS, SECRETS, START_PLOTS, TREE, type DecorId, type SecretId } from './data';
-import { dayKey, hourOfDay } from './clock';
+import { NIGHT_LIGHT_THRESHOLD, dayKey, hourOfDay } from './clock';
 import { qaHas } from '../../core/qa';
 import {
     BOUNDS, FIELD, FIELD_SIZE, FOCUS, LANTERN_LINE, MAP, OBJ, PATHS, PEN, PLANT_SPOTS, PLOT, T, WEED_SPOTS,
@@ -147,6 +147,7 @@ export class FarmScene {
     private arrow = new Container();
     private lanterns: { s: Sprite; ph: number; x: number; y: number; tint: number }[] = [];
     private windowGlows: { s: Sprite; x: number; y: number }[] = [];
+    private moths = new Container<Sprite>({ label: 'moths', visible: false });
     private clouds: { s: Sprite; speed: number }[] = [];
     private corgi: Walker | null = null;
     private mascot!: Walker;
@@ -247,6 +248,12 @@ export class FarmScene {
             this.objects.addChild(pv.c);
         }
         this.buildObjects();
+        this.glow.addChild(this.moths);
+        this.windowGlows.forEach(() => {
+            const moth = new Sprite(pt('moth-open').d);
+            moth.anchor.set(5 / 11, 3 / 7);
+            this.moths.addChild(moth);
+        });
         this.buildScenery();
 
         // con trỏ (cả màn hình là vùng nhận sự kiện) — các lớp trang trí tắt hẳn để không "đỡ" mất cú bấm
@@ -1546,6 +1553,7 @@ export class FarmScene {
         this.wander(this.mascot, sec, 10, 26, 10);
 
         this.updateButterflies(sec);
+        this.updateMoths();
         this.updateArrow();
         this.updateHighlight();
         this.updateEdges();
@@ -1581,6 +1589,24 @@ export class FarmScene {
             }
         }
         node.zIndex = node.y;
+    }
+
+    private updateMoths() {
+        const light = clamp((NIGHT_LIGHT_THRESHOLD - this.day) / 0.15, 0, 1);
+        this.moths.visible = light > 0 && this.dayWeather !== 'rain' && !reducedMotion();
+        if (!this.moths.visible) return;
+
+        this.moths.alpha = 0.85 * light;
+        const open = pt('moth-open').d, folded = pt('moth-folded').d;
+        for (const [i, moth] of this.moths.children.entries()) {
+            const lamp = this.windowGlows[i];
+            const phase = this.t * (0.75 + i * 0.12) + i * 2.3;
+            moth.position.set(
+                Math.round(lamp.x + Math.cos(phase) * 14),
+                Math.round(lamp.y + 9 + Math.sin(phase * 1.7) * 6),
+            );
+            moth.texture = Math.floor(this.t * 10 + i) % 2 ? open : folded;
+        }
     }
 
     private updateButterflies(sec: number) {

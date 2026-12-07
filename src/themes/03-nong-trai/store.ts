@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { today } from '../../core/dates';
-import { qaHas } from '../../core/qa';
+import { QA_ENABLED, qaHas } from '../../core/qa';
 import { FARM_DEV, FARM_SPEED, MIN, dayKey } from './clock';
 import {
     ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
@@ -14,7 +14,25 @@ import { SEASONS, dayWeather, seasonIndex, seasonOfCrop, seasonOfDecor, seededRa
 
 // Trạng thái nông trại — tự lưu vào localStorage. Mọi mốc thời gian tính bằng "giờ game" (ms) = Date.now() + clockOffset
 // (clockOffset chỉ khác 0 khi thử nghiệm với ?farmdev — thời gian chạy nhanh hơn).
-export const SAVE_KEY = 'kabigon.farm.v1';
+// ?cheat (chỉ dev / build QA) → dùng bản lưu riêng để thử bằng menu cheat, không đụng bản lưu thật
+export const QA_SAVE = QA_ENABLED && qaHas('cheat');
+export const SAVE_KEY = QA_SAVE ? 'kabigon.farm.qa' : 'kabigon.farm.v1';
+
+// Menu cheat: ép kết quả ngẫu nhiên (chỉ dev / QA; bản phát cho bé luôn rỗng)
+//   fish  : lần câu trúng tiếp theo ra đúng thứ này (dùng một lần) · market: món chợ phiên hôm nay
+export const qaForce: { fish?: FishId | 'bottle' | 'miss'; market?: ItemId } = {};
+
+// Menu cheat: nạp / xoá bản lưu sau khi tải lại trang (ghi trước khi store đọc bản lưu nên không bị ghi đè lại)
+export const QA_PENDING = 'kabigon.qa.pending';
+if (QA_ENABLED && typeof sessionStorage !== 'undefined') {
+    try {
+        const p = sessionStorage.getItem(QA_PENDING);
+        if (p !== null) {
+            sessionStorage.removeItem(QA_PENDING);
+            if (p) localStorage.setItem(SAVE_KEY, p); else localStorage.removeItem(SAVE_KEY);
+        }
+    } catch { /* bỏ qua */ }
+}
 
 // ?farmreset → xoá tiến trình nông trại, chơi lại từ đầu (chỉ dev / build QA — bản phát cho bé không bao giờ xoá save)
 if (qaHas('farmreset')) {
@@ -338,6 +356,7 @@ export const weatherToday = (): DayWeather => dayWeather(dayKey(), seasonIndex()
 
 // Chợ phiên: món bán giá gấp đôi hôm nay (chọn trong các món bé làm ra được)
 export function marketDeal(s: Pick<Saved, 'level' | 'animals' | 'decor'>): ItemId {
+    if (QA_ENABLED && qaForce.market) return qaForce.market;
     const list = availableItems(s).filter((i) => i !== 'radish');
     return list[Math.floor(seededRand(`market-${dayKey()}`)() * list.length)] ?? 'carrot';
 }
@@ -773,6 +792,7 @@ export const useFarm = create<FarmState>()(
                     const table = FISHING[quality];
                     let r = Math.random(), got: FishId | 'bottle' | null = null;
                     for (const [k, p] of Object.entries(table) as [FishId | 'bottle', number][]) { if (r < p) { got = k; break; } r -= p; }
+                    if (QA_ENABLED && qaForce.fish) { got = qaForce.fish === 'miss' ? null : qaForce.fish; delete qaForce.fish; }
                     if (!got) { commit({ fishing, daily }, 1); return ok({ xp: 1 }); }
                     if (got === 'bottle') {
                         const bottles = s.fishing.bottles + 1;

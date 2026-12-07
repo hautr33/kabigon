@@ -30,7 +30,7 @@ import type { NpcId, VoucherId } from '../data';
 type Click = MouseEvent<HTMLButtonElement>;
 
 // ---------------- Khung bảng chung ----------------
-function Sheet({ title, icon, onClose, children, className = '' }: { title: string; icon: ReactNode; onClose: () => void; children: ReactNode; className?: string }) {
+export function Sheet({ title, icon, onClose, children, className = '' }: { title: string; icon: ReactNode; onClose: () => void; children: ReactNode; className?: string }) {
     const box = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         if (box.current) gsap.fromTo(box.current, { y: reducedMotion() ? 0 : 30, scale: reducedMotion() ? 1 : 0.94, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: reducedMotion() ? 0.2 : 0.45, ease: 'back.out(1.6)' });

@@ -1,5 +1,5 @@
 import { Howler } from 'howler';
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { playClick } from '../../core/audio';
 import { reducedMotion } from '../../core/motion';
 import { PixelArtMode } from '../../ui/Pixelated';
@@ -40,6 +40,10 @@ import { confetti, floatText, flyTo, icoCoin, icoHeart, icoItem, icoTool, icoXp,
 import './farm.css';
 import './farm-pixel.css';
 import { installPixelUi } from './pixel/pixelUi';
+
+// Menu cheat: chỉ dev / build QA (bản phát cho bé không có nút, không tải file này)
+// (viết thẳng import.meta.env tại đây để Vite thay hằng số lúc build → Rollup bỏ hẳn chunk cheat khỏi bản production)
+const CheatMenu = import.meta.env.DEV || import.meta.env.MODE === 'qa' ? lazy(() => import('./qa/CheatMenu')) : null;
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 // Người chơi muốn giảm chuyển động (cài đặt hệ thống) → cảnh nở hoa rút gọn, không lia camera
@@ -166,7 +170,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     useEffect(() => { L.current.tool = tool; syncScene(); }, [tool, syncScene]);
 
     // tab khác đang chăm nông trại → tab này dừng đồng hồ, không ghi gì vào bản lưu
-    const { elsewhere, claim } = useFarmTab();
+    const { elsewhere, claim, fakeElsewhere } = useFarmTab();
 
     // đồng hồ: mỗi giây chạy logic (sự cố, đơn mới) + cập nhật cảnh; mỗi 30 giây đổi ánh sáng
     useEffect(() => {
@@ -454,6 +458,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     };
     // Mèo Mun: đủ số đơn mèo thích → dẫn bé tới góc giấu quà; mở hộp được vài trái tim
     const [stars, setStars] = useState(false);
+    const [cheat, setCheat] = useState(false);
+    const [fps, setFps] = useState(SHOW_FPS);
     const showCatTrail = () => {
         sfx.meow();
         setDialog({
@@ -1011,6 +1017,31 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             {panel === 'barn' && <BarnPanel onClose={() => setPanel(null)} onSell={onSell} />}
             {panel === 'orders' && <OrdersPanel now={now} onClose={() => setPanel(null)} onDeliver={onDeliver} onNpcPoke={onNpcPoke} onSkip={(k) => { playClick(); useFarm.getState().skipOrder(k); }} />}
             {panel === 'shop' && <ShopPanel tab={shopTab} setTab={setShopTab} onClose={() => setPanel(null)} onBuyAnimal={onBuyAnimal} onBuyDecor={onBuyDecor} onBuyFert={onBuyFert} onBuyVoucher={onBuyVoucher} onShowVoucher={(id) => { playClick(); setVoucher(id); }} />}
+            {CheatMenu && !cheat && <button className="fm-cheat-btn" aria-label="Menu cheat (QA)" title="Menu cheat (QA)" onClick={() => { playClick(); setPanel(null); setCheat(true); }}>🔧</button>}
+            {CheatMenu && cheat && (
+                <Suspense fallback={null}>
+                    <CheatMenu
+                        onClose={() => setCheat(false)}
+                        api={{
+                            scene: () => sceneRef.current,
+                            toast,
+                            openStars: () => setStars(true),
+                            catTrail: showCatTrail,
+                            openOrders: () => setPanel('orders'),
+                            showWelcome: (w) => setWelcome(w),
+                            showSeason: (k) => setPopup({ kind: 'season', k }),
+                            openLetter: (id) => { useFarm.setState((st) => ({ letters: { ...st.letters, [id]: st.letters[id] ?? { at: st.now() } } })); openLetter(id); },
+                            replayBloom: () => { void bloom(); },
+                            showIntro: () => showIntro(0),
+                            showDeed: () => setDeed('view'),
+                            setTutorial,
+                            loadFail: () => { setReady(false); setLoadFail(true); },
+                            elsewhere: fakeElsewhere,
+                            toggleFps: () => setFps((v) => !v),
+                        }}
+                    />
+                </Suspense>
+            )}
             {stars && <StarSky onClose={() => { playClick(); setStars(false); }} />}
             {fishing && <FishingModal onClose={closeFishing} onCast={onCast} />}
             {voucher && <VoucherModal id={voucher} onClose={() => { playClick(); setVoucher(null); }} onUse={() => { useFarm.getState().useVoucher(voucher); sfx.chime(); }} />}
@@ -1022,8 +1053,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             <Dialog open={dialog.open} content={dialog.content} backdrop={4} skin="cream" />
             <div className="fm-toasts">{toasts.map((t) => <div key={t.id} className="fm-toast"><RichText text={t.text} /></div>)}</div>
             <div ref={fxLayer} className="fm-fx" />
-            {SHOW_FPS && <FpsMeter />}
-            <div ref={cursor} className={`fm-cursor ${panel || dialog.open || deed || showLevel || popup || fishing || voucher || stars ? 'off' : ''}`}><ToolIcon id={tool} /><span className="fm-cursor-hint">{TOOLS[tool].name}</span></div>
+            {fps && <FpsMeter />}
+            <div ref={cursor} className={`fm-cursor ${panel || dialog.open || deed || showLevel || popup || fishing || voucher || stars || cheat ? 'off' : ''}`}><ToolIcon id={tool} /><span className="fm-cursor-hint">{TOOLS[tool].name}</span></div>
         </div>
         </PixelArtMode.Provider>
     );

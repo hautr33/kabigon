@@ -6,4 +6,9 @@ if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     reduced = mq.matches;
     mq.addEventListener?.('change', (e) => { reduced = e.matches; });
 }
-export const reducedMotion = () => reduced;
+let forced: boolean | null = null; // menu cheat (dev / QA): giả lập cài đặt "giảm chuyển động"
+export const reducedMotion = () => forced ?? reduced;
+export function forceReducedMotion(v: boolean | null) {
+    forced = v;
+    document.documentElement.classList.toggle('qa-reduced-motion', v === true);
+}

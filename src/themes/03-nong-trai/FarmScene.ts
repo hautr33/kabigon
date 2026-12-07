@@ -10,6 +10,7 @@ import { tex } from '../../core/pixi/art';
 import { Emitter } from '../../core/pixi/particles';
 import { ANIMALS, CROPS, PLOT_COSTS, SECRETS, START_PLOTS, TREE, type DecorId, type SecretId } from './data';
 import { dayKey, hourOfDay } from './clock';
+import { qaHas } from '../../core/qa';
 import {
     BOUNDS, FIELD, FIELD_SIZE, FOCUS, LANTERN_LINE, MAP, OBJ, PATHS, PEN, PLANT_SPOTS, PLOT, T, WEED_SPOTS,
     plotAt, plotCenter, plotOrigin, type ObjKind,
@@ -206,7 +207,7 @@ export class FarmScene {
     private lastHover = '';
 
     constructor(private m: Metrics, private ev: SceneEvents, private renderer: Renderer) {
-        this.lite = Math.min(m.W, m.H) < 560;
+        this.lite = Math.min(m.W, m.H) < 560 || qaHas('farmlite'); // ?farmlite (dev / QA): ép chế độ máy yếu
         this.rt = RenderTexture.create({ width: m.W, height: m.H, resolution: renderer.resolution });
         this.light = new NormalLightFilter(this.rt);
 
@@ -1272,6 +1273,19 @@ export class FarmScene {
 
     corgiMode(): CorgiMode { return this.corgiState; }
 
+    // ---- chỉ dùng cho menu cheat (dev / QA) ----
+    /** Corgi nằm ngửa ngay khi màn hình đứng yên gần nhà chó */
+    forceBelly() { this.lastInput = this.t - 999; this.bellyCooldown = 0; }
+    /** Cá koi nổi lên ngay (ở lâu hơn để kịp chạm) */
+    /** Chụp cảnh Pixi (không có giao diện DOM) thành PNG */
+    snapshot(): Promise<Blob | null> {
+        const c = this.renderer.extract.canvas(this.view) as HTMLCanvasElement;
+        return new Promise((ok) => c.toBlob((b) => ok(b), 'image/png'));
+    }
+    /** Nhảy camera tới một chỗ / đặt mức phóng */
+    zoomLevel(s: number) { this.zoomTo(s, this.m.W / 2, this.m.H / 2); }
+    koiSurface() { if (this.koiState.up) this.koiDive(); this.koiState.wait = 0; this.koiState.dur = 8; }
+
     /** Chạm vào Corgi: hắt xì (đang trốn mưa) · được gãi bụng (đang nằm ngửa) · bình thường */
     corgiTap(): CorgiMode {
         const mode = this.corgiState;
@@ -1389,6 +1403,7 @@ export class FarmScene {
         const k = this.koiState;
         k.up = false;
         k.wait = rnd(10, 18);
+        k.dur = 3.6;
         this.koi.alpha = 0;
         this.koi.eventMode = 'none';
     }
@@ -1592,8 +1607,7 @@ export class FarmScene {
     }
 
     // Bướm bay ngang qua khung nhìn (bản đồ rộng nên bay qua chỗ bé đang xem)
-    private spawnButterfly() {
-        const gold = Math.random() < 0.7;
+    spawnButterfly(gold = Math.random() < 0.7) {
         const s = new Sprite(pt(gold ? 'butterfly-gold' : `butterfly-${Math.floor(Math.random() * 6)}`).d);
         s.anchor.set(0.5);
         const v = this.viewRect();

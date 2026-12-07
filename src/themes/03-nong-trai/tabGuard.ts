@@ -28,5 +28,7 @@ export function useFarmTab() {
         return () => { c.close(); ch.current = null; };
     }, [claim]);
 
-    return { elsewhere, claim };
+    // menu cheat (dev / QA): giả làm tab khác vừa giành quyền
+    const fakeElsewhere = useCallback(() => setElsewhere(true), []);
+    return { elsewhere, claim, fakeElsewhere };
 }

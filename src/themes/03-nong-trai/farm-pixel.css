@@ -468,3 +468,26 @@
 @media (prefers-reduced-motion: reduce) {
     .fm-star, .fm-npc-poke .wiggle { animation: none; }
 }
+
+/* =========================================================================
+   Menu cheat (chỉ dev / build QA)
+   ========================================================================= */
+.fm-cheat-btn {
+    position: absolute; left: 10px; top: 50%; z-index: 40; width: 40px; height: 40px;
+    display: grid; place-items: center; font-size: 20px; line-height: 1;
+    background: #fff3dc; border: 2px dashed #6a2a45; opacity: 0.85;
+}
+.fm-cheat-btn:hover, .fm-cheat-btn:focus-visible { opacity: 1; }
+.fm-cheat .fm-sheet-body { display: grid; gap: 10px; }
+.fm-cheat-tabs { flex-wrap: wrap; }
+.fm-cheat-ico { font-size: 20px; }
+.fm-cheat-note { font-size: 12px; color: #8a5a44; }
+.fm-cheat-row h3 { font-size: 13px; margin-bottom: 6px; color: #6a2a45; }
+.fm-cheat-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fm-cheat-check { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; margin-right: 6px; }
+.fm-cheat input[type='range'] { width: min(220px, 60vw); }
+/* menu cheat: giả lập "giảm chuyển động" cho cả hiệu ứng CSS */
+.qa-reduced-motion .fm-screen *, .qa-reduced-motion .fm-screen *::before, .qa-reduced-motion .fm-screen *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
+}
+.fm-cheat select { font: inherit; font-size: 12px; padding: 2px 4px; }

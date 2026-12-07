@@ -230,6 +230,7 @@ export const STREAK_GIFTS: StreakGift[] = [
 // Nông sản ghi theo ItemId (cây trồng, egg / milk / wool, perch / carp / koi) — sai tên thì typecheck báo lỗi.
 export type GiftCodeReward = StreakGift & { items?: Partial<Record<ItemId, number>> };
 export const GIFT_CODES: Record<string, GiftCodeReward> = {
+    '32e7df7f205ffa6f3c400953e240086989bcdb3045de817dde39fe1980335631': { coins: 400, items: { radish: 16, carrot: 16, rice: 16, corn: 16 } },
 };
 
 // ---------------- Bộ sưu tập: thu hoạch / thu đủ số lượng mỗi loại → nhận tim ----------------

@@ -4,7 +4,7 @@ import { today } from '../../core/dates';
 import { QA_ENABLED, qaHas } from '../../core/qa';
 import { FARM_DEV, FARM_SPEED, MIN, dayKey } from './clock';
 import {
-    ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
+    ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, GIFT_CODES, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
     LEVEL_HEARTS, MARKET_MULT, MAX_LEVEL, MEDALS, NPCS, SECRETS, ORDER_SLOTS, ORDER_WAIT_MS, PLOT_CELLS, PLOT_COSTS, START_PLOTS, STREAK_GIFTS, TASKS, TASKS_PER_DAY,
     TREE, VOUCHER_HEARTS, WEATHER_CHANCE, WINDMILL_FACTOR, taskReward, xpToNext,
     type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type SecretId, type StreakGift, type TaskKind, type VoucherId,
@@ -94,6 +94,7 @@ type Saved = {
     friends: Partial<Record<NpcId, { n: number; lvl: number }>>; // tình thân: số đơn đã giao, mức thân đã nhận quà
     vouchers: Partial<Record<VoucherId, { at: number; used?: number }>>; // phiếu hẹn hò đã đổi (used: lúc đã dùng ngoài đời)
     secrets: { found: Partial<Record<SecretId, number>>; cat: number }; // trứng màu: lúc tìm thấy lần đầu · số đơn có món Mèo Mun thích đã giao
+    codes: Record<string, number>; // mã quà đã đổi: hash → lúc đổi
     clockOffset: number;
     lastSeen: number;
     helperDay?: string;
@@ -107,12 +108,13 @@ type Transient = {
 };
 
 export type Fail = 'coins' | 'hearts' | 'level' | 'busy' | 'locked' | 'untilled' | 'wet' | 'nothing' | 'notRipe' | 'ripe' | 'noFert'
-    | 'feed' | 'max' | 'owned' | 'today' | 'treeReady' | 'items' | 'hungry' | 'notReady' | 'season' | 'claimed' | 'notDone' | 'noPond' | 'noCasts';
+    | 'feed' | 'max' | 'owned' | 'today' | 'treeReady' | 'items' | 'hungry' | 'notReady' | 'season' | 'claimed' | 'notDone' | 'noPond' | 'noCasts' | 'badCode';
 export type Result = {
     ok: true; xp?: number; coins?: number; hearts?: number; item?: [ItemId, number]; lost?: number; drops?: number; fertilizer?: number;
     friend?: { npc: NpcId; lvl: number }; // vừa lên mức thân với khách này
     catTrail?: boolean; // vừa đủ số đơn Mèo Mun thích → mèo dẫn bé tới chỗ giấu quà
     bottle?: number; // vớt được chai thư (số thứ tự lời nhắn)
+    items?: Partial<Record<ItemId, number>>; // nông sản nhận được (mã quà)
 }
     | { ok: false; why: Fail; left?: number; need?: [ItemId, number] };
 
@@ -149,6 +151,7 @@ type Actions = {
     useVoucher: (id: VoucherId) => void;
     findSecret: (id: SecretId) => boolean; // true = lần đầu tìm thấy
     openCatStash: () => Result;
+    redeemCode: (hash: string) => Result; // hash từ giftCode.hashCode
     finishIntro: () => void;
     setTutorial: (step: number) => void;
     unlockLetter: (id: LetterId) => void;
@@ -161,6 +164,11 @@ type Actions = {
 export type FarmState = Saved & Transient & Actions;
 
 const ok = (r: Omit<Extract<Result, { ok: true }>, 'ok'> = {}): Result => ({ ok: true, ...r });
+const addItems = (have: Saved['items'], add: Partial<Record<ItemId, number>>): Saved['items'] => {
+    const out = { ...have };
+    for (const [id, n] of Object.entries(add) as [ItemId, number][]) if (n > 0) out[id] = (out[id] ?? 0) + n;
+    return out;
+};
 const fail = (why: Fail, extra: { left?: number; need?: [ItemId, number] } = {}): Result => ({ ok: false, why, ...extra });
 const rand = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
@@ -264,7 +272,7 @@ function initial(now: number): Saved {
         letters: {},
         stats: { harvests: 0, orders: 0, butterflies: 0, crops: {}, products: {} },
         login: { streak: 0, days: 0 }, seasonSeen: -1, seasonClaimed: [], medals: {},
-        fishing: { casts: 0, bottles: 0 }, friends: {}, vouchers: {}, secrets: { found: {}, cat: 0 },
+        fishing: { casts: 0, bottles: 0 }, friends: {}, vouchers: {}, secrets: { found: {}, cat: 0 }, codes: {},
         clockOffset: 0, lastSeen: now, music: true, nextId: 3,
     };
 }
@@ -291,6 +299,7 @@ function sanitize(s: Saved): Saved {
         friends: s.friends ?? {},
         vouchers: s.vouchers ?? {},
         secrets: { found: {}, cat: 0, ...(s.secrets as Partial<Saved['secrets']> | undefined) },
+        codes: s.codes ?? {},
         clockOffset: s.clockOffset ?? 0,
     };
 }
@@ -817,6 +826,20 @@ export const useFarm = create<FarmState>()(
                     return ok({ xp: 10 });
                 },
 
+                redeemCode: (hash) => {
+                    const s = get(), gift = GIFT_CODES[hash];
+                    if (!gift) return fail('badCode');
+                    if (s.codes[hash]) return fail('claimed');
+                    commit({
+                        codes: { ...s.codes, [hash]: now() },
+                        coins: s.coins + (gift.coins ?? 0),
+                        hearts: s.hearts + (gift.hearts ?? 0),
+                        fertilizer: s.fertilizer + (gift.fertilizer ?? 0),
+                        items: addItems(s.items, gift.items ?? {}),
+                    });
+                    return ok({ coins: gift.coins, hearts: gift.hearts, fertilizer: gift.fertilizer, items: gift.items });
+                },
+
                 useVoucher: (id) => {
                     const s = get(), v = s.vouchers[id];
                     if (v && !v.used) set({ vouchers: { ...s.vouchers, [id]: { ...v, used: now() } } });
@@ -872,7 +895,7 @@ export const useFarm = create<FarmState>()(
                 tree: s.tree, letters: s.letters, stats: s.stats, clockOffset: s.clockOffset, lastSeen: s.lastSeen,
                 helperDay: s.helperDay, music: s.music, nextId: s.nextId,
                 daily: s.daily, login: s.login, seasonSeen: s.seasonSeen, seasonClaimed: s.seasonClaimed, medals: s.medals,
-                fishing: s.fishing, friends: s.friends, vouchers: s.vouchers, secrets: s.secrets,
+                fishing: s.fishing, friends: s.friends, vouchers: s.vouchers, secrets: s.secrets, codes: s.codes,
             }),
             merge: (persisted, current) => ({ ...current, ...sanitize({ ...(current as Saved), ...(persisted as Partial<Saved>) }) }),
         },

@@ -224,6 +224,14 @@ export const STREAK_GIFTS: StreakGift[] = [
     { coins: 60 }, { fertilizer: 3 }, { coins: 120 }, { hearts: 2 }, { coins: 200 }, { fertilizer: 5 }, { hearts: 6, coins: 300 },
 ];
 
+// ---------------- Mã quà (gift code): mỗi mã đổi được 1 lần cho mỗi bản lưu ----------------
+// Repo công khai nên KHÔNG ghi mã gốc ở đây — chỉ ghi hash SHA-256 (xem giftCode.ts).
+// Thêm mã: `npm run giftcode -- MAQUA coins=200 hearts=3 fertilizer=5 strawberry=10` rồi dán dòng in ra vào bảng dưới.
+// Nông sản ghi theo ItemId (cây trồng, egg / milk / wool, perch / carp / koi) — sai tên thì typecheck báo lỗi.
+export type GiftCodeReward = StreakGift & { items?: Partial<Record<ItemId, number>> };
+export const GIFT_CODES: Record<string, GiftCodeReward> = {
+};
+
 // ---------------- Bộ sưu tập: thu hoạch / thu đủ số lượng mỗi loại → nhận tim ----------------
 export const MEDALS = [{ n: 25, hearts: 1 }, { n: 100, hearts: 2 }, { n: 300, hearts: 4 }];
 

@@ -517,7 +517,7 @@ export const SEASON_UI = {
 // ---------------- Sổ tay: nhiệm vụ hằng ngày · mùa · bộ sưu tập ----------------
 export const BOOK = {
     title: 'Sổ tay nông trại',
-    tabs: { today: 'Hôm nay', seasons: 'Sáu mùa', collection: 'Bộ sưu tập' },
+    tabs: { today: 'Hôm nay', seasons: 'Sáu mùa', collection: 'Bộ sưu tập', code: 'Mã quà' },
     tasksTitle: 'Nhiệm vụ hôm nay',
     tasksHint: 'Mỗi ngày có 3 nhiệm vụ mới, làm xong nhận quà nha',
     claim: 'Nhận',
@@ -532,6 +532,20 @@ export const BOOK = {
     medal: (n: number) => `Mốc ${n}`,
     notYet: 'Chưa trồng',
     notYetItem: 'Chưa có',
+};
+
+// ---------------- Sổ tay: nhập mã quà ----------------
+export const GIFT_CODE = {
+    title: 'Nhập mã quà',
+    hint: 'Có mã quà thì gõ vô đây nha, mỗi mã nhận được một lần thôi',
+    placeholder: 'Gõ mã quà...',
+    redeem: 'Đổi quà',
+    checking: 'Đang mở...',
+    bad: 'Mã này hong đúng gòi, bé xem lại nha',
+    used: 'Mã này bé đổi gòi nè',
+    noCrypto: 'Trình duyệt này chưa mở mã được, bé thử mở lại trang nha',
+    done: 'Mở quà thành công gòi! :sparkles:',
+    redeemed: (n: number) => `Đã đổi ${n} mã quà`,
 };
 
 export const TASK_TEXT: Record<TaskKind, (n: number, crop: string) => string> = {

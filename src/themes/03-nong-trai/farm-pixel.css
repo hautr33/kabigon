@@ -54,7 +54,7 @@
     .fm-today, .fm-seeds, .fm-sheet, .fm-levelup, .fm-welcome, .fm-elsewhere-card, .fm-tip, .fm-toast, .fm-tut-bubble,
     .fm-level, .fm-pill, .fm-round, .icon-btn, .fm-menu-btn, .fm-btn, .fm-tab, .fm-x,
     .fm-card, .fm-order, .fm-letter, .fm-friend, .fm-voucher, .fm-ticket, .fm-streak-day, .fm-today-item, .fm-chip,
-    .dialog-card, .dialog-buttons button, .fm-toolbar
+    .dialog-card, .dialog-buttons button, .fm-toolbar, .fm-code-input
 ) {
     --fr: var(--ui-panel-cream);
     border-style: solid !important;
@@ -80,7 +80,7 @@
 }
 
 /* ---- màu theo vai trò ---- */
-.fm-screen :is(.fm-card, .fm-order, .fm-letter, .fm-friend, .fm-voucher, .fm-today-item, .fm-chip, .fm-tab, .fm-x, .fm-tut-bubble, .fm-streak-day) { --fr: var(--ui-panel-white); }
+.fm-screen :is(.fm-card, .fm-order, .fm-letter, .fm-friend, .fm-voucher, .fm-today-item, .fm-chip, .fm-tab, .fm-x, .fm-tut-bubble, .fm-streak-day, .fm-code-input) { --fr: var(--ui-panel-white); }
 .fm-screen :is(.fm-sheet, .fm-today, .fm-seeds, .fm-levelup, .dialog-card) { --fr: var(--ui-panel-cream); }
 .fm-screen .fm-toolbar { --fr: var(--ui-panel-wood); }
 .fm-screen :is(.fm-btn, .dialog-buttons button) { --fr: var(--ui-panel-green); color: #2f4a22 !important; }
@@ -491,3 +491,14 @@
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
 }
 .fm-cheat select { font: inherit; font-size: 12px; padding: 2px 4px; }
+
+/* ---- Sổ tay: nhập mã quà ---- */
+.fm-code { display: flex; gap: calc(var(--u) * 2); align-items: stretch; margin-bottom: 6px; }
+.fm-code-input {
+    flex: 1; min-width: 0;
+    padding: calc(var(--u) * 1.5) calc(var(--u) * 3);
+    font: inherit; font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--fm-ink); outline: none;
+}
+.fm-code-input::placeholder { text-transform: none; letter-spacing: 0; color: #b39a84; }
+.fm-screen .fm-code-input:focus-visible { --fr: var(--ui-panel-butter); }

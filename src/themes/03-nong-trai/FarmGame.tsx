@@ -16,7 +16,7 @@ import { ToolIcon } from './art/common';
 import { FARM_DEV, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
 import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, SECRETS, TREE, type AnimalKind, type NpcId, type SecretId, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
 import {
-    BUTTERFLY, CORGI_LINES, DECOR_LINES, EXPAND, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
+    BUTTERFLY, CORGI_LINES, DECOR_LINES, EXPAND, GIFT_CODE, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
     SECRET_TEXT, SHOP, STAGE_NAME, TOOLS, TREE_TEXT, BOTTLE_LINES, FISH_TEXT, FRIEND_LINES, FRIEND_TEXT, MARKET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT, WEATHER_TEXT,
 } from './dialogue';
 import { SEASONS, seasonIndex, tetDay } from './seasons';
@@ -704,17 +704,29 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         floatText(b.left + b.width / 2, b.top, `${r.coins} ${icoCoin()}`, 'cost');
     };
     // ---------------- Sổ tay ----------------
-    const rewardFx = (r: Result, e: Click) => {
+    const rewardFx = (r: Result, e: Click) => rewardAt(r, e.currentTarget);
+    const rewardAt = (r: Result, el: Element) => {
         if (!r.ok) { fail(r); return; }
         sfx.coin(); sfx.chime();
-        const b = e.currentTarget.getBoundingClientRect();
+        const b = el.getBoundingClientRect();
         const x = b.left + b.width / 2, y = b.top;
         if (r.coins) { floatText(x, y, `+${r.coins} ${icoCoin()}`, 'gain'); flyTo(x, y, document.getElementById('fm-coins'), icoCoin(), 0.05); }
         if (r.hearts) { floatText(x + 30, y, `+${r.hearts} ${icoHeart()}`, 'gain', 0.1); flyTo(x, y, document.getElementById('fm-hearts'), icoHeart(), 0.2); }
         if (r.fertilizer) floatText(x - 30, y, `+${r.fertilizer} ${icoTool('fertilizer')}`, 'gain', 0.2);
+        if (r.items) (Object.entries(r.items) as [ItemId, number][]).forEach(([id, n], k) => {
+            floatText(x + (k % 2 ? 30 : -30), y + 24 + k * 18, `+${n} ${icoItem(id)}`, 'gain', 0.3 + k * 0.08);
+            flyTo(x, y, menuBtn('barn'), icoItem(id), 0.4 + k * 0.08);
+        });
         xpFloat(x, y, r.xp, 0.3);
     };
     const onClaimTask = (k: number, e: Click) => rewardFx(useFarm.getState().claimTask(k), e);
+    const onRedeem = (hash: string | null, at: HTMLElement) => {
+        if (!hash) { toast(GIFT_CODE.noCrypto); sfx.nope(); return false; }
+        const r = useFarm.getState().redeemCode(hash);
+        if (!r.ok) { toast(r.why === 'claimed' ? GIFT_CODE.used : GIFT_CODE.bad); sfx.nope(); return false; }
+        rewardAt(r, at); toast(GIFT_CODE.done); confetti(60);
+        return true;
+    };
     const onBonus = (e: Click) => { const r = useFarm.getState().claimDailyBonus(); rewardFx(r, e); if (r.ok) confetti(50); };
     const onClaimSeason = (k: number, e: Click) => { const r = useFarm.getState().claimSeason(k); rewardFx(r, e); if (r.ok) { confetti(90); sfx.levelUp(); } };
     const onClaimMedal = (it: ItemId, e: Click) => rewardFx(useFarm.getState().claimMedal(it), e);
@@ -1046,7 +1058,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             {fishing && <FishingModal onClose={closeFishing} onCast={onCast} />}
             {voucher && <VoucherModal id={voucher} onClose={() => { playClick(); setVoucher(null); }} onUse={() => { useFarm.getState().useVoucher(voucher); sfx.chime(); }} />}
             {panel === 'mail' && <MailPanel onClose={() => setPanel(null)} onOpen={openLetter} onHeart={(n) => { sfx.heart(); showHeart(n); }} onBottle={(n) => { sfx.heart(); showBottle(n); }} />}
-            {panel === 'book' && <BookPanel tab={bookTab} setTab={setBookTab} onClose={() => setPanel(null)} onClaimTask={onClaimTask} onBonus={onBonus} onClaimSeason={onClaimSeason} onClaimMedal={onClaimMedal} />}
+            {panel === 'book' && <BookPanel tab={bookTab} setTab={setBookTab} onClose={() => setPanel(null)} onClaimTask={onClaimTask} onBonus={onBonus} onClaimSeason={onClaimSeason} onClaimMedal={onClaimMedal} onRedeem={onRedeem} />}
             {popup?.kind === 'season' && <SeasonModal k={popup.k} onClose={() => { playClick(); setPopup(null); }} />}
             {showLevel && <LevelUpModal level={levelShown!} onClose={() => { playClick(); useFarm.getState().shiftLevelUp(); }} />}
             {deed && <Deed date={date} onDone={() => { playClick(); if (deed === 'intro') afterDeed(); else setDeed(null); }} />}

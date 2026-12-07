@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { Pixelated } from '../../../ui/Pixelated';
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { RichText } from '../../../ui/RichText';
 import { ClockIcon, CoinIcon, HeartIcon, ItemIcon, PixelIcon, ToolIcon, XpIcon } from '../art/common';
 import { UI_GLYPHS } from '../art/pixelIcons';
@@ -17,7 +17,7 @@ import {
     taskReward, unlocksAt, type AnimalKind, type CropId, type DecorId, type ItemId, type StreakGift,
 } from '../data';
 import {
-    BARN, BOOK, CHECKIN, DEED, LETTERS, LETTER_HINTS, LEVEL_LINES, LEVEL_LINE_DEFAULT, LEVEL_UP, MAIL, MASCOT, NPC_LINES, ORDERS, SEASON_TEXT, SEASON_UI,
+    BARN, BOOK, CHECKIN, DEED, GIFT_CODE, LETTERS, LETTER_HINTS, LEVEL_LINES, LEVEL_LINE_DEFAULT, LEVEL_UP, MAIL, MASCOT, NPC_LINES, ORDERS, SEASON_TEXT, SEASON_UI,
     SEEDS, SHOP, TASK_TEXT, TREE_TEXT, TUTORIAL, TUTORIAL_DONE, TUTORIAL_SKIP, WELCOME,
 } from '../dialogue';
 import { Icon } from '../../../ui/Icon';
@@ -25,6 +25,7 @@ import { SEASONS, SEASON_COUNT, farmDay, seasonIndex, seasonOfCrop, seasonOfDeco
 import { LETTER_ORDER, heartMessageOf, cropOpen, growMinutes, decorOpen, marketDeal, medalReady, sellPrice, useFarm, type LetterId, type Order } from '../store';
 import { FriendsTab, VoucherGrid } from './Extras';
 import { FRIEND_TEXT, MARKET_TEXT, VOUCHER_TEXT } from '../dialogue';
+import { hashCode } from '../giftCode';
 import type { NpcId, VoucherId } from '../data';
 
 type Click = MouseEvent<HTMLButtonElement>;
@@ -497,7 +498,7 @@ export function TutorialBubble({ step, raised, onSkip, onDone }: { step: number;
 // =====================================================================
 // Sổ tay: nhiệm vụ hôm nay · sáu mùa · bộ sưu tập
 // =====================================================================
-export type BookTab = 'today' | 'seasons' | 'friends' | 'collection';
+export type BookTab = 'today' | 'seasons' | 'friends' | 'collection' | 'code';
 
 const GiftChips = ({ g }: { g: StreakGift }) => (
     <>
@@ -522,19 +523,21 @@ export function useBookBadge() {
     });
 }
 
-export function BookPanel({ tab, setTab, onClose, onClaimTask, onBonus, onClaimSeason, onClaimMedal }: {
+export function BookPanel({ tab, setTab, onClose, onClaimTask, onBonus, onClaimSeason, onClaimMedal, onRedeem }: {
     tab: BookTab; setTab: (t: BookTab) => void; onClose: () => void;
     onClaimTask: (k: number, e: Click) => void; onBonus: (e: Click) => void; onClaimSeason: (k: number, e: Click) => void; onClaimMedal: (it: ItemId, e: Click) => void;
+    onRedeem: (hash: string | null, at: HTMLElement) => boolean;
 }) {
     return (
         <Sheet title={BOOK.title} icon={<BookIcon />} onClose={onClose} className="wide">
             <div className="fm-tabs">
-                {(['today', 'seasons', 'friends', 'collection'] as const).map((t) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t === 'friends' ? FRIEND_TEXT.tab : BOOK.tabs[t]}</button>)}
+                {(['today', 'seasons', 'friends', 'collection', 'code'] as const).map((t) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t === 'friends' ? FRIEND_TEXT.tab : BOOK.tabs[t]}</button>)}
             </div>
             {tab === 'today' && <TodayTab onClaimTask={onClaimTask} onBonus={onBonus} />}
             {tab === 'seasons' && <SeasonsTab onClaim={onClaimSeason} />}
             {tab === 'friends' && <FriendsTab />}
             {tab === 'collection' && <CollectionTab onClaim={onClaimMedal} />}
+            {tab === 'code' && <CodeTab onRedeem={onRedeem} />}
         </Sheet>
     );
 }
@@ -590,6 +593,38 @@ function TodayTab({ onClaimTask, onBonus }: { onClaimTask: (k: number, e: Click)
                 <h3>{BOOK.streakTitle}</h3>
                 <p className="fm-book-hint">{BOOK.streakHint} · {BOOK.visits(login.days)}</p>
                 <StreakStrip at={cycle} />
+            </div>
+        </div>
+    );
+}
+
+// Nhập mã quà: băm mã (giftCode.ts) rồi giao cho FarmGame đổi quà + hiệu ứng
+function CodeTab({ onRedeem }: { onRedeem: (hash: string | null, at: HTMLElement) => boolean }) {
+    const [code, setCode] = useState('');
+    const [busy, setBusy] = useState(false);
+    const btn = useRef<HTMLButtonElement>(null);
+    const used = useFarm((s) => Object.keys(s.codes).length);
+    const submit = async (e: FormEvent) => {
+        e.preventDefault();
+        if (busy || !code.trim()) return;
+        setBusy(true);
+        const hash = await hashCode(code);
+        setBusy(false);
+        if (btn.current && onRedeem(hash, btn.current)) setCode('');
+    };
+    return (
+        <div className="fm-book">
+            <div className="fm-book-sec">
+                <h3>{GIFT_CODE.title}</h3>
+                <p className="fm-book-hint">{GIFT_CODE.hint}</p>
+                <form className="fm-code" onSubmit={submit}>
+                    <input
+                        className="fm-code-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={GIFT_CODE.placeholder}
+                        aria-label={GIFT_CODE.title} maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                    />
+                    <button ref={btn} type="submit" className="fm-btn pink" disabled={busy || !code.trim()}>{busy ? GIFT_CODE.checking : GIFT_CODE.redeem}</button>
+                </form>
+                {used > 0 && <p className="fm-book-hint">{GIFT_CODE.redeemed(used)}</p>}
             </div>
         </div>
     );

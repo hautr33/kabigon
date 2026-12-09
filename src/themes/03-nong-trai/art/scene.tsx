@@ -489,17 +489,6 @@ export function SignArt() {
     );
 }
 
-// ---------------- Xích đu (viewBox -26 0 52 112, treo ở (0, 0)) ----------------
-export function SwingArt() {
-    return (
-        <g>
-            {ln('M-16 0V92M16 0V92', '#7a4a2a', 2.4)}
-            <OL w={2}><rect x="-24" y="90" width="48" height="10" rx="4" fill={C.wood} /></OL>
-            <path d={heartD(0, 95, 0.35)} fill="#ff8fa8" />
-        </g>
-    );
-}
-
 // ---------------- Bướm (viewBox -14 -12 28 24) ----------------
 export function ButterflyArt({ gold }: { gold?: boolean }) {
     const a = gold ? '#ffd23f' : '#ffb3c8', b = gold ? '#ffe98a' : '#ffd6e2';

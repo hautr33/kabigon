@@ -79,6 +79,12 @@
     box-shadow: none !important;
 }
 
+.fm-screen .fm-preview-pixel {
+    display: block;
+    image-rendering: pixelated;
+    object-fit: contain;
+}
+
 /* ---- màu theo vai trò ---- */
 .fm-screen :is(.fm-card, .fm-order, .fm-letter, .fm-friend, .fm-voucher, .fm-today-item, .fm-chip, .fm-tab, .fm-x, .fm-tut-bubble, .fm-streak-day, .fm-code-input) { --fr: var(--ui-panel-white); }
 .fm-screen :is(.fm-sheet, .fm-today, .fm-seeds, .fm-levelup, .dialog-card) { --fr: var(--ui-panel-cream); }

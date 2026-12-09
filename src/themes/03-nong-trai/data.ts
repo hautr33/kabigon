@@ -1,6 +1,8 @@
 // Dữ liệu của game "Nông Trại Của Trăm": cây trồng, vật nuôi, đồ trang trí, cấp độ, ô đất.
 // Muốn cân chỉnh độ khó (thời gian lớn, giá bán, giá mua...) thì chỉ cần sửa file này.
 
+import { SHOP } from './dialogue';
+
 export type CropId = 'radish' | 'carrot' | 'rice' | 'corn' | 'tomato' | 'strawberry' | 'sunflower' | 'pumpkin' | 'watermelon' | 'rose'
     | 'cabbage' | 'mum' | 'tulip' | 'blueberry' | 'pineapple' | 'lavender'; // 6 cây theo mùa (xem seasons.ts)
 export type ProductId = 'egg' | 'milk' | 'wool';
@@ -119,7 +121,8 @@ export const DECOR: Record<DecorId, DecorDef> = {
     fence: { id: 'fence', name: 'Hàng rào hoa', desc: 'Rào gỗ quấn hoa quanh ruộng', level: 3, price: 200 },
     pond: { id: 'pond', name: 'Ao sen', desc: 'Có vịt bơi, mỗi ngày câu cá được 3 lần', level: 4, price: 300 },
     lanterns: { id: 'lanterns', name: 'Dây đèn lồng', desc: 'Tối tối là sáng lung linh', level: 5, price: 400 },
-    swing: { id: 'swing', name: 'Xích đu', desc: 'Treo trên Cây Thương Thương', level: 5, hearts: 6 },
+    // Giữ khóa sở hữu cũ để người đã mua tự nhận tiệm trà.
+    swing: { id: 'swing', ...SHOP.teaShop, level: 5, hearts: 6 },
     doghouse: { id: 'doghouse', name: 'Nhà của Bé Corgi', desc: 'Bé Corgi dọn về ở cùng nè', level: 6, price: 600 },
     windmill: { id: 'windmill', name: 'Cối xay gió', desc: 'Cây gieo sau đó lớn nhanh hơn 10%', level: 7, price: 900 },
     bench: { id: 'bench', name: 'Ghế đôi', desc: 'Ghế cho hai đứa ngồi ngắm ruộng', level: 8, hearts: 8 },

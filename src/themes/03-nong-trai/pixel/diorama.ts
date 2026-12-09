@@ -2,12 +2,14 @@ import { assetUrl } from '../../../core/assets';
 import { useFarm } from '../store';
 import { seasonIndex } from '../seasons';
 import { TREE } from '../data';
-import { chick, chicken, loveTree, loveTreeSlots, treeHeart, TREE_HEART_COLORS } from './art';
+import { farmhouse } from './structures';
+import { textureFoliage, texturedSoil } from './materials';
+import { chick, chicken, loveTree, loveTreeSlots, treeHeart, TREE_HEART_COLORS, teaShop } from './art';
 
 // Cảnh nông trại thu nhỏ bằng pixel (cùng sprite với game) cho trang home: ảnh polaroid và nền khi rê chuột.
 // Chỉ vẽ lên canvas 2D từ ảnh gốc, không tạo normal map → nhẹ, vẽ được ngay ở home.
 
-const NAMES = ['grass', 'dirt', 'plants', 'house', 'biom', 'fences'] as const;
+const NAMES = ['grass', 'dirt', 'plants', 'biom', 'fences'] as const;
 type Name = (typeof NAMES)[number];
 let raw: Promise<Record<Name, HTMLImageElement>> | null = null;
 
@@ -21,7 +23,7 @@ export function loadDioramaArt() {
     return raw;
 }
 
-const SKY = ['#8fd0ff', '#a3daff', '#b8e3ff', '#cdecff', '#e2f5ff'];
+const SKY = ['#a4cced', '#b1d6f1', '#c2ddf3', '#d5e9f3', '#f0f2e6'];
 
 /** Chỉ bầu trời + mặt trời (vẽ ngay, chưa cần ảnh) */
 export function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number, horizon: number) {
@@ -50,7 +52,11 @@ export function pixelCloud(seed: number) {
         for (const [px, py, r] of puffs) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r && py + y + dy < 14) ctx.fillRect(px + x, py + y + dy, 1, 1);
     };
     fill('#dcebfa', 1);
-    fill('#ffffff', 0);
+    fill('#fff9ed', 0);
+    ctx.fillStyle = '#f4f0e7';
+    ctx.fillRect(7, 9, 6, 1);
+    ctx.fillRect(14, 8, 12, 1);
+    ctx.fillRect(13, 10, 14, 1);
     return c;
 }
 
@@ -76,6 +82,8 @@ export function paintDiorama(ctx: CanvasRenderingContext2D, w: number, h: number
         const k = ((x * 7 + y * 13) / 16) % 5;
         ctx.drawImage(img.grass, k < 1 ? 32 : 16, k < 3 ? 0 : 16, 16, 16, x, y, 16, 16);
     }
+    ctx.fillStyle = 'rgba(145, 164, 116, 0.25)';
+    ctx.fillRect(0, groundY, w, h - groundY);
     const base = groundY + (compact ? 22 : 28);
     const sprite = (src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, x: number, y: number) =>
         ctx.drawImage(src, sx, sy, sw, sh, Math.round(x - sw / 2), Math.round(y - sh), sw, sh);
@@ -83,11 +91,12 @@ export function paintDiorama(ctx: CanvasRenderingContext2D, w: number, h: number
 
     // nhà mái hồng (trái) · Cây Thương Thương (phải) · ruộng ở giữa
     const houseX = compact ? w * 0.23 : w * 0.18;
-    sprite(img.house, 64, 64, 64, 64, houseX, base - 4);
+    canvas(farmhouse(), houseX, base - 4);
     const st = useFarm.getState();
     const picked = Math.min(st.tree.picked, TREE.total);
     const treeX = compact ? w * 0.75 : w * 0.8;
     const treeY = base - 2;
+    if (!compact && w > 285 && st.decor.swing) canvas(teaShop('idle'), treeX + 48, base + 8);
     canvas(loveTree(seasonIndex(), picked >= TREE.hearts), treeX, treeY);
     loveTreeSlots().slice(0, picked).forEach(([sx, sy], k) => {
         const hc = treeHeart(...TREE_HEART_COLORS[Math.floor(k / TREE.perSeason)]);
@@ -97,10 +106,20 @@ export function paintDiorama(ctx: CanvasRenderingContext2D, w: number, h: number
     const rows = [10, 2, 4];
     const plots = compact ? 1 : 3;
     const fieldX = compact ? w * 0.5 - 16 : w * 0.5 - 48;
+    const crop = document.createElement('canvas');
+    crop.width = crop.height = 16;
+    const cropCtx = crop.getContext('2d')!;
+    const soil = document.createElement('canvas');
+    soil.width = soil.height = 32;
+    soil.getContext('2d')!.drawImage(img.dirt, 24, 56, 32, 32, 0, 0, 32, 32);
+    texturedSoil(soil, 'wet');
     for (let k = 0; k < plots; k++) {
         const x = fieldX + k * 32, y = h - (compact ? 30 : 36);
-        ctx.drawImage(img.dirt, 24, 56, 32, 32, Math.round(x), Math.round(y), 32, 32);
-        for (const [dx, dy] of [[8, 16], [24, 16], [8, 30], [24, 30]]) sprite(img.plants, 5 * 16, rows[k % rows.length] * 16, 16, 16, x + dx, y + dy);
+        ctx.drawImage(soil, Math.round(x), Math.round(y));
+        cropCtx.clearRect(0, 0, 16, 16);
+        cropCtx.drawImage(img.plants, 5 * 16, rows[k % rows.length] * 16, 16, 16, 0, 0, 16, 16);
+        textureFoliage(crop, 'crop');
+        for (const [dx, dy] of [[8, 16], [24, 16], [8, 30], [24, 30]]) canvas(crop, x + dx, y + dy);
     }
     // hoa cỏ, hàng rào trước nhà
     const flowers: [number, number][] = [[96, 32], [96, 48], [112, 48], [80, 48]];

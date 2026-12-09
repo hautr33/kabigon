@@ -1,7 +1,6 @@
-import { pond } from './art';
-import { sheetImg } from './assets';
+import { pond, pondLily } from './art';
 
-// Ảnh nền cho bảng câu cá (100×56 điểm ảnh): bờ cỏ, cái ao giống hệt ao trong cảnh, lá sen Sprout Lands.
+// Ảnh nền cho bảng câu cá (100×56 điểm ảnh): bờ cỏ, cái ao giống hệt ao trong cảnh, hoa sen pixel.
 // Phao, dây câu vẽ đè bằng SVG nét sắc trong FishingModal (cùng hệ toạ độ 100×56).
 export const POND_W = 100, POND_H = 56;
 
@@ -24,8 +23,9 @@ export function fishPondUrl() {
         else { g.fillStyle = ['#ffffff', '#ffe27a', '#ffc2d4'][k % 3]; g.fillRect(x, y, 1, 1); }
     }
     g.drawImage(pond(), 8, 3);
-    const lily = sheetImg('biom');
-    if (lily) for (const [x, y] of [[18, 22], [66, 12], [70, 34]]) g.drawImage(lily, 112, 64, 16, 16, x, y, 16, 16);
+    g.drawImage(pondLily(true), 18, 22);
+    g.drawImage(pondLily(false), 66, 12);
+    g.drawImage(pondLily(true), 68, 30);
     url = c.toDataURL();
     return url;
 }

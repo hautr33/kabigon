@@ -67,7 +67,7 @@ export class Pix {
     }
 }
 
-const px = (w: number, h: number, draw: (p: Pix) => void, outline = true) => {
+export const px = (w: number, h: number, draw: (p: Pix) => void, outline = true) => {
     const p = new Pix(w, h);
     draw(p);
     if (outline) p.outline();
@@ -97,6 +97,7 @@ export function chicken(f: Frame) {
         p.ell(8, 9.5, 5, 3.8, C.white);
         p.ell(7.5, 10.5, 3.6, 2, C.shade).ell(7, 10, 2.6, 1.3, C.white);
         p.rect(4, 12, 8, 1, C.shade);
+        p.line(5, 10, 7, 11, '#e9d6c9').dot(9, 10, '#fffdf4').dot(8, 8, '#fffdf4');
         // cổ + đầu
         if (!hy) p.rect(11, 5, 3, 4, C.white);
         p.ell(12.5 + hx, 4 + hy, 2.6, 2.6, C.white);
@@ -135,6 +136,7 @@ export function cow(f: Frame) {
         p.rect(19, 4 + hy, 2, 2, W).dot(28, 5 + hy, W).dot(29, 5 + hy, W);
         // chuông
         p.rect(22, 13 + hy, 2, 2, C.yellow).dot(23, 15 + hy, C.yellowD);
+        p.rect(8, 6, 3, 1, '#7b6b75').rect(15, 10, 3, 1, '#7b6b75').dot(22, 13 + hy, '#fff2ae');
     });
 }
 
@@ -148,6 +150,7 @@ export function sheep(f: Frame) {
         for (const [x, y, r] of [[6, 7, 3.4], [10, 5, 3.6], [14, 6, 3.4], [16, 9, 3], [11, 10, 3.6], [6, 10, 3], [4, 8, 2.4]] as const) p.ell(x, y, r, r * 0.9, W);
         for (const [x, y] of [[6, 11], [10, 12], [14, 12], [16, 11], [8, 12], [12, 13]] as const) p.dot(x, y, S);
         p.dot(9, 3, '#ffffff').dot(13, 4, '#ffffff').dot(5, 6, '#ffffff');
+        for (const [x, y] of [[6, 7], [11, 6], [14, 8], [9, 10]]) p.rows(x - 1, y, ['ss.', '..s'], { s: '#ede1d3' });
         // đầu
         p.ell(19.5, 6 + hy, 2.6, 3, F);
         p.ell(18.5, 3.5 + hy, 2.2, 1.6, W);
@@ -164,6 +167,7 @@ export function chick(f: Frame) {
         const b = f === 'walk' ? 1 : 0;
         p.ell(7, 7 - b, 5, 4.6, Y);
         p.ell(5, 8 - b, 2, 1.6, D);
+        p.rect(5, 4 - b, 3, 1, '#fff2a0').dot(4, 5 - b, '#fff2a0').dot(6, 9 - b, '#eaa846');
         p.dot(9, 5 - b, C.ink).dot(5, 5 - b, C.ink);
         p.dot(7, 7 - b, C.orange).dot(8, 7 - b, C.orange);
         p.dot(4, 7 - b, '#f7a6a6').dot(10, 7 - b, '#f7a6a6');
@@ -224,6 +228,7 @@ function corgiBody(p: Pix, lifts: number[], oy: number, tailUp: boolean) {
         p.rect(x, 17 + oy - d, 2, 3 - (d > 1 ? 1 : 0), O).rect(x, 19 + oy - d, 2, 1, W);
     });
     p.box(6, 11 + oy, 14, 7, O);
+    p.rect(8, 12 + oy, 5, 1, '#f4c18b').rect(9, 14 + oy, 4, 1, '#c98155');
     p.rect(8, 16 + oy, 9, 1, W); // bụng trắng
     p.ell(18, 14 + oy, 2.4, 2.4, W); // ngực lông trắng xù
     p.dot(17, 16 + oy, W).dot(19, 16 + oy, W);
@@ -365,6 +370,7 @@ export function duck(f: Frame) {
         const b = f === 'walk' ? 1 : 0;
         p.ell(6, 6 + b, 5, 2.6, C.white);
         p.rect(2, 6 + b, 8, 1, C.shade);
+        p.line(4, 6 + b, 7, 7 + b, '#e8d4c4').rect(3, 5 + b, 3, 1, '#fffdf6');
         p.ell(10, 3 + b, 2, 2, C.white);
         p.dot(12, 3 + b, C.orange).dot(13, 3 + b, C.orange).dot(11, 2 + b, C.ink);
         p.dot(1, 5 + b, C.white);
@@ -378,10 +384,12 @@ export function sleepy(f: Frame) {
         const up = f === 'walk' ? 1 : 0;
         p.ell(22, 21 - up, 18, 12 + up, B);
         p.ell(22, 24 - up, 12, 8 + up, L);
+        p.ell(22, 28 - up, 10, 3.5, '#e2caa7').ell(19, 23 - up, 6, 3.2, '#fff1d2');
         // tai tròn
         p.ell(10, 9, 3, 3, B).ell(34, 9, 3, 3, B).dot(10, 9, D).dot(34, 9, D);
         // mặt
         p.ell(22, 12, 9, 6, B);
+        p.line(15, 9, 19, 7, '#8ab5c0').rect(19, 7, 4, 1, '#8ab5c0');
         p.line(16, 12, 18, 13, C.ink).line(26, 13, 28, 12, C.ink);
         p.dot(22, 15, C.ink).dot(21, 16, C.ink).dot(23, 16, C.ink);
         p.dot(14, 14, '#f4a7b5').dot(30, 14, '#f4a7b5');
@@ -411,6 +419,7 @@ export function stall() {
         p.box(14, 0, 24, 5, C.woodL).rect(15, 4, 22, 1, C.wood);
         // quầy
         p.box(3, 30, 46, 13, C.wood).rect(4, 32, 44, 1, C.woodL).rect(4, 37, 44, 1, C.woodD).rect(4, 41, 44, 1, C.woodD);
+        p.rect(6, 34, 11, 1, '#d8a779').rect(23, 35, 12, 1, '#d8a779').rect(33, 39, 8, 1, '#d8a779');
         // thùng hàng
         const crates: [number, string, string][] = [[6, '#e8584f', '#f58f7c'], [17, '#f2a33a', '#ffc46b'], [28, '#86c06a', '#b8de8e'], [39, '#a98fd6', '#c9b5f0']];
         for (const [x, c1, c2] of crates) {
@@ -426,6 +435,7 @@ export function board() {
         p.box(1, 4, 32, 20, C.wood);
         p.rect(3, 6, 28, 16, '#b97d52');
         p.rect(1, 3, 32, 2, C.woodD);
+        p.rect(3, 4, 28, 1, C.woodL).rect(5, 22, 24, 1, C.woodD).dot(3, 6, '#f8cc9c').dot(30, 6, '#f8cc9c');
         const notes: [number, number, string][] = [[5, 8, '#fffaf0'], [14, 7, '#fde7a6'], [23, 9, '#ffe0e8'], [9, 14, '#e6f4ff']];
         for (const [x, y, c] of notes) { p.rect(x, y, 7, 7, c); p.dot(x + 3, y, C.red); p.rect(x + 1, y + 3, 5, 1, '#c9b9a6'); p.rect(x + 1, y + 5, 4, 1, '#c9b9a6'); }
     });
@@ -437,6 +447,7 @@ export function mailbox(flag: boolean) {
         p.box(1, 3, 13, 9, '#7fb3d9');
         p.ell(7.5, 4, 6, 2.4, '#9ccbea');
         p.rect(2, 7, 11, 1, '#6a9ec4');
+        p.rect(4, 3, 5, 1, '#d0e9ef').rect(6, 9, 4, 1, '#508aaf').dot(10, 9, '#eed795').rect(6, 13, 1, 9, C.wood);
         p.ell(4, 9, 1.4, 1.4, '#f4a7b5');
         if (flag) { p.rect(13, 0, 1, 7, C.greyD); p.rect(14, 0, 2, 3, C.red); }
         else { p.rect(12, 6, 4, 1, C.greyD); p.rect(14, 7, 2, 2, C.red); }
@@ -449,6 +460,7 @@ export function sign() {
         p.box(0, 1, 62, 16, C.wood);
         p.rect(2, 3, 58, 12, C.woodL);
         p.rect(2, 8, 58, 1, '#d8a676');
+        p.rect(6, 3, 49, 1, '#efc79a').rect(7, 13, 17, 1, '#d8a676').rect(39, 13, 13, 1, '#d8a676');
         p.dot(4, 5, C.woodD).dot(57, 5, C.woodD).dot(4, 12, C.woodD).dot(57, 12, C.woodD);
         p.ell(3, 1, 2, 1.4, '#f4a0b5').ell(59, 1, 2, 1.4, '#f4a0b5').dot(3, 1, C.yellow).dot(59, 1, C.yellow);
     });
@@ -461,6 +473,7 @@ export function windmill() {
             p.rect(17 - half, y, half * 2, 1, y % 6 === 0 ? '#e7dcc8' : '#f4ecdc');
         }
         p.rect(5, 57, 24, 3, '#d8cbb2');
+        for (const [x, y, w] of [[11, 20, 8], [21, 24, 6], [8, 33, 7], [19, 38, 9], [11, 43, 7], [22, 51, 5]]) p.rect(x, y, w, 1, '#ded0bd').rect(x + 1, y - 1, w - 2, 1, '#fff3de');
         for (let y = 2; y < 12; y++) { const half = Math.floor((y - 1) * 0.9); p.rect(17 - half, y, half * 2, 1, '#d86a5c'); }
         p.rect(7, 11, 20, 1, '#b8544a');
         p.box(13, 46, 8, 12, C.woodD).rect(14, 47, 6, 1, C.wood);
@@ -492,6 +505,7 @@ export function scarecrow(acc: 'none' | 'beanie' | 'mai' = 'none', wink = false)
         p.rect(1, 13, 20, 2, C.woodD);
         p.box(5, 12, 12, 11, '#7fb3d9').rect(6, 16, 10, 1, '#6a9ec4');
         p.rect(9, 13, 4, 9, '#e8584f');
+        p.rect(6, 13, 2, 1, '#b4d6e8').rect(14, 13, 2, 1, '#b4d6e8').dot(11, 14, '#ffb2a3').rect(6, 20, 3, 1, '#6794b8');
         p.dot(1, 15, C.yellow).dot(0, 16, C.yellow).dot(21, 15, C.yellow).dot(21, 16, C.yellow);
         p.ell(11, 7, 4, 4, '#f6e3b0');
         p.dot(9, 7, C.ink).line(10, 9, 12, 9, C.ink);
@@ -519,12 +533,15 @@ export function bench() {
         p.rect(3, 10, 2, 8, C.woodD).rect(29, 10, 2, 8, C.woodD);
         p.box(1, 0, 32, 4, C.wood).rect(2, 5, 30, 2, C.wood);
         p.box(0, 8, 34, 4, C.woodL).rect(1, 11, 32, 1, C.wood);
+        p.rect(3, 1, 27, 1, '#f2c78e').rect(5, 9, 11, 1, '#ffcfa1').rect(20, 9, 7, 1, '#ffcfa1');
     });
 }
 
 export function arch() {
     return px(48, 48, (p) => {
-        p.rect(4, 14, 4, 34, '#fbf3e4').rect(40, 14, 4, 34, '#fbf3e4');
+        p.rect(4, 14, 4, 34, '#f5e8d6').rect(40, 14, 4, 34, '#f5e8d6');
+        p.rect(4, 19, 1, 26, '#fff8eb').rect(40, 19, 1, 26, '#fff8eb');
+        p.rect(7, 18, 1, 28, '#d5bca2').rect(43, 18, 1, 28, '#d5bca2');
         for (let a = 0; a <= Math.PI; a += 0.02) {
             const x = 24 - Math.cos(a) * 18, y = 16 - Math.sin(a) * 14;
             p.rect(x - 2, y - 1, 4, 3, '#fbf3e4');
@@ -534,17 +551,67 @@ export function arch() {
             const a = (k / 22) * Math.PI;
             const x = 24 - Math.cos(a) * 18, y = 16 - Math.sin(a) * 14;
             p.ell(x, y, 1.6, 1.6, k % 3 ? C.green : C.greenD);
-            if (k % 2) p.dot(x, y - 1, flowers[k % 4]);
+            if (k % 2) p.dot(x, y - 1, flowers[k % 4]).dot(x + 1, y, '#fff1d4');
         }
         for (let y = 18; y < 46; y += 4) { p.dot(3, y, C.green).dot(8, y + 2, C.green).dot(39, y + 1, C.green).dot(44, y + 3, C.green); p.dot(3, y + 1, flowers[y % 4]); p.dot(44, y, flowers[(y + 1) % 4]); }
     });
 }
 
-export function swing() {
-    return px(16, 30, (p) => {
-        p.rect(2, 0, 1, 24, '#d9c39c').rect(13, 0, 1, 24, '#d9c39c');
-        p.box(0, 23, 16, 4, C.wood).rect(1, 26, 14, 1, C.woodD);
-        p.dot(7, 22, '#f4a0b5').dot(8, 22, '#f4a0b5');
+export const TEA_POSES = ['idle', 'blink', 'smile'] as const;
+export const TEA_CUP = [12, -16] as const; // miệng tách chính, tính từ điểm chân quầy
+
+export function teaShop(pose: (typeof TEA_POSES)[number]) {
+    return px(58, 48, (p) => {
+        // Mái vải màu dâu sữa, khung gỗ và bảng hiệu ấm trà.
+        p.rect(5, 10, 3, 31, C.woodD).rect(50, 10, 3, 31, C.woodD);
+        p.rect(7, 14, 1, 20, C.woodL).rect(51, 14, 1, 20, C.woodL);
+        p.box(1, 4, 56, 10, '#e295a8');
+        for (let x = 3; x < 55; x += 12) {
+            p.rect(x, 5, 5, 8, '#ffe6d6').ell(x + 2, 13, 2, 1, '#ffe6d6');
+            p.ell(x + 8, 13, 2, 1, '#da829a');
+        }
+        p.rect(3, 5, 51, 1, '#fff2e2');
+        p.rect(3, 10, 51, 1, '#efb6bc');
+        for (let x = 4; x < 54; x += 4) p.dot(x, 10, '#ffe4d2');
+        p.box(34, 1, 14, 13, '#f6deb3').rect(37, 12, 8, 1, C.woodL);
+        p.ell(41, 8, 3, 2, C.tealD).line(37, 7, 38, 8, C.tealD)
+            .line(44, 7, 45, 8, C.tealD).dot(41, 5, C.tealD).rect(39, 6, 5, 1, C.teal);
+
+        // Thỏ Bông: tai cụp màu caramel, lông kem, má hồng và tạp dề bạc hà.
+        const fur = '#fff2db', furShade = '#e6c6a9', ear = '#d5a589';
+        p.ell(15, 20, 3, 7, furShade).ell(15, 19, 2.8, 5.7, fur).ell(15, 19, 1.3, 4, '#eda9ab');
+        p.ell(24, 21, 3.6, 4.7, ear).ell(28, 22, 3, 3.1, ear).ell(30, 24, 2.6, 3.4, ear);
+        p.line(26, 20, 29, 22, '#f2c3a1').dot(30, 23, '#f2c3a1');
+        p.ell(20, 34, 8, 6, furShade).box(15, 31, 11, 8, C.tealD)
+            .box(16, 32, 9, 7, '#9dcec1').dot(21, 36, '#fff2cc');
+        p.ell(20, 26, 10, 7, furShade).ell(20, 25, 9, 6, fur);
+        p.ell(29, 23, 2.5, 2.5, ear).dot(31, 24, ear).dot(30, 25, ear);
+        p.rect(12, 27, 3, 1, '#f4b3b1').rect(25, 27, 3, 1, '#f4b3b1');
+        for (const x of [15, 23]) {
+            if (pose === 'idle') {
+                p.box(x, 22, 3, 4, C.ink).dot(x + 1, 22, C.ink).dot(x + 1, 23, '#fff8e9');
+            } else if (pose === 'blink') {
+                p.rect(x, 25, 3, 1, C.ink);
+            } else {
+                p.rows(x, 23, ['.e.', 'e.e'], { e: C.ink });
+            }
+        }
+        p.dot(20, 26, '#be777c');
+        if (pose === 'smile') p.box(18, 28, 5, 3, C.ink).dot(20, 29, '#eb9fae');
+        else p.rows(18, 28, ['e.e.e', '.e.e.'], { e: '#935e62' });
+
+        // Quầy gỗ và hai tách lệch màu.
+        p.box(5, 35, 48, 11, C.woodD).rect(8, 38, 42, 6, C.woodL).rect(9, 42, 40, 1, C.wood);
+        p.box(2, 34, 54, 4, C.woodL).rect(4, 37, 50, 1, C.wood);
+        p.rect(6, 35, 17, 1, '#f9d2a5').rect(31, 35, 7, 1, '#f9d2a5').rect(11, 40, 9, 1, '#f1c595').rect(35, 41, 11, 1, '#f1c595');
+        p.ell(16, 34, 2.5, 1.5, fur).ell(25, 34, 2.5, 1.5, fur);
+        for (const [x, y, cup] of [[41, 32, '#87c9c2'], [49, 33, '#f6a7b9']] as const) {
+            p.rect(x - 3, y + 3, 7, 1, '#fbe5c7');
+            p.rows(x + 2, y, ['.cc', '..c', '.cc'], { c: cup });
+            p.box(x - 2, y - 1, 5, 5, cup).rect(x - 1, y - 1, 3, 1, '#fff2e2').dot(x, y, '#95614b');
+        }
+        p.rect(24, 39, 11, 5, '#edd19c');
+        p.rows(27, 40, ['h.h', 'hhh', '.h.'], { h: '#c57589' });
     });
 }
 
@@ -555,6 +622,7 @@ export function doghouse() {
         p.ell(15, 20, 5, 6, '#5b4a52');
         p.rect(10, 26, 10, 1, '#5b4a52');
         p.box(11, 7, 8, 4, C.woodL).dot(13, 9, '#c0504a').dot(16, 9, '#c0504a');
+        p.line(6, 8, 12, 2, '#fa9482').line(18, 2, 24, 8, '#fa9482').rect(4, 20, 5, 1, '#f5dbad').rect(21, 23, 4, 1, '#f5dbad');
     });
 }
 
@@ -563,6 +631,7 @@ export function lantern() {
         p.rect(3, 0, 2, 2, C.greyD);
         p.box(1, 2, 6, 8, '#ffffff');
         p.rect(2, 3, 4, 6, '#fff3d4');
+        p.rect(3, 4, 2, 3, '#fffdf0').dot(2, 7, '#f8d998');
         p.rect(0, 2, 8, 1, '#c9b9a6').rect(0, 9, 8, 1, '#c9b9a6');
         p.dot(3, 11, '#c9b9a6').dot(4, 11, '#c9b9a6');
     });
@@ -573,8 +642,12 @@ export function balloons() {
         const cols = ['#f4a0b5', '#8fc7e8', '#ffd765', '#b8de8e', '#c9b5f0'];
         const pts: [number, number][] = [[8, 8], [19, 7], [13, 15], [5, 18], [22, 17]];
         pts.forEach(([x, y]) => p.line(x, y + 4, 14, 44, '#d9c39c'));
-        pts.forEach(([x, y], k) => { p.ell(x, y, 4, 5, cols[k]); p.dot(x - 1, y - 2, '#ffffff'); p.dot(x, y + 5, cols[k]); });
+        pts.forEach(([x, y], k) => {
+            p.ell(x, y, 4, 5, mixHex(cols[k], C.ink, 0.17)).ell(x - 0.3, y - 0.6, 3.6, 4.3, cols[k]);
+            p.line(x - 2, y - 2, x - 1, y - 3, '#fff6ed').dot(x, y + 5, cols[k]);
+        });
         p.box(10, 43, 8, 7, '#e8584f').rect(13, 43, 2, 7, '#ffd765');
+        p.rect(10, 43, 8, 1, '#ffe199').dot(15, 48, '#a75163');
     });
 }
 
@@ -583,23 +656,29 @@ export function bike() {
         const wheel = (cx: number) => {
             for (let a = 0; a < Math.PI * 2; a += 0.08) p.dot(cx + Math.cos(a) * 6, 16 + Math.sin(a) * 6, '#5b4a52');
             p.line(cx - 5, 16, cx + 5, 16, '#c9b9a6').line(cx, 11, cx, 21, '#c9b9a6');
+            p.line(cx - 3, 12, cx + 3, 20, '#ae9f9d').line(cx + 3, 12, cx - 3, 20, '#ae9f9d');
+            p.dot(cx - 3, 11, '#e1c7b8').dot(cx, 16, '#f4d6a3');
         };
         wheel(8); wheel(28);
         p.line(8, 16, 15, 8, '#7fb3d9').line(15, 8, 25, 8, '#7fb3d9').line(25, 8, 28, 16, '#7fb3d9').line(15, 8, 18, 16, '#7fb3d9').line(8, 16, 18, 16, '#7fb3d9');
         p.rect(12, 5, 5, 2, C.woodD).line(25, 8, 26, 3, C.greyD).rect(24, 2, 5, 1, C.greyD);
         p.box(27, 4, 8, 6, '#e3b583').ell(31, 4, 3, 1.6, '#f4a0b5').dot(29, 3, C.yellow).dot(33, 3, '#e8584f');
+        p.rows(28, 6, ['.v.v.', 'v.v.v', '.v.v.'], { v: '#b78566' });
     });
 }
 
 export function hammock() {
     return px(60, 34, (p) => {
         p.rect(2, 0, 4, 34, C.woodD).rect(54, 0, 4, 34, C.woodD);
+        p.rect(2, 1, 1, 31, C.wood).rect(54, 1, 1, 31, C.wood);
         for (let x = 6; x < 54; x++) {
             const y = 10 + Math.sin(((x - 6) / 48) * Math.PI) * 9;
             p.rect(x, y, 1, 4, x % 4 < 2 ? '#f4a0b5' : '#fbf3e4');
+            p.dot(x, y + 3, x % 4 < 2 ? '#db87a3' : '#e3cfbb');
         }
         p.line(6, 8, 10, 11, '#d9c39c').line(54, 8, 50, 11, '#d9c39c');
         p.ell(24, 16, 4, 2, '#ffd765');
+        p.rect(22, 15, 4, 1, '#ffe5a7').dot(26, 17, '#e2a95b');
     });
 }
 
@@ -608,16 +687,40 @@ export function telescope() {
         p.line(12, 16, 4, 29, C.woodD).line(12, 16, 20, 29, C.woodD).line(12, 16, 12, 29, C.woodD);
         for (let k = 0; k < 16; k++) { const x = 4 + k, y = 16 - k * 0.7; p.rect(x, y - 2, 1, 4 - (k > 10 ? 1 : 0), k > 12 ? '#e3b583' : '#7fb3d9'); }
         p.ell(20, 5, 2, 2.4, '#5f98c2').dot(20, 5, '#e6f4ff');
+        p.line(7, 13, 17, 6, '#aee1e5').dot(19, 4, '#fcf0b7').dot(12, 16, '#d5a36c');
     });
 }
 
 export function pond() {
-    return px(84, 50, (p) => {
-        p.ell(42, 25, 41, 23, '#c7b892');
-        p.ell(42, 24, 39, 21, '#7cc3dc');
-        p.ell(42, 26, 36, 17, '#6fb6d2');
-        for (const [x, y, w] of [[22, 16, 6], [52, 22, 8], [34, 34, 5], [60, 34, 6], [28, 26, 4]] as const) p.rect(x, y, w, 1, '#bfe6f2');
-        for (const [x, y] of [[14, 30], [66, 16], [48, 38]] as const) { p.ell(x, y, 3, 2, '#8fc26a'); p.dot(x + 1, y, '#6fb6d2'); p.dot(x - 1, y - 1, '#f4a0b5'); }
+    return px(84, 50, p => {
+        p.ell(42, 26, 41, 22, '#988a70');
+        p.ell(42, 24, 40, 22, '#d2bf92');
+        p.ell(42, 24, 37, 19, '#94d1c9').ell(42, 24, 35, 17, '#77bfc5');
+        p.ell(42, 25, 28, 15, '#60a5ba').ell(44, 28, 20, 10, '#5799b0');
+        for (const [x, y, w] of [[33, 8, 10], [14, 17, 11], [24, 19, 6], [52, 11, 10], [55, 23, 7], [26, 30, 12], [39, 36, 7], [53, 39, 7], [61, 30, 7], [14, 29, 5]]) {
+            p.rect(x, y + 1, w + 2, 1, '#79bbcb').rect(x + 1, y, w, 1, '#aededa');
+            p.dot(x + w + 3, y, '#aededa');
+        }
+        for (const [x, y, size] of [[8, 16, 3], [18, 9, 3], [60, 7, 3], [74, 14, 4], [78, 30, 3], [59, 44, 3], [31, 44, 5], [13, 37, 3]]) {
+            p.ell(x, y + 1, size, 2, '#a39685').ell(x, y, size, 1.5, '#cec3ac');
+            p.rect(x - size + 1, y - 1, size, 1, '#eee1bd');
+        }
+        for (const [x, y] of [[9, 29], [15, 34], [71, 36], [75, 32], [24, 42]]) {
+            p.line(x - 1, y, x - 2, y - 3, '#72995f').line(x, y, x + 1, y - 5, '#638954');
+            p.line(x + 2, y, x + 4, y - 2, '#8eb971').dot(x + 1, y - 5, '#d4d498');
+        }
+    }, false);
+}
+
+export function pondLily(bloom: boolean) {
+    return px(16, 16, p => {
+        p.ell(8, 10, 6, 4, '#51917e').ell(7, 9, 5.6, 3.4, '#81b98b');
+        p.line(3, 9, 6, 7, '#b1d59b').line(6, 10, 10, 8, '#639d81');
+        p.clear(13, 10).clear(12, 11).clear(13, 11);
+        if (bloom) {
+            p.ell(7, 8, 4, 2, '#ce799f').ell(7, 7, 3, 2, '#ebabc1');
+            p.line(4, 6, 6, 7, '#fbdacb').dot(8, 5, '#fbdacb').dot(7, 7, '#f6ce81');
+        }
     }, false);
 }
 
@@ -821,24 +924,38 @@ export function loveTree(season: number, bloom: boolean) {
         p.ell(36, 77, 8, 2.4, C.brownD).ell(36, 76, 7, 2.2, C.brown);
         p.rect(31, 66, 10, 10, C.brown).rect(32, 50, 8, 18, C.brown);
         p.rect(33, 52, 1, 22, C.brownL).rect(38, 52, 2, 22, C.brownD).rect(39, 66, 2, 9, C.brownD);
+        p.line(35, 55, 35, 61, '#aa6f54').line(36, 68, 33, 75, '#aa6f54');
+        p.line(38, 70, 39, 73, '#d7a27c').dot(38, 74, '#d7a27c');
         p.dot(29, 77, C.brown).dot(43, 77, C.brown).dot(30, 76, C.brownL);
         p.rows(34, 62, ['x.x', 'xxx', '.x.'], { x: C.pinkD }); // trái tim khắc trên thân
         // tán: lớp tối (đổ bóng xuống) → lớp chính → vệt sáng phía trên trái
         heartCanopy(p, 0, 2, P.leafD);
         heartCanopy(p, 0, 0, P.leaf, 1);
-        p.ell(18, 16, 8, 5, P.leafL).ell(46, 15, 8, 5, P.leafL).ell(30, 31, 7, 3, P.leafL);
-        // vân lá
-        for (let k = 0; k < 70; k++) {
+        const light = mixHex(P.leaf, P.leafL, 0.56);
+        const shadow = mixHex(P.leaf, P.leafD, 0.57);
+        leaves.push(light, shadow);
+        // Các cụm lá chồng nhau, mỗi cụm có mép sáng hướng lên trái.
+        for (const [x, y, w] of [[17, 17, 6], [28, 16, 5], [45, 16, 6], [55, 18, 5], [14, 25, 5], [34, 25, 6], [47, 25, 7], [59, 29, 5], [23, 33, 7], [36, 33, 6], [51, 35, 6], [23, 41, 4], [34, 43, 6], [43, 46, 4], [36, 51, 4]]) {
+            p.ell(x, y + 2, w, 3, shadow);
+            p.ell(x - 1, y, w, 3, light);
+            p.rect(x - 3, y - 2, 4, 1, P.leafL).dot(x - 4, y - 1, P.leafL);
+            p.rect(x + 1, y + 1, 3, 1, P.leaf).dot(x + 4, y + 2, P.leaf);
+        }
+        for (let k = 0; k < 125; k++) {
             const x = Math.floor(r() * TREE_W), y = Math.floor(r() * 58);
-            if (isCol(p, x, y, [P.leaf])) { p.dot(x, y, P.leafD); if (r() < 0.5) p.dot(x + 1, y, P.leafD); }
+            if (!isCol(p, x, y, leaves) || !isCol(p, x + 1, y + 1, leaves)) continue;
+            const color = y < 34 && r() < 0.52 ? P.leafL : shadow;
+            p.dot(x, y, color).dot(x + 1, y + 1, color);
         }
         // tuyết đọng trên tán (mùa Đông)
         if (P.kind === 'snow') {
             for (let x = 0; x < TREE_W; x++) {
                 for (let y = 0; y < 58; y++) {
                     if (!isCol(p, x, y, leaves)) continue;
-                    p.dot(x, y, '#fffaf0');
-                    if (isCol(p, x, y + 1, leaves) && (x * 7) % 5) p.dot(x, y + 1, '#fffaf0');
+                    if (x % 15 > 12) break;
+                    p.dot(x, y, '#fff7e9');
+                    if (isCol(p, x, y + 1, leaves)) p.dot(x, y + 1, '#e1ebd6');
+                    if (isCol(p, x, y + 2, leaves) && x % 10 < 6) p.dot(x, y + 2, '#bfded0');
                     break;
                 }
             }
@@ -850,7 +967,8 @@ export function loveTree(season: number, bloom: boolean) {
                 const x = Math.floor(r() * TREE_W), y = Math.floor(r() * 58);
                 if (!inside(x, y)) continue;
                 if (fruit) p.rect(x, y, 2, 2, arm).dot(x, y, center);
-                else p.dot(x - 1, y, arm).dot(x + 1, y, arm).dot(x, y - 1, arm).dot(x, y + 1, arm).dot(x, y, center);
+                else p.dot(x - 1, y, arm).dot(x + 1, y, arm).dot(x, y - 1, arm).dot(x, y + 1, arm)
+                    .dot(x, y, center).dot(x - 1, y - 1, mixHex(arm, '#fff9e7', 0.55));
                 k++;
             }
         };

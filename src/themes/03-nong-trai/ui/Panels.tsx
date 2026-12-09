@@ -1,4 +1,6 @@
 import gsap from 'gsap';
+import { has, loadPixelArt } from '../pixel/assets';
+import { shopSpriteUrl } from '../pixel/previews';
 import { Pixelated } from '../../../ui/Pixelated';
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { FarmSocialContext } from '../../../cloud/farmSocial';
@@ -7,13 +9,9 @@ import { GiftCodeMaker } from './GiftCodeMaker';
 import { RichText } from '../../../ui/RichText';
 import { ClockIcon, CoinIcon, HeartIcon, ItemIcon, PixelIcon, ToolIcon, XpIcon } from '../art/common';
 import { UI_GLYPHS } from '../art/pixelIcons';
-import { ANIMAL_VIEW, AnimalArt, Mascot, NpcPortrait, type MascotMood } from '../art/creatures';
+import { Mascot, NpcPortrait, type MascotMood } from '../art/creatures';
 import { formatDate } from '../../../core/dates';
 import { reducedMotion } from '../../../core/motion';
-import {
-    ArchArt, BalloonsArt, BenchArt, BikeArt, DoghouseArt, HammockArt, HammockNetArt, KabigonArt, LanternArt, MaiArt, PondArt, ScarecrowArt, SwingArt,
-    TelescopeArt, WindmillArt, WindmillBladesArt, XmasArt,
-} from '../art/scene';
 import { fmtDuration, fmtLeft } from '../clock';
 import {
     ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, DAILY_BONUS, DECOR, DECOR_ORDER, FERTILIZER, ITEMS, ITEM_ORDER, LEVEL_HEARTS, MEDALS, NPCS, STREAK_GIFTS,
@@ -203,27 +201,17 @@ function OrderCard({ order, onDeliver, onSkip, onPoke }: { order: Order; onDeliv
 }
 
 // ---------------- Cửa hàng ----------------
-function DecorPreview({ id, className = 'fm-preview' }: { id: DecorId; className?: string }) {
-    const art: Record<DecorId, [string, ReactNode]> = {
-        scarecrow: ['0 0 90 130', <ScarecrowArt />],
-        fence: ['0 0 120 80', <g>{[14, 46, 78, 106].map((x) => <g key={x}><rect x={x - 5} y="22" width="10" height="50" rx="4" fill="#fff6ea" stroke="#4a3322" strokeWidth="3" /><circle cx={x} cy="18" r="6" fill={x % 2 ? '#ff8fa8' : '#ffd23f'} stroke="#4a3322" strokeWidth="2" /></g>)}<rect x="6" y="34" width="108" height="8" rx="4" fill="#fff6ea" stroke="#4a3322" strokeWidth="3" /><rect x="6" y="54" width="108" height="8" rx="4" fill="#fff6ea" stroke="#4a3322" strokeWidth="3" /></g>],
-        lanterns: ['-30 -30 120 70', <g><path d="M-26 -24Q30 10 86 -24" stroke="#4a3322" strokeWidth="2" fill="none" />{([[0, '#ff6b6b'], [30, '#ffd23f'], [60, '#ff8fa8']] as const).map(([x, c]) => <g key={x} transform={`translate(${x} ${x === 30 ? -2 : -12})`}><LanternArt color={c} /></g>)}</g>],
-        swing: ['-40 -10 80 130', <g><path d="M-36 0h72" stroke="#a8693a" strokeWidth="8" strokeLinecap="round" /><SwingArt /></g>],
-        doghouse: ['0 0 120 110', <DoghouseArt />],
-        windmill: ['-10 -20 170 250', <g><WindmillArt /><g transform="translate(75 58) scale(0.9)"><WindmillBladesArt /></g></g>],
-        bench: ['0 0 120 84', <BenchArt />],
-        pond: ['0 0 260 140', <PondArt />],
-        kabigon: ['0 0 210 160', <KabigonArt />],
-        arch: ['0 0 200 200', <ArchArt />],
-        xmas: ['0 0 120 170', <XmasArt />],
-        mai: ['0 0 120 150', <MaiArt />],
-        balloons: ['0 0 100 190', <BalloonsArt />],
-        bike: ['0 0 160 110', <BikeArt />],
-        hammock: ['0 0 200 130', <g><HammockArt /><HammockNetArt /></g>],
-        telescope: ['0 0 120 150', <TelescopeArt />],
-    };
-    const [vb, el] = art[id];
-    return <Pixelated><svg className={className} viewBox={vb} aria-hidden>{el}</svg></Pixelated>;
+function SpritePreview({ id, className = 'fm-preview' }: { id: DecorId | AnimalKind; className?: string }) {
+    const [ready, setReady] = useState(() => has('telescope')); // kho hình dựng đồng bộ sau khi tải sheet
+    useEffect(() => {
+        if (ready) return;
+        let mounted = true;
+        void loadPixelArt().then(() => { if (mounted) setReady(true); }).catch(() => {});
+        return () => { mounted = false; };
+    }, [ready]);
+    return ready
+        ? <img className={`${className} fm-preview-pixel`} src={shopSpriteUrl(id)} alt="" />
+        : <div className={className} aria-hidden />;
 }
 
 export type ShopTab = 'animals' | 'decor' | 'items' | 'vouchers';
@@ -250,10 +238,9 @@ export function ShopPanel({ tab, setTab, onClose, onBuyAnimal, onBuyDecor, onBuy
                         const a = ANIMALS[k];
                         const own = animals.filter((x) => x.kind === k).length;
                         const locked = level < a.level;
-                        const v = ANIMAL_VIEW[k];
                         return (
                             <div key={k} className={`fm-card ${locked ? 'locked' : ''}`}>
-                                <Pixelated><svg className="fm-preview" viewBox={`${v.x - 4} ${v.y - 4} ${v.w + 8} ${v.h + 8}`} aria-hidden><AnimalArt kind={k} /></svg></Pixelated>
+                                <SpritePreview id={k} />
                                 <b className="fm-card-name">{a.name}</b>
                                 <span className="fm-card-sub">{SHOP.eats} <ItemIcon id={a.feed.item} className="fm-ico-m" />×{a.feed.n} → {SHOP.gives} <ItemIcon id={a.product} className="fm-ico-m" /></span>
                                 <span className="fm-card-sub"><span className="fm-keep"><ClockIcon className="fm-ico-s" />{fmtDuration(a.produceMin)}</span><span className="fm-keep">{SHOP.have} {own}/{a.max}</span></span>
@@ -278,7 +265,7 @@ export function ShopPanel({ tab, setTab, onClose, onBuyAnimal, onBuyDecor, onBuy
                         return (
                             <div key={id} className={`fm-card ${locked ? 'locked' : ''} ${owned ? 'owned' : ''}`}>
                                 {ss !== undefined && <span className="fm-ribbon season">{SEASON_TEXT[SEASONS[ss].id].name}</span>}
-                                <DecorPreview id={id} />
+                                <SpritePreview id={id} />
                                 <b className="fm-card-name">{d.name}</b>
                                 <span className="fm-card-sub">{d.desc}</span>
                                 {owned ? <span className="fm-owned">✓ {SHOP.owned}</span>
@@ -391,7 +378,7 @@ export function LevelUpModal({ level, onClose }: { level: number; onClose: () =>
     const chips: ReactNode[] = [
         ...u.crops.filter((c) => (seasonOfCrop(c) ?? 0) <= seasonIndex()).map((c) => <span key={c} className="fm-chip"><ItemIcon id={c} className="fm-ico-m" />{CROPS[c].name}</span>),
         ...u.animals.map((a) => <span key={a} className="fm-chip"><ItemIcon id={ANIMALS[a].product} className="fm-ico-m" />{ANIMALS[a].name}</span>),
-        ...u.decor.filter((d) => seasonOfDecor(d) === undefined).map((d) => <span key={d} className="fm-chip"><DecorPreview id={d} className="fm-ico-m" />{DECOR[d].name}</span>),
+        ...u.decor.filter((d) => seasonOfDecor(d) === undefined).map((d) => <span key={d} className="fm-chip"><SpritePreview id={d} className="fm-ico-m" />{DECOR[d].name}</span>),
         ...(u.plots ? [<span key="p" className="fm-chip"><ToolIcon id="hoe" className="fm-ico-m" />{LEVEL_UP.plots(u.plots)}</span>] : []),
         ...(u.fertilizer ? [<span key="f" className="fm-chip"><ToolIcon id="fertilizer" className="fm-ico-m" />{LEVEL_UP.fertilizer}</span>] : []),
     ];
@@ -726,7 +713,7 @@ function SeasonsTab({ onClaim }: { onClaim: (k: number, e: Click) => void }) {
                             {open ? <>
                                 <div className="fm-season-unlocks">
                                     <span className="fm-chip"><ItemIcon id={d.crop} className="fm-ico-m" />{CROPS[d.crop].name}</span>
-                                    <span className="fm-chip"><DecorPreview id={d.decor} className="fm-ico-m" />{DECOR[d.decor].name}</span>
+                                    <span className="fm-chip"><SpritePreview id={d.decor} className="fm-ico-m" />{DECOR[d.decor].name}</span>
                                 </div>
                                 <div className="fm-task-bar"><i style={{ width: `${Math.min(1, have / d.goal) * 100}%` }} /><span>{SEASON_UI.goal(CROPS[d.crop].name, d.goal)} · {Math.min(have, d.goal)}/{d.goal}</span></div>
                                 <div className="fm-season-foot">
@@ -794,7 +781,7 @@ export function SeasonModal({ k, onClose }: { k: number; onClose: () => void }) 
                 <div className="fm-levelup-sub">{SEASON_UI.unlocks}</div>
                 <div className="fm-chips">
                     <span className="fm-chip"><ItemIcon id={d.crop} className="fm-ico-m" />{CROPS[d.crop].name}</span>
-                    <span className="fm-chip"><DecorPreview id={d.decor} className="fm-ico-m" />{DECOR[d.decor].name}</span>
+                    <span className="fm-chip"><SpritePreview id={d.decor} className="fm-ico-m" />{DECOR[d.decor].name}</span>
                     <span className="fm-chip"><HeartIcon className="fm-ico-m" />{SEASON_UI.hearts}</span>
                 </div>
                 <button className="fm-btn big" onClick={onClose}>{SEASON_UI.button}</button>

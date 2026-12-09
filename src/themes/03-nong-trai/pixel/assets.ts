@@ -2,6 +2,8 @@ import { Rectangle, Texture } from 'pixi.js';
 import { assetUrl } from '../../../core/assets';
 import type { CropId, ItemId } from '../data';
 import * as A from './art';
+import { texturedSoil, textureFoliage } from './materials';
+import { chickenCoop, farmhouse, seedBarn } from './structures';
 import { butterfly } from './critters';
 import { makeNormalMap, toCanvas, type ImgLike } from './normalMap';
 
@@ -12,7 +14,7 @@ export type Pair = { d: Texture; n: Texture };
 export type Stage = 'seed' | 'sprout' | 'young' | 'mature' | 'ripe';
 
 const FILES = [
-    'grass', 'dirt', 'fences', 'biom', 'plants', 'trees', 'cherry', 'house', 'xmas', 'chicken-house', 'items', 'fish', 'brick', 'egg', 'milk', 'winter', 'fx-water',
+    'dirt', 'fences', 'biom', 'plants', 'trees', 'cherry', 'xmas', 'items', 'fish', 'egg', 'milk', 'winter', 'fx-water', 'fx-tea-steam',
 ] as const;
 type SheetName = (typeof FILES)[number];
 
@@ -22,6 +24,7 @@ const reg = new Map<string, Pair>();
 let loading: Promise<void> | null = null;
 
 export const FX_WATER = { frames: 17, ms: 50, w: 40, h: 24, pivot: [20, 15] } as const;
+export const FX_TEA = { frames: 20, fps: 12, w: 16, h: 20, pivot: [8, 18], columns: 5 } as const;
 
 const nearest = (t: Texture) => { t.source.scaleMode = 'nearest'; return t; };
 function pairFrom(src: ImgLike, bevel = 4): Pair {
@@ -40,7 +43,6 @@ export function pt(key: string): Pair {
     return p;
 }
 export const has = (key: string) => reg.has(key);
-export const sheetImg = (name: SheetName) => imgs[name];
 
 // ---------------- Cây trồng: hàng trong Farming Plants v2 (cột 1..5 = hạt → chín) ----------------
 type CropArt = { row: number; tall?: boolean; tint?: (r: number, g: number, b: number) => [number, number, number] | null; cobs?: boolean };
@@ -66,8 +68,9 @@ export const ITEM_ICON: Partial<Record<ItemId, Icon>> = {
     perch: { sheet: 'fish', x: 80, y: 0 }, carp: { sheet: 'fish', x: 64, y: 0 }, koi: { sheet: 'fish', x: 48, y: 0 },
 };
 const SHEET_SIZE: Record<SheetName, [number, number]> = {
-    grass: [160, 128], dirt: [128, 128], fences: [64, 64], biom: [144, 80], plants: [112, 528], trees: [192, 128], cherry: [160, 80], house: [192, 192],
-    xmas: [384, 64], 'chicken-house': [48, 48], items: [80, 224], fish: [160, 80], brick: [288, 80], egg: [16, 16], milk: [64, 16], winter: [240, 144], 'fx-water': [160, 120],
+    dirt: [128, 128], fences: [64, 64], biom: [144, 80], plants: [112, 528], trees: [192, 128], cherry: [160, 80],
+    xmas: [384, 64], items: [80, 224], fish: [160, 80], egg: [16, 16], milk: [64, 16], winter: [240, 144], 'fx-water': [160, 120],
+    'fx-tea-steam': [80, 80],
 };
 
 let woolUrl = '';
@@ -115,7 +118,7 @@ function canvasCrop(src: CanvasImageSource, x: number, y: number, w: number, h: 
 }
 
 function build() {
-    const bevel: Partial<Record<SheetName, number>> = { grass: 2, dirt: 2, fences: 3, plants: 3, items: 3, trees: 5, cherry: 5, house: 5, brick: 5, xmas: 5 };
+    const bevel: Partial<Record<SheetName, number>> = { dirt: 2, fences: 3, plants: 3, items: 3, trees: 5, cherry: 5, xmas: 5 };
     for (const f of FILES) sheets[f] = pairFrom(imgs[f], bevel[f] ?? 4);
     const S = sheets;
     const code = (key: string, c: HTMLCanvasElement, b = 4) => set(key, pairFrom(c, b));
@@ -128,6 +131,7 @@ function build() {
             let c = canvasCrop(imgs.plants, col * 16, y, 16, h);
             if (art.tint) c = A.recolor(c, art.tint);
             if (art.cobs && (st === 'ripe' || st === 'mature')) addCobs(c, st === 'ripe');
+            textureFoliage(c, 'crop');
             code(`crop-${id}-${st}`, c, 3);
             if (st === 'mature') code(`crop-${id}-withered`, A.recolor(c, A.withered), 3);
         }
@@ -150,23 +154,17 @@ function build() {
         ctx.drawImage(D, 24, 56, 32, 32, 0, 0, 32, 32); // mảnh đất bo tròn 28×28, chừa 2px quanh
         return c;
     };
-    const furrows = (c: HTMLCanvasElement, color: string) => {
-        const ctx = c.getContext('2d')!;
-        ctx.fillStyle = color;
-        for (const y of [9, 17, 25]) for (let x = 4; x < 28; x++) if ((x + y) % 7) ctx.fillRect(x, y, 1, 1);
-        return c;
-    };
-    code('soil-tilled', furrows(soil(), '#d1a877'), 2);
-    code('soil-wet', A.recolor(furrows(soil(), '#a87a52'), (r, g, b) => [Math.round(r * 0.72), Math.round(g * 0.66), Math.round(b * 0.66 + 8)]), 2);
+    code('soil-tilled', texturedSoil(soil(), 'tilled'), 2);
+    code('soil-wet', texturedSoil(soil(), 'wet'), 2);
     code('soil-dry', (() => {
-        const c = furrows(soil(), '#d1a877');
+        const c = texturedSoil(soil(), 'dry');
         const ctx = c.getContext('2d')!;
         ctx.fillStyle = '#f3dfb8';
         for (const [x, y, w, h] of [[6, 5, 4, 1], [9, 6, 1, 3], [20, 12, 5, 1], [22, 13, 1, 2], [8, 21, 1, 4], [9, 24, 4, 1], [21, 26, 4, 1]]) ctx.fillRect(x, y, w, h);
         return c;
     })(), 2);
     code('soil-wild', (() => {
-        const c = A.recolor(soil(), (r, g, b) => [Math.round(r * 0.9 + 10), Math.round(g * 0.95 + 14), Math.round(b * 0.85)]);
+        const c = texturedSoil(soil(), 'wild');
         const ctx = c.getContext('2d')!;
         const tuft = (x: number, y: number) => { ctx.fillStyle = '#7fb35e'; ctx.fillRect(x, y, 1, 2); ctx.fillRect(x + 2, y, 1, 2); ctx.fillStyle = '#9fcb6e'; ctx.fillRect(x + 1, y - 1, 1, 3); };
         for (const [x, y] of [[5, 6], [20, 4], [12, 14], [24, 18], [6, 23], [17, 25], [27, 9]]) tuft(x, y);
@@ -176,12 +174,16 @@ function build() {
     })(), 2);
 
     // ---- nhà cửa ----
-    set('house', sub(S.house, 64, 64, 64, 64)); // mái hồng
-    set('barn', sub(S.brick, 96, 0, 96, 80));
-    set('coop', sub(S['chicken-house'], 0, 0, 48, 48));
+    code('house', farmhouse(), 5);
+    code('barn', seedBarn(), 5);
+    code('coop', chickenCoop(), 4);
     for (let i = 0; i < 8; i++) set(`xmas-${i}`, sub(S.xmas, i * 48, 0, 48, 64));
     // hiệu ứng tưới (PixelFX, phương án A): lưới 4 cột, khung 40×24, tâm (20, 15)
     for (let i = 0; i < FX_WATER.frames; i++) set(`fx-water-${i}`, sub(S['fx-water'], (i % 4) * 40, Math.floor(i / 4) * 24, 40, 24));
+    for (let i = 0; i < FX_TEA.frames; i++) {
+        const { w, h, columns } = FX_TEA;
+        set(`fx-tea-${i}`, sub(S['fx-tea-steam'], (i % columns) * w, Math.floor(i / columns) * h, w, h));
+    }
     code('shop', A.stall(), 4);
     code('board', A.board(), 3);
     code('mailbox', A.mailbox(false), 3);
@@ -207,7 +209,7 @@ function build() {
     code('cat-stash', A.catStash(), 2);
     code('bench', A.bench(), 3);
     code('arch', A.arch(), 3);
-    code('swing', A.swing(), 2);
+    for (const pose of A.TEA_POSES) code(`tea-shop-${pose}`, A.teaShop(pose), 2);
     code('doghouse', A.doghouse(), 4);
     code('lantern', A.lantern(), 2);
     code('balloons', A.balloons(), 3);
@@ -242,15 +244,16 @@ function build() {
         code(`sleepy-${f}`, A.sleepy(f), 6);
     }
     // ---- cây cối, hoa lá trang trí ----
-    set('oak', sub(S.trees, 96, 0, 48, 48));
-    set('tree-m', sub(S.trees, 64, 16, 32, 32));
-    set('tree-tall', sub(S.trees, 48, 16, 16, 32));
-    set('tree-s', sub(S.trees, 16, 16, 16, 32));
-    set('tree-s2', sub(S.trees, 32, 16, 16, 32));
-    set('tree-apple', sub(S.trees, 0, 80, 32, 32));
-    set('tree-orange', sub(S.trees, 32, 80, 32, 32));
-    set('tree-pear', sub(S.trees, 64, 80, 32, 32));
-    set('tree-heart', sub(S.trees, 96, 80, 32, 32));
+    const canopy = (key: string, x: number, y: number, w: number, h: number) =>
+        code(key, textureFoliage(canvasCrop(imgs.trees, x, y, w, h), 'canopy'), 5);
+    canopy('oak', 96, 0, 48, 48);
+    canopy('tree-m', 64, 16, 32, 32);
+    canopy('tree-tall', 48, 16, 16, 32);
+    canopy('tree-s', 16, 16, 16, 32);
+    canopy('tree-s2', 32, 16, 16, 32);
+    canopy('tree-apple', 0, 80, 32, 32);
+    canopy('tree-orange', 32, 80, 32, 32);
+    canopy('tree-pear', 64, 80, 32, 32);
     set('cherry-m', sub(S.cherry, 80, 16, 32, 32));
     set('cherry-s', sub(S.cherry, 64, 16, 16, 32));
     set('bush', sub(S.trees, 144, 16, 16, 16));
@@ -269,7 +272,8 @@ function build() {
     set('mushroom-p', sub(S.biom, 112, 0, 16, 16));
     set('rock', sub(S.biom, 128, 16, 16, 16));
     set('rock-s', sub(S.biom, 112, 16, 16, 16));
-    set('lily', sub(S.biom, 112, 64, 16, 16));
+    code('lily', A.pondLily(false), 2);
+    code('lily-bloom', A.pondLily(true), 2);
     set('weed-0', sub(S.biom, 80, 16, 16, 16));
     set('weed-1', sub(S.biom, 96, 16, 16, 16));
     set('flower-y', sub(S.biom, 96, 32, 16, 16));

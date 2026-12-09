@@ -458,6 +458,10 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             case 'cat': sfx.meow(); sc?.fxAt(t, 'hearts'); toast(pick(SECRET_TEXT.cat.nap)); break;
             case 'mascot': sfx.pop(); sc?.fxAt(t, 'sparks'); toast(pick(MASCOT_TIPS)); break;
             case 'pond': openFishing(); break;
+            case 'teaShop': {
+                if (sc?.pourTea()) sfx.ting();
+                break;
+            }
             default: {
                 const lines = DECOR_LINES[t.kind];
                 if (lines) { sfx.pop(); sc?.fxAt(t, 'hearts'); toast(pick(lines)); }
@@ -762,7 +766,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         floatText(b.left + b.width / 2, b.top, def.hearts ? `-${def.hearts} ${icoHeart()}` : `-${def.price} ${icoCoin()}`, 'cost');
         toast(SHOP.bought(def.name));
         setPanel(null);
-        const k = (d in OBJ ? d : d === 'swing' ? 'tree' : d === 'lanterns' ? 'house' : 'scarecrow') as ObjKind;
+        const k = (d in OBJ ? d : d === 'swing' ? 'teaShop' : d === 'lanterns' ? 'house' : 'scarecrow') as ObjKind;
         const o = OBJ[k];
         const sc = sceneRef.current;
         if (sc) {

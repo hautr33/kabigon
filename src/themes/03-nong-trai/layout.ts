@@ -6,7 +6,7 @@ import { GRID, PLOT_CELLS } from './data';
 //
 //   ┌──────────────── rừng cây viền ───────────────────────────────┐
 //   │  chuồng chó   NHÀ  hộp thư  biển tên      bóng bay   CÂY THƯƠNG THƯƠNG  kính thiên văn
-//   │  cây thông Noel           cây mai                        ghế · xích đu
+//   │  cây thông Noel           cây mai                        ghế · tiệm trà
 //   │  CHUỒNG GÀ   bảng đơn  [   RUỘNG 4×4   ] bù nhìn    NHÀ KHO     cối xay gió
 //   │  [ BÃI CHĂN THẢ ]           xe đạp      SẠP HÀNG             AO SEN
 //   │  Kabigon                   cổng hoa                         võng
@@ -62,6 +62,7 @@ export const OBJ = {
     scarecrow: at(38.2, 18.5),
     doghouse: at(9, 10.5),
     bench: at(46, 11.2),
+    teaShop: at(53.7, 11.3),
     kabigon: at(13, 39),
     arch: at(34, 35.2),
     // đồ trang trí theo mùa

@@ -194,6 +194,7 @@ export const ORDERS = {
 // ---------------- Nhà kho · Cửa hàng ----------------
 export const BARN = {
     title: 'Nhà kho',
+    sign: 'KHO',
     empty: 'Kho còn trống trơn nè.\nThu hoạch xong đồ sẽ vào đây nha!',
     sell: 'Bán 1',
     sellAll: 'Bán hết',
@@ -212,6 +213,7 @@ export const SHOP = {
     after: 'sau',
     have: 'Đang có',
     fertilizer: { name: 'Phân bón', desc: 'Cây đang lớn rút ngắn một nửa thời gian còn lại' },
+    teaShop: { name: 'Tiệm trà của thỏ', desc: 'Thỏ Bông pha trà bên Cây Thương Thương' },
     bought: (name: string) => `Mua ${name} gòi nè!`,
 };
 
@@ -691,7 +693,7 @@ export const DECOR_LINES: Partial<Record<string, string[]>> = {
     telescope: ['Sao nào sáng nhất? Sao tên Trăm đó :stars:', 'Nhìn thấy cả chòm sao mang tên bé luôn nè'],
 };
 
-export const OBJECTS = { house: 'Nhà của bé', barn: 'Nhà kho', board: 'Bảng đơn hàng', shop: 'Cửa hàng', mailbox: 'Hộp thư', tree: TREE_TEXT.name, coop: 'Chuồng gà' };
+export const OBJECTS = { house: 'Nhà của bé', barn: 'Nhà kho', board: 'Bảng đơn hàng', shop: 'Cửa hàng', mailbox: 'Hộp thư', tree: TREE_TEXT.name, coop: 'Chuồng gà', teaShop: SHOP.teaShop.name };
 
 // ---------------- Thời tiết trong ngày ----------------
 export const WEATHER_TEXT: Record<DayWeather, { name: string; tip: string }> = {

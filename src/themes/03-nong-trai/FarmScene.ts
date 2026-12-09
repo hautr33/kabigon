@@ -10,15 +10,17 @@ import { tex } from '../../core/pixi/art';
 import { Emitter } from '../../core/pixi/particles';
 import { ANIMALS, CROPS, NIGHT_BUGS, NIGHT_BUG_ORDER, NIGHT_BUG_SPAWN, PLOT_COSTS, SECRETS, START_PLOTS, TREE, type DecorId, type NightBugId, type SecretId } from './data';
 import { NIGHT_LIGHT_THRESHOLD, dayKey, hourOfDay } from './clock';
+import { BARN, SHOP, SIGN } from './dialogue';
 import { qaHas } from '../../core/qa';
 import {
     BOUNDS, FIELD, FIELD_SIZE, FOCUS, LANTERN_LINE, MAP, OBJ, PATHS, PEN, PLANT_SPOTS, PLOT, T, WEED_SPOTS,
     plotAt, plotCenter, plotOrigin, type ObjKind,
 } from './layout';
-import { FX_WATER, pt, sheetImg, type Pair } from './pixel/assets';
+import { FX_TEA, FX_WATER, pt, type Pair } from './pixel/assets';
+import { farmGround, seeded } from './pixel/ground';
 import { bug as bugCanvas } from './pixel/critters';
 import { NormalLightFilter, type PointLight } from './pixel/lightFilter';
-import { loveTreeSlots, type CorgiPose } from './pixel/art';
+import { loveTreeSlots, TEA_CUP, type CorgiPose } from './pixel/art';
 import { CorgiBrain, type CorgiAct } from './corgi';
 import { TiltShift } from './pixel/tiltShift';
 import { seasonIndex, tetDay, type DayWeather, type Weather } from './seasons';
@@ -62,6 +64,8 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ZOOM_MIN = 2, ZOOM_MAX = 6;
+const TEA_IDLE_PERIOD = 5.4;
+const FRUIT_GLOW_RADIUS = 30;
 const RAIN_RATE = 160; // vệt mưa mỗi giây (chỉ quanh khung nhìn)
 const TREE_AMBIENT_MOTES = 3;
 const TREE_MOTE_STYLES = [
@@ -74,18 +78,6 @@ type EdgeKind = 'tree' | 'pen' | 'field';
 type EdgeChip = { c: Container; icon: Sprite; arrow: Graphics; to: { x: number; y: number }; key: string };
 type Fm = Container & { fm?: Target };
 type TreeMote = { sprite: Sprite; x: number; y: number; phase: number; scale: number };
-
-// Số ngẫu nhiên có hạt giống (cỏ hoa, cây cối lần nào cũng y như nhau)
-function seeded(seed: number) {
-    return () => {
-        seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-// Vẫn giữ tên cũ: trang home gọi để vẽ sẵn hình nền (bầu trời, mây) cho ảnh polaroid nông trại
 
 // Chữ trong cảnh: mặc định font pixel VT323 (FmPixel, nạp ở pixelUi.ts) (khớp giao diện)
 function label(text: string, size: number, color: number, font = 'FmPixel', weight: '400' | '700' | '800' = '400') {
@@ -133,6 +125,8 @@ export class FarmScene {
     private decorOwned: Partial<Record<DecorId, boolean>> = {};
     private tree!: Container;
     private treeSprite!: Sprite;
+    private teaShop!: { c: Container; s: Sprite; steam: Sprite };
+    private teaPouredAt = -TEA_IDLE_PERIOD;
     private treeHearts: Sprite[] = [];
     private treeMotes: TreeMote[] = [];
     private treeMotePulse = { index: -1, amount: 0 };
@@ -144,7 +138,6 @@ export class FarmScene {
     private treeKey = '';
     private bloomHold = false; // trái tim thứ 6 vừa hái: giữ cây chưa nở cho tới lúc chạy cảnh nở hoa
     private bloomTl: gsap.core.Timeline | null = null;
-    private swing!: Sprite;
     private blades!: Sprite;
     private ducks: { s: Sprite; t: number; speed: number; rx: number; ry: number }[] = [];
     private zzz: Text[] = [];
@@ -340,65 +333,7 @@ export class FarmScene {
 
     // ---------------------------------------------------------------- mặt đất (nướng sẵn một tấm)
     private buildGround() {
-        const c = document.createElement('canvas');
-        c.width = MAP.w;
-        c.height = MAP.h;
-        const g = c.getContext('2d')!;
-        g.imageSmoothingEnabled = false;
-        const rand = seeded(20261206);
-        const grass = sheetImg('grass');
-        const PLAIN = [[16, 0], [32, 0], [16, 16], [32, 16], [16, 0], [32, 0]];
-        for (let y = 0; y < MAP.h; y += T) for (let x = 0; x < MAP.w; x += T) {
-            const k = rand();
-            const [sx, sy] = k < 0.06 ? [0, 16] : k < 0.1 ? [0, 0] : k < 0.13 ? [64, 16] : PLAIN[Math.floor(rand() * PLAIN.length)];
-            g.drawImage(grass, sx, sy, T, T, x, y, T, T);
-        }
-        // mặt đất đặc biệt: đường đất, sân quanh Cây Thương Thương, bãi chăn thả, nền ruộng
-        const mask = new Uint8Array(MAP.w * MAP.h);
-        const markRect = (x: number, y: number, w: number, h: number, v: number) => {
-            for (let j = Math.max(0, Math.floor(y)); j < Math.min(MAP.h, y + h); j++) for (let i = Math.max(0, Math.floor(x)); i < Math.min(MAP.w, x + w); i++) mask[j * MAP.w + i] = v;
-        };
-        const markEll = (cx: number, cy: number, rx: number, ry: number, v: number) => {
-            for (let j = Math.floor(cy - ry); j <= cy + ry; j++) for (let i = Math.floor(cx - rx); i <= cx + rx; i++) {
-                if (i < 0 || j < 0 || i >= MAP.w || j >= MAP.h) continue;
-                if (((i - cx) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1) mask[j * MAP.w + i] = v;
-            }
-        };
-        PATHS.forEach(([x, y, w, h]) => markRect(x * T, y * T, w * T, h * T, 1));
-        markEll(OBJ.tree.x, OBJ.tree.y - 6, 54, 26, 1);
-        markEll(OBJ.house.x, OBJ.house.y + 4, 44, 14, 1);
-        markRect(FIELD.x - 6, FIELD.y - 6, FIELD_SIZE + 12, FIELD_SIZE + 12, 2);
-        markRect(PEN.x - PEN.rx - 4, PEN.y - PEN.ry - 4, PEN.rx * 2 + 8, PEN.ry * 2 + 8, 3);
-        const img = g.getImageData(0, 0, MAP.w, MAP.h);
-        const d = img.data;
-        const COL: Record<number, [string, string]> = { 1: ['#ecd6a6', '#d8b987'], 2: ['#9cc46a', '#86b05a'], 3: ['#c4d77c', '#a9c06a'] };
-        const rgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-        const cols = Object.fromEntries(Object.entries(COL).map(([k, [a, b]]) => [k, [rgb(a), rgb(b)]])) as Record<number, number[][]>;
-        for (let j = 0; j < MAP.h; j++) for (let i = 0; i < MAP.w; i++) {
-            const v = mask[j * MAP.w + i];
-            if (!v) continue;
-            const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => mask[(j + dy) * MAP.w + i + dx] !== v);
-            const speck = v !== 2 && ((i * 7 + j * 13) % 23 === 0 || (i * 3 + j * 5) % 41 === 0);
-            const [a, b] = cols[v];
-            const col = edge || speck ? b : a;
-            if (v === 2 && !edge) continue; // nền ruộng: chỉ viền cỏ đậm, giữa để cỏ (ô ruộng tự vẽ đất)
-            const k = (j * MAP.w + i) * 4;
-            d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2];
-        }
-        g.putImageData(img, 0, 0);
-        // hoa cỏ nhỏ rải rác trên cỏ
-        for (let n = 0; n < 520; n++) {
-            const x = Math.floor(rand() * MAP.w), y = Math.floor(rand() * MAP.h);
-            if (mask[y * MAP.w + x]) continue;
-            const k = rand();
-            if (k < 0.5) { g.fillStyle = '#7fb35e'; g.fillRect(x, y, 1, 2); g.fillRect(x + 2, y + 1, 1, 2); g.fillStyle = '#a7d27a'; g.fillRect(x + 1, y - 1, 1, 3); }
-            else {
-                g.fillStyle = ['#ffffff', '#ffe27a', '#ffc2d4', '#cbbcff'][Math.floor(rand() * 4)];
-                g.fillRect(x, y, 1, 1); g.fillRect(x - 1, y + 1, 3, 1); g.fillRect(x, y + 2, 1, 1);
-                g.fillStyle = '#f2a33a'; g.fillRect(x, y + 1, 1, 1);
-            }
-        }
-        const t = Texture.from(c);
+        const t = Texture.from(farmGround());
         t.source.scaleMode = 'nearest';
         this.ground = new Sprite(t);
         this.ground.eventMode = 'none';
@@ -446,7 +381,7 @@ export class FarmScene {
             this.windowGlows.push({ s: g, x: O.house.x + dx, y: O.house.y + dy });
         }
         const barn = this.place('barn', O.barn.x, O.barn.y, { kind: 'barn' });
-        const kho = label('KHO', 10, 0x7a4a2a);
+        const kho = label(BARN.sign, 10, 0x7a4a2a);
         kho.position.set(0, -50);
         barn.c.addChild(kho);
         for (const dx of [-26, 26]) {
@@ -462,13 +397,13 @@ export class FarmScene {
         this.top.addChild(this.boardBang);
         void board;
         const shop = this.place('shop', O.shop.x, O.shop.y, { kind: 'shop' });
-        const shopLbl = label('Cửa hàng', 6.5, 0x7a4a2a);
+        const shopLbl = label(SHOP.title, 6.5, 0x7a4a2a);
         shopLbl.position.set(0, -43.5);
         shop.c.addChild(shopLbl);
         const mb = this.place('mailbox', O.mailbox.x, O.mailbox.y, { kind: 'mailbox' });
         this.mailbox = mb.s;
         const sign = this.place('sign', O.sign.x, O.sign.y, { kind: 'sign' });
-        const signLbl = label('Nông trại của bé Trăm', 7, 0x7a4a2a, 'Dancing Script', '700');
+        const signLbl = label(SIGN, 7, 0x7a4a2a);
         signLbl.position.set(0, -17);
         signLbl.scale.set(Math.min(1, 54 / signLbl.width));
         sign.c.addChild(signLbl);
@@ -484,9 +419,7 @@ export class FarmScene {
             h.visible = false;
             this.treeHearts.push(h);
         });
-        this.swing = this.lit(pt('swing'), this.tree, -22, -30, [0.5, 0]);
-        this.swing.visible = false;
-        this.treeFruitGlow = this.glowSprite(0xff9cb8, 30);
+        this.treeFruitGlow = this.glowSprite(0xff9cb8, FRUIT_GLOW_RADIUS);
         this.treeFruit = this.lit(pt('heart-fruit'), this.tree, 8, -30, [0.5, 0]);
         this.buildTreeMotes();
         this.treeBubble = this.makeBubble('drop');
@@ -495,6 +428,13 @@ export class FarmScene {
         // đồ trang trí (ẩn cho tới khi mua)
         this.scarecrow = this.place('scarecrow', O.scarecrow.x, O.scarecrow.y, { kind: 'scarecrow' }).s;
         this.place('bench', O.bench.x, O.bench.y, { kind: 'bench', tap: false });
+        const teaShop = this.place('tea-shop-idle', O.teaShop.x, O.teaShop.y, { kind: 'teaShop' });
+        const steam = new Sprite(pt('fx-tea-0').d);
+        steam.anchor.set(FX_TEA.pivot[0] / FX_TEA.w, FX_TEA.pivot[1] / FX_TEA.h);
+        steam.position.set(...TEA_CUP);
+        teaShop.c.addChild(steam);
+        teaShop.c.visible = false;
+        this.teaShop = { ...teaShop, steam };
         this.place('arch', O.arch.x, O.arch.y, { kind: 'arch', tap: false });
         const wm = this.place('windmill', O.windmill.x, O.windmill.y, { kind: 'windmill' });
         this.blades = this.lit(pt('windmill-blades'), wm.c, 0, -47, [0.5, 0.5]);
@@ -503,7 +443,9 @@ export class FarmScene {
         pond.s.anchor.set(0.5);
         this.twins.get(pond.s)?.anchor.set(0.5);
         pond.c.zIndex = O.pond.y - 30;
-        for (const [x, y] of [[-26, 2], [24, -8], [8, 12]] as const) this.lit(pt('lily'), pond.c, x, y, [0.5, 0.5]);
+        for (const [x, y, bloom] of [[-26, 2, true], [24, -8, false], [8, 12, true]] as const) {
+            this.lit(pt(bloom ? 'lily-bloom' : 'lily'), pond.c, x, y, [0.5, 0.5]);
+        }
         // trứng màu: cá koi thỉnh thoảng nổi lên, chạm trúng lúc đó → mặt nước gợn hình trái tim
         this.koi = new Container() as Container & { fm?: Target };
         this.koi.fm = { kind: 'koi' };
@@ -752,6 +694,7 @@ export class FarmScene {
         show('lanterns', !!s.decor.lanterns);
         show('fence', !!s.decor.fence);
         show('fence2', !!s.decor.fence);
+        this.teaShop.c.visible = !!s.decor.swing;
         this.syncCorgi();
         // trứng màu: bù nhìn mặc đồ theo mùa, góc Mèo Mun, đèn lồng 06:06, Tết
         const acc = (['beanie', 'mai'] as const)[this.capturedSeason ?? seasonIndex()] ?? 'none';
@@ -762,7 +705,6 @@ export class FarmScene {
         const tet = tetDay() >= 0;
         if (tet !== this.tet) { this.tet = tet; if (this.corgi) this.corgi.skin = tet ? '-lion' : ''; }
         this.objs.get('coop')!.visible = s.animals.some((a) => a.kind === 'chicken') || s.level >= ANIMALS.chicken.level;
-        this.swing.visible = !!s.decor.swing;
 
         // Cây Thương Thương
         const done = s.tree.picked >= TREE.hearts && !this.bloomHold;
@@ -934,11 +876,11 @@ export class FarmScene {
         const lamp = clamp((0.8 - day) / 0.55, 0, 1);
         const wx = this.dayWeather === 'rain' ? [0.72, 0.76, 0.86] : this.dayWeather === 'cloudy' ? [0.86, 0.88, 0.93] : [1, 1, 1];
         const amb = [0, 1, 2].map((k) => {
-            const n = [0.3, 0.34, 0.58][k], d = [0.84, 0.84, 0.82][k], ds = [0.9, 0.72, 0.66][k];
+            const n = [0.3, 0.34, 0.58][k], d = [0.84, 0.84, 0.82][k], ds = [0.85, 0.72, 0.77][k];
             return mix(mix(n, d, day), ds, dusk * 0.55) * mix(1, wx[k], day);
         }) as [number, number, number];
         const sunK = this.dayWeather === 'sunny' ? 1 : this.dayWeather === 'cloudy' ? 0.45 : 0.15;
-        const sun = [0, 1, 2].map((k) => (day * [0.2, 0.19, 0.15][k] + dusk * [0.26, 0.12, 0.03][k]) * sunK) as [number, number, number];
+        const sun = [0, 1, 2].map((k) => (day * [0.2, 0.19, 0.15][k] + dusk * [0.12, 0.07, 0.03][k]) * sunK) as [number, number, number];
         const a = Math.PI * (1 - this.sunT);
         const dir: [number, number, number] = [Math.cos(a) * 0.85, -0.45 - Math.sin(a) * 0.3, 0.45 + Math.sin(a) * 0.35];
 
@@ -958,8 +900,9 @@ export class FarmScene {
         for (const g of this.windowGlows) add(g.x, g.y + 6, 40, 0.6 * lamp * flick, [1, 0.78, 0.45]);
         if (this.decorOwned.lanterns) for (const [k, l] of this.lanterns.entries()) add(l.x, l.y, 26 + this.lanternBoost[k].v * 10, 0.75 * lamp + this.lanternBoost[k].v * 0.9, [((l.tint >> 16) & 255) / 255, ((l.tint >> 8) & 255) / 255, (l.tint & 255) / 255]);
         if (this.decorOwned.xmas) add(OBJ.xmas.x, OBJ.xmas.y - 28, 40, (0.8 * lamp + 0.1) * (0.8 + Math.sin(this.t * 3) * 0.2), [1, 0.86, 0.55]);
-        if (this.state?.tree.ready) add(OBJ.tree.x + 8, OBJ.tree.y - 22, 34, 0.55 + lamp * 0.4, [1, 0.5, 0.7]);
+        if (this.state?.tree.ready) add(OBJ.tree.x + 8, OBJ.tree.y - 22, 34, 0.22 + lamp * 0.28, [1, 0.56, 0.72]);
         add(OBJ.shop.x, OBJ.shop.y - 14, 34, 0.6 * lamp, [1, 0.8, 0.5]);
+        if (this.decorOwned.swing) add(OBJ.teaShop.x + 8, OBJ.teaShop.y - 19, 27, 0.46 * lamp, [1, 0.74, 0.58]);
         lights.sort((p, q) => p.d - q.d);
 
         this.light.update({ screen: [W, H], ambient: amb, sunDir: dir, sunColor: sun, lights });
@@ -1753,6 +1696,29 @@ export class FarmScene {
         this.fireworks.emit(o.x + rnd(-110, 110), o.y - rnd(70, 120), calm ? 14 : 30);
     }
 
+    pourTea() {
+        if (!this.teaShop.c.visible || this.t - this.teaPouredAt < FX_TEA.frames / FX_TEA.fps) return false;
+        this.teaPouredAt = this.t;
+        return true;
+    }
+
+    private updateTeaShop() {
+        const { c, s, steam } = this.teaShop;
+        if (!c.visible) return;
+        const calm = reducedMotion();
+        const sincePour = this.t - this.teaPouredAt;
+        const smiling = sincePour < 1.15;
+        const blinking = !calm && this.t % 4.6 > 4.45;
+        this.setPair(s, pt(smiling ? 'tea-shop-smile' : blinking ? 'tea-shop-blink' : 'tea-shop-idle'));
+
+        const frame = calm ? 8 : Math.floor((sincePour % TEA_IDLE_PERIOD) * FX_TEA.fps);
+        steam.visible = frame < FX_TEA.frames;
+        if (steam.visible) {
+            steam.alpha = calm ? 0.6 : 0.9;
+            steam.texture = pt(`fx-tea-${frame}`).d;
+        }
+    }
+
     // ---------------------------------------------------------------- vòng lặp
     update(dt: number) {
         const sec = dt / 1000;
@@ -1784,15 +1750,15 @@ export class FarmScene {
         this.plots.forEach((p) => p.update(dt, this.ui.waterMode));
         this.animals.forEach((a) => a.update(dt));
 
-        // cối xay gió, xích đu, vịt, Kabigon, cây thông
+        // cối xay gió, vịt, Kabigon, cây thông
         this.blades.rotation += sec * (0.9 + this.windBoost);
         this.windBoost = Math.max(0, this.windBoost - sec * this.windBoost * 0.6 - sec * 0.2);
         if (this.scarecrowWinkUntil && this.t > this.scarecrowWinkUntil) { this.scarecrowWinkUntil = 0; this.setPair(this.scarecrow, pt(`scarecrow-${this.scarecrowAcc}`)); }
         this.updateKoi(sec);
+        this.updateTeaShop();
         this.updateCorgiSecrets(sec);
         this.updateFireworks(sec);
         if (this.catNook.cat.visible) this.setPair(this.catNook.catSprite, pt(Math.sin(this.t * 1.1) > 0 ? 'cat-walk' : 'cat-stand'));
-        this.swing.rotation = Math.sin(this.t * 1.6) * 0.12;
         if (this.seasonal.balloons) { this.seasonal.balloons.rotation = Math.sin(this.t * 1.1) * 0.04; this.seasonal.balloons.y = Math.round(Math.sin(this.t * 1.7) * 1.2); }
         for (const d of this.ducks) {
             d.t += d.speed * sec;
@@ -1809,13 +1775,14 @@ export class FarmScene {
         this.setPair(this.xmas, pt(`xmas-${Math.floor(this.t * 4) % 8}`));
         // trái tim trên Cây Thương Thương
         this.updateTreeMotes();
-        this.treeHearts.forEach((h, k) => { if (h.visible) h.rotation = Math.sin(this.t * 1.7 + k * 1.9) * 0.07; });
+        const calm = reducedMotion();
+        this.treeHearts.forEach((h, k) => { if (h.visible) h.rotation = calm ? 0 : Math.sin(this.t * 1.7 + k * 1.9) * 0.07; });
         if (this.treeFruit.visible) {
-            this.treeFruit.rotation = Math.sin(this.t * 2.2) * 0.1;
-            const k = 0.5 + 0.5 * Math.sin(this.t * 3);
+            this.treeFruit.rotation = calm ? 0 : Math.sin(this.t * 2.2) * 0.1;
+            const pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(this.t * 3);
             this.treeFruitGlow.position.set(OBJ.tree.x + 8, OBJ.tree.y - 22);
-            this.treeFruitGlow.alpha = Math.min(1, 0.5 + k * 0.4 + this.treeGreet.v * 0.5);
-            this.treeFruitGlow.scale.set(1 + this.treeGreet.v * 0.35);
+            this.treeFruitGlow.alpha = 0.32 + pulse * 0.18 + this.treeGreet.v * 0.25;
+            this.treeFruitGlow.scale.set((FRUIT_GLOW_RADIUS / 128) * (1 + this.treeGreet.v * 0.35));
             this.treeFruitGlow.visible = true;
         }
         this.treeBubble.position.set(OBJ.tree.x + 26, Math.round(OBJ.tree.y - 78 + Math.sin(this.t * 3) * 1.5));
@@ -2104,7 +2071,9 @@ export class FarmScene {
         this.animals.forEach((a) => a.destroy());
         for (const e of [this.dust, this.drops, this.leaves, this.sparks, this.hearts, this.petals, this.fireflies, this.weather, this.weatherPetals, this.rain, this.secretPetals, this.fireworks]) e.destroy();
         this.nroot.destroy({ children: true });
+        const groundTexture = this.ground.texture;
         this.view.destroy({ children: true });
+        groundTexture.destroy(true);
         this.rt.destroy(true);
     }
 }

@@ -503,6 +503,10 @@
 .fm-code-input::placeholder { text-transform: none; letter-spacing: 0; color: #b39a84; }
 .fm-screen .fm-code-input:focus-visible { --fr: var(--ui-panel-butter); }
 
+/* ---- Túi hạt giống: số hạt được tặng (gieo miễn phí) ---- */
+.fm-seed { position: relative; }
+.fm-seed-gift { position: absolute; top: -6px; right: -6px; background: #ff8fb1; color: #fff; }
+
 /* chấm đỏ "!" theo lưới điểm ảnh: vuông vức, không bo tròn */
 .fm-screen .fm-dot { border-radius: 0; border-width: var(--u); width: calc(var(--u) * 9); height: calc(var(--u) * 9); box-shadow: 0 var(--u) 0 #5b3f45; }
 .fm-screen .fm-tab > .fm-dot { top: calc(var(--u) * -1); right: calc(var(--u) * -3); }

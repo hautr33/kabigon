@@ -11,7 +11,7 @@ import { weatherToday } from '../store';
 import { useFarm } from '../store';
 import { BookIcon } from './Panels';
 
-export const TOOL_ORDER: ToolId[] = ['hand', 'hoe', 'seed', 'water', 'glove', 'fertilizer'];
+export const TOOL_ORDER: ToolId[] = ['pointer', 'hand', 'hoe', 'seed', 'water', 'glove', 'fertilizer'];
 export type MenuId = 'orders' | 'barn' | 'shop' | 'mail' | 'book';
 
 // ---------------- Thanh trên: cấp độ · xu · tim · nhạc · zoom ----------------

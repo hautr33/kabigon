@@ -1,6 +1,6 @@
 // In dòng để dán vào GIFT_CODES (src/themes/03-nong-trai/data.ts).
 // Dùng: npm run giftcode -- MAQUA coins=200 hearts=3 fertilizer=5 strawberry=10
-// Khoá khác coins / hearts / fertilizer là nông sản (ItemId: radish, strawberry, egg, koi...).
+// seed:<cây>=n là hạt giống vào túi (gieo miễn phí). Khoá khác coins / hearts / fertilizer là nông sản vào Kho (ItemId: radish, egg, koi...).
 // Chuẩn hoá + SALT phải khớp src/themes/03-nong-trai/giftCode.ts.
 import { createHash } from 'node:crypto';
 
@@ -13,15 +13,18 @@ if (!code) {
     console.error('Dùng: npm run giftcode -- MAQUA coins=200 hearts=3 fertilizer=5');
     process.exit(1);
 }
-const gift = {}, items = {};
+const gift = {}, items = {}, seeds = {};
 for (const kv of rest) {
     const [k, v] = kv.split('=');
-    if (!/^[a-z]+$/.test(k ?? '') || !(Number(v) >= 1)) {
-        console.error(`Phần thưởng không hợp lệ: ${kv} (dạng ten=số, số ≥ 1)`);
+    if (!/^(seed:)?[a-z]+$/.test(k ?? '') || !(Number(v) >= 1)) {
+        console.error(`Phần thưởng không hợp lệ: ${kv} (dạng ten=số hoặc seed:cay=số, số ≥ 1)`);
         process.exit(1);
     }
-    (['coins', 'hearts', 'fertilizer'].includes(k) ? gift : items)[k] = Math.floor(Number(v));
+    const n = Math.floor(Number(v));
+    if (k.startsWith('seed:')) seeds[k.slice(5)] = n;
+    else (['coins', 'hearts', 'fertilizer'].includes(k) ? gift : items)[k] = n;
 }
+if (Object.keys(seeds).length) gift.seeds = seeds;
 if (Object.keys(items).length) gift.items = items;
 if (!Object.keys(gift).length) {
     console.error('Cần ít nhất một phần thưởng, vd coins=200');

@@ -9,7 +9,7 @@ export type ItemId = CropId | ProductId | FishId;
 export type AnimalKind = 'chicken' | 'cow' | 'sheep';
 export type DecorId = 'scarecrow' | 'fence' | 'lanterns' | 'swing' | 'doghouse' | 'windmill' | 'bench' | 'pond' | 'kabigon' | 'arch'
     | 'xmas' | 'mai' | 'balloons' | 'bike' | 'hammock' | 'telescope'; // đồ trang trí theo mùa
-export type ToolId = 'hand' | 'hoe' | 'seed' | 'water' | 'glove' | 'fertilizer';
+export type ToolId = 'pointer' | 'hand' | 'hoe' | 'seed' | 'water' | 'glove' | 'fertilizer';
 export type NpcId = 'bear' | 'rabbit' | 'cat' | 'duck' | 'corgi' | 'kabigon';
 
 // ---------------- Cây trồng ----------------
@@ -142,6 +142,8 @@ export const DECOR_ORDER: DecorId[] = [
 // ---------------- Vật phẩm ----------------
 // Phân bón: cây đang lớn rút ngắn một nửa thời gian còn lại
 export const FERTILIZER = { price: 30, level: 3, factor: 0.5, start: 3 };
+// Được mùa: mỗi lần hái có tỉ lệ nhận gấp đôi nông sản (XP không đổi). Đổi chance → chạy lại pacing.test.ts
+export const BUMPER = { chance: 0.1, factor: 2 };
 export const WINDMILL_FACTOR = 0.9;
 
 // ---------------- Ô đất ----------------
@@ -226,12 +228,25 @@ export const STREAK_GIFTS: StreakGift[] = [
 
 // ---------------- Mã quà (gift code): mỗi mã đổi được 1 lần cho mỗi bản lưu ----------------
 // Repo công khai nên KHÔNG ghi mã gốc ở đây — chỉ ghi hash SHA-256 (xem giftCode.ts).
-// Thêm mã: `npm run giftcode -- MAQUA coins=200 hearts=3 fertilizer=5 strawberry=10` rồi dán dòng in ra vào bảng dưới.
-// Nông sản ghi theo ItemId (cây trồng, egg / milk / wool, perch / carp / koi) — sai tên thì typecheck báo lỗi.
-export type GiftCodeReward = StreakGift & { items?: Partial<Record<ItemId, number>> };
+// Thêm mã: `npm run giftcode -- MAQUA coins=200 hearts=3 fertilizer=5 seed:radish=16 strawberry=10` rồi dán dòng in ra vào bảng dưới.
+// seeds: hạt giống vào túi, gieo miễn phí (vẫn cần đủ cấp / đúng mùa của cây) · items: nông sản vào Kho (ItemId).
+// Sai tên cây / nông sản thì typecheck báo lỗi.
+export type GiftCodeReward = StreakGift & { seeds?: Partial<Record<CropId, number>>; items?: Partial<Record<ItemId, number>> };
 export const GIFT_CODES: Record<string, GiftCodeReward> = {
-    '32e7df7f205ffa6f3c400953e240086989bcdb3045de817dde39fe1980335631': { coins: 400, items: { radish: 16, carrot: 16, rice: 16, corn: 16 } },
+    '32e7df7f205ffa6f3c400953e240086989bcdb3045de817dde39fe1980335631': { coins: 400, seeds: { radish: 16, carrot: 16, rice: 16, corn: 16 } },
 };
+
+// ---------------- Côn trùng đêm: trời tối (không mưa) bay khắp nông trại, chạm để bắt lấy xu ----------------
+//   weight: độ hay gặp · coins: [ít nhất, nhiều nhất] (+ cấp hiện tại) · heart: tỉ lệ cho 1 tim thay vì xu
+export type NightBugId = 'firefly' | 'luna' | 'rosy' | 'star';
+export const NIGHT_BUGS: Record<NightBugId, { weight: number; coins: [number, number]; xp: number; heart?: number; glow: number }> = {
+    firefly: { weight: 45, coins: [3, 6], xp: 1, glow: 0xe9ff8a },
+    luna: { weight: 25, coins: [6, 10], xp: 1, glow: 0xb8f0c8 },
+    rosy: { weight: 22, coins: [8, 12], xp: 2, glow: 0xffb3cf },
+    star: { weight: 8, coins: [20, 30], xp: 3, heart: 0.25, glow: 0xfff6b0 },
+};
+export const NIGHT_BUG_ORDER: NightBugId[] = ['firefly', 'luna', 'rosy', 'star'];
+export const NIGHT_BUG_SPAWN = { every: [5, 10] as [number, number], max: 6 }; // giây giữa hai con · số con cùng lúc
 
 // ---------------- Bộ sưu tập: thu hoạch / thu đủ số lượng mỗi loại → nhận tim ----------------
 export const MEDALS = [{ n: 25, hearts: 1 }, { n: 100, hearts: 2 }, { n: 300, hearts: 4 }];

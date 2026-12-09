@@ -8,7 +8,7 @@ import type { Metrics } from '../../core/metrics';
 import { reducedMotion } from '../../core/motion';
 import { tex } from '../../core/pixi/art';
 import { Emitter } from '../../core/pixi/particles';
-import { ANIMALS, CROPS, PLOT_COSTS, SECRETS, START_PLOTS, TREE, type DecorId, type SecretId } from './data';
+import { ANIMALS, CROPS, NIGHT_BUGS, NIGHT_BUG_ORDER, NIGHT_BUG_SPAWN, PLOT_COSTS, SECRETS, START_PLOTS, TREE, type DecorId, type NightBugId, type SecretId } from './data';
 import { NIGHT_LIGHT_THRESHOLD, dayKey, hourOfDay } from './clock';
 import { qaHas } from '../../core/qa';
 import {
@@ -31,15 +31,20 @@ import { animalStatus, stageOf, type Animal, type FarmState, type Plot } from '.
 
 export type Target = { kind: ObjKind | 'animal' | 'corgi' | 'mascot' | 'koi' | 'cat' | 'catStash'; id?: number };
 export type SceneEvents = {
-    plotDown: (i: number, sx: number, sy: number) => void; // bấm xuống một ô đất
+    plotDown?: (i: number, sx: number, sy: number) => void; // bấm xuống một ô đất
     plotDrag: (i: number, sx: number, sy: number) => void; // kéo qua ô đất khác (áp dụng công cụ hàng loạt)
     tap: (t: Target, sx: number, sy: number) => void; // chạm vào nhà cửa / vật nuôi / cây
     hover: (h: { plot?: number; target?: Target; sx: number; sy: number } | null) => void;
     butterfly: (sx: number, sy: number, gold: boolean) => void;
+    nightBug?: (sx: number, sy: number, kind: NightBugId) => void; // bắt côn trùng đêm (trang Ghé thăm không có)
     secret: (id: SecretId) => void; // trứng màu tự xảy ra trong cảnh (đèn lồng 06:06, pháo hoa giao thừa)
 };
 /** Corgi đang làm gì: đi dạo · trốn mưa ló mũi · nằm ngửa đòi gãi bụng */
 export type CorgiMode = 'walk' | 'peek' | 'belly';
+export type FarmSceneState = Pick<FarmState, 'plots' | 'animals' | 'decor' | 'level'> & {
+    tree: Pick<FarmState['tree'], 'picked' | 'ready'>;
+    secrets?: FarmState['secrets'];
+};
 export type SceneUi = {
     tutorial: { plot?: number; obj?: ObjKind } | null; // chỗ cần chỉ mũi tên hướng dẫn
     ordersReady: boolean; // có đơn hàng giao được → bảng nhấp nháy dấu "!"
@@ -153,6 +158,9 @@ export class FarmScene {
     private mascot!: Walker;
     private butterflies: { s: Sprite; t: number; dur: number; from: { x: number; y: number }; to: { x: number; y: number }; amp: number; gold: boolean; caught: boolean }[] = [];
     private nextButterfly = rnd(20, 35);
+    // côn trùng đêm: hình + quầng sáng ở lớp glow (tự sáng), vùng bấm vô hình ở lớp objects
+    private nightBugs: { kind: NightBugId; s: Sprite; halo: Sprite; hit: Container; t: number; dur: number; from: { x: number; y: number }; to: { x: number; y: number }; loop: number; ph: number; caught: boolean }[] = [];
+    private nextNightBug = rnd(1, 3);
 
     private dust: Emitter;
     private drops: Emitter;
@@ -198,7 +206,7 @@ export class FarmScene {
     private tweens: gsap.core.Animation[] = [];
     private treeGreet = { v: 0 }; // 0..1: quầng sáng quả tim ấm thêm khi vừa tới cây (greetTree)
     private ui: SceneUi = { tutorial: null, ordersReady: false, unread: false, canWaterTree: false, hoverPlot: null, waterMode: false };
-    private state: FarmState | null = null;
+    private state: FarmSceneState | null = null;
     private now = Date.now();
 
     // con trỏ
@@ -207,7 +215,7 @@ export class FarmScene {
     private pinch: { d: number; s: number; mx: number; my: number; cx: number; cy: number } | null = null;
     private lastHover = '';
 
-    constructor(private m: Metrics, private ev: SceneEvents, private renderer: Renderer) {
+    constructor(private m: Metrics, private ev: SceneEvents, private renderer: Renderer, private capturedSeason?: number) {
         this.lite = Math.min(m.W, m.H) < 560 || qaHas('farmlite'); // ?farmlite (dev / QA): ép chế độ máy yếu
         this.rt = RenderTexture.create({ width: m.W, height: m.H, resolution: renderer.resolution });
         this.light = new NormalLightFilter(this.rt);
@@ -692,11 +700,11 @@ export class FarmScene {
     }
 
     // ---------------------------------------------------------------- đồng bộ với trạng thái game
-    sync(s: FarmState, now: number, ui: SceneUi) {
+    sync(s: FarmSceneState, now: number, ui: SceneUi) {
         this.state = s;
         this.now = now;
         this.ui = ui;
-        const firstLocked = s.plots.findIndex((p) => p.s === 'locked');
+        const firstLocked = this.ev.plotDown ? s.plots.findIndex((p) => p.s === 'locked') : -1;
         s.plots.forEach((p, i) => this.plots[i].render(p, now, i === firstLocked ? nextCost(i) : null));
 
         // vật nuôi
@@ -724,10 +732,10 @@ export class FarmScene {
         show('fence2', !!s.decor.fence);
         this.syncCorgi();
         // trứng màu: bù nhìn mặc đồ theo mùa, góc Mèo Mun, đèn lồng 06:06, Tết
-        const acc = (['beanie', 'mai'] as const)[seasonIndex()] ?? 'none';
+        const acc = (['beanie', 'mai'] as const)[this.capturedSeason ?? seasonIndex()] ?? 'none';
         if (acc !== this.scarecrowAcc) { this.scarecrowAcc = acc; this.scarecrowWinkUntil = 0; this.setPair(this.scarecrow, pt(`scarecrow-${acc}`)); }
-        this.catNook.stash.visible = s.secrets.cat >= SECRETS.catTreats && !s.secrets.found.cat;
-        this.catNook.cat.visible = !!s.secrets.found.cat;
+        this.catNook.stash.visible = !!s.secrets && s.secrets.cat >= SECRETS.catTreats && !s.secrets.found.cat;
+        this.catNook.cat.visible = !!s.secrets?.found.cat;
         this.checkLanterns();
         const tet = tetDay() >= 0;
         if (tet !== this.tet) { this.tet = tet; if (this.corgi) this.corgi.skin = tet ? '-lion' : ''; }
@@ -757,7 +765,7 @@ export class FarmScene {
 
     // ---------------------------------------------------------------- Cây Thương Thương: tán theo mùa, nở hoa
     private setTree(bloom: boolean) {
-        const key = `tree-${seasonIndex()}${bloom ? '-bloom' : ''}`;
+        const key = `tree-${this.capturedSeason ?? seasonIndex()}${bloom ? '-bloom' : ''}`;
         if (key === this.treeKey) return;
         this.treeKey = key;
         this.setPair(this.treeSprite, pt(key));
@@ -1113,6 +1121,7 @@ export class FarmScene {
     }
 
     private onDown = (e: FederatedPointerEvent) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return; // chuột phải: huỷ chọn dụng cụ (FarmGame), không dùng lên ô đất
         this.lastInput = this.t;
         this.pointers.set(e.pointerId, { x: e.global.x, y: e.global.y });
         this.vel = { x: 0, y: 0 };
@@ -1136,7 +1145,7 @@ export class FarmScene {
         const target = this.findTarget(e);
         if (target) { this.press = { kind: 'obj', ...base, target }; return; }
         const i = this.plotUnder(e.global.x, e.global.y);
-        if (i !== null) {
+        if (this.ev.plotDown && i !== null) {
             this.press = { kind: 'tool', applied: new Set([i]) };
             this.ev.plotDown(i, e.global.x, e.global.y);
             return;
@@ -1554,6 +1563,7 @@ export class FarmScene {
 
         this.updateButterflies(sec);
         this.updateMoths();
+        this.updateNightBugs(sec);
         this.updateArrow();
         this.updateHighlight();
         this.updateEdges();
@@ -1607,6 +1617,74 @@ export class FarmScene {
             );
             moth.texture = Math.floor(this.t * 10 + i) % 2 ? open : folded;
         }
+    }
+
+    private updateNightBugs(sec: number) {
+        const night = this.day < NIGHT_LIGHT_THRESHOLD && this.dayWeather !== 'rain';
+        if (night && this.ev.nightBug) {
+            this.nextNightBug -= sec;
+            if (this.nextNightBug <= 0) {
+                if (this.nightBugs.length < NIGHT_BUG_SPAWN.max) this.spawnNightBug();
+                this.nextNightBug = rnd(...NIGHT_BUG_SPAWN.every);
+            }
+        }
+        for (let k = this.nightBugs.length - 1; k >= 0; k--) {
+            const b = this.nightBugs[k];
+            b.t += sec;
+            const f = b.t / b.dur;
+            if (f >= 1) { b.s.destroy(); b.halo.destroy(); b.hit.destroy(); this.nightBugs.splice(k, 1); continue; }
+            // trôi chậm qua khung nhìn, lượn vòng nhỏ; vừa hiện / sắp đi thì mờ dần
+            const x = b.from.x + (b.to.x - b.from.x) * f + Math.cos(b.t * 1.3 + b.ph) * b.loop;
+            const y = b.from.y + (b.to.y - b.from.y) * f + Math.sin(b.t * 2.1 + b.ph) * b.loop * 0.6;
+            const fade = b.caught ? 1 - f : Math.min(1, b.t / 1.2, (b.dur - b.t) / 1.2);
+            b.s.position.set(Math.round(x), Math.round(y));
+            b.s.texture = pt(`night-${b.kind}-${Math.floor(b.t * (b.caught ? 16 : 8) + b.ph) % 2 ? 'open' : 'folded'}`).d;
+            b.s.alpha = fade;
+            b.halo.position.set(x, y + 1);
+            b.halo.alpha = fade * (0.45 + Math.sin(b.t * 3 + b.ph) * 0.2);
+            b.hit.position.set(x, y);
+        }
+    }
+
+    // Côn trùng đêm bay qua chỗ bé đang xem; chạm để bắt
+    spawnNightBug(kind = this.pickNightBug()) {
+        const v = this.viewRect();
+        const left = Math.random() < 0.5;
+        const y0 = v.y + v.h * rnd(0.2, 0.75);
+        const from = { x: left ? v.x - 16 : v.x + v.w + 16, y: y0 };
+        const to = { x: left ? v.x + v.w + 16 : v.x - 16, y: y0 + rnd(-50, 50) };
+        const s = new Sprite(pt(`night-${kind}-open`).d);
+        s.anchor.set(0.5);
+        const halo = this.glowSprite(NIGHT_BUGS[kind].glow, kind === 'firefly' ? 22 : 18);
+        this.glow.addChild(s);
+        const hit = new Container();
+        hit.eventMode = 'static';
+        hit.cursor = 'pointer';
+        hit.hitArea = new Rectangle(-11, -10, 22, 20);
+        hit.zIndex = 5000;
+        const b = { kind, s, halo, hit, t: 0, dur: rnd(22, 32), from, to, loop: rnd(6, 14), ph: Math.random() * 6, caught: false };
+        hit.on('pointerdown', (e: FederatedPointerEvent) => {
+            e.stopPropagation();
+            if (b.caught) return;
+            b.caught = true;
+            this.sparks.cfg.tint = [NIGHT_BUGS[kind].glow, 0xffffff, 0xffe066];
+            this.sparks.emit(s.x, s.y, 16);
+            this.ev.nightBug?.(e.global.x, e.global.y, kind);
+            b.from = { x: s.x, y: s.y };
+            b.to = { x: s.x + (Math.random() < 0.5 ? -1 : 1) * 90, y: s.y - 130 };
+            b.t = 0;
+            b.dur = 1.4;
+            b.loop = 2;
+            hit.eventMode = 'none';
+        });
+        this.objects.addChild(hit);
+        this.nightBugs.push(b);
+    }
+
+    private pickNightBug(): NightBugId {
+        let r = Math.random() * NIGHT_BUG_ORDER.reduce((n, k) => n + NIGHT_BUGS[k].weight, 0);
+        for (const k of NIGHT_BUG_ORDER) { r -= NIGHT_BUGS[k].weight; if (r < 0) return k; }
+        return 'firefly';
     }
 
     private updateButterflies(sec: number) {

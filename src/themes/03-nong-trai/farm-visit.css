@@ -1,0 +1,109 @@
+.fv-page {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    padding: 18px;
+    background: linear-gradient(155deg, #e7ecd6, #f8e3d9);
+    color: #4b3540;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+
+.fv-page.fv-visiting {
+    place-items: start;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+}
+
+.fv-card,
+.fv-scene-status {
+    z-index: 1;
+    width: min(100%, 390px);
+    box-sizing: border-box;
+    padding: clamp(14px, 3vw, 24px);
+    max-height: calc(100dvh - 36px);
+    overflow: auto;
+    border: 2px solid #876257;
+    border-radius: 14px;
+    background: #fffaf0;
+    box-shadow: 0 5px 0 #ac7d6b;
+}
+
+.fv-visiting .fv-card {
+    width: min(100%, 320px);
+}
+
+.fv-giver { background: linear-gradient(155deg, #d7e8da, #f5ead4); }
+.fv-giver .fv-card {
+    width: min(100%, 460px);
+    border-color: #65816c;
+    box-shadow: 0 5px 0 #90ac91;
+}
+
+.fv-account {
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid #d3d9c5;
+    overflow-wrap: anywhere;
+}
+
+.fv-account button { margin: 4px 6px 0 0; }
+.fv-account button:disabled { opacity: 0.6; cursor: default; }
+.fv-online { margin: 8px 0 14px; }
+.fv-online .visit-requests ul { padding: 0; list-style: none; }
+.fv-online .visit-requests li { padding: 8px 10px; margin: 6px 0; border: 1px solid #bdc8b1; border-radius: 6px; }
+.fv-online .visit-requests small, .fv-online .visit-requests li button { display: block; margin-top: 4px; }
+.fv-online .visit-request-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.fv-card h1 {
+    margin: 0;
+    font-size: clamp(18px, 3.5vw, 24px);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.fv-card p { margin: 8px 0; }
+.fv-card label, .fv-card summary { font-weight: 700; }
+.fv-card summary { cursor: pointer; }
+.fv-card input { display: block; width: 100%; margin-top: 6px; font: inherit; }
+.fv-card [role="alert"] { color: #923b47; }
+.fv-card .fv-meta { color: #65534f; font-size: 0.875rem; }
+.fv-note {
+    max-height: 7em;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.fv-card button,
+.fv-card input::file-selector-button,
+.fv-scene-status button {
+    min-height: 44px;
+    padding: 7px 12px;
+    border: 2px solid #79544d;
+    border-radius: 7px;
+    background: #f6dbc9;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fv-card :focus-visible,
+.fv-scene-status :focus-visible {
+    outline: 3px solid #74509c;
+    outline-offset: 3px;
+}
+
+.fv-scene-status {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(calc(100% - 24px), 290px);
+    text-align: center;
+}
+
+.fv-scene-status button {
+    display: block;
+    margin: 8px auto 0;
+}

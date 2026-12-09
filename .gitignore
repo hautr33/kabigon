@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-qa
+.env.local
 .DS_Store
 # Claude local settings stay private; shared skills are tracked
 .claude/*

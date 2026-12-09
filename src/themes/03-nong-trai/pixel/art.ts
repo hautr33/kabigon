@@ -579,6 +579,34 @@ export function moth(wingsOpen: boolean) {
     }), false);
 }
 
+// Côn trùng đêm (bắt được, xem data.ts → NIGHT_BUGS): mỗi con 2 khung cánh mở / khép
+const NIGHT_BUG_ART = {
+    firefly: {
+        pal: { a: '#6b5a52', b: '#7a5c6b', w: '#dff3ff', c: '#9b7a6a', g: '#e9ff8a' },
+        open: ['..a...a..', '...bbb...', '.ww.c.ww.', 'wwwwcwwww', '.ww.c.ww.', '...ggg...', '....g....'],
+        folded: ['..a...a..', '...bbb...', '...wcw...', '..wwcww..', '...wcw...', '...ggg...', '....g....'],
+    },
+    luna: {
+        pal: { a: '#c9b48a', b: '#f6f0d8', c: '#f6f0d8', l: '#b8f0c8', m: '#f4a0b5' },
+        open: ['...a...a...', '....aba....', '.lllcbclll.', 'llmllbllmll', '.llllbllll.', '..lll.lll..', '...ll.ll...', '...l...l...', '..l.....l..'],
+        folded: ['...a...a...', '....aba....', '...lcbcl...', '..lmlblml..', '...llbll...', '...ll.ll...', '....l.l....', '....l.l....', '...l...l...'],
+    },
+    rosy: {
+        pal: { a: '#e07a98', y: '#ffe27a', p: '#ffb3cf' },
+        open: ['..a.....a..', '...a.y.a...', '.pppyyyppp.', 'pyypyyypyyp', '.ppp.y.ppp.', '..pp.y.pp..', '.....y.....'],
+        folded: ['...a...a...', '....aya....', '...pyyyp...', '..pyyyyyp..', '..pp.y.pp..', '...p.y.p...', '.....y.....'],
+    },
+    star: {
+        pal: { a: '#9a7cc9', b: '#fff6b0', v: '#c9b3ff', s: '#fff6b0' },
+        open: ['..a.....a..', '...a.b.a...', '.vvvvbvvvv.', 'vsvvvbvvvsv', 'vvvvvbvvvvv', '.vvsvbvsvv.', '..vv.b.vv..', '.....b.....'],
+        folded: ['...a...a...', '....aba....', '...vvbvv...', '..vsvbvsv..', '..vvvbvvv..', '...vvbvv...', '....vbv....', '.....b.....'],
+    },
+};
+export function nightBug(kind: keyof typeof NIGHT_BUG_ART, open: boolean) {
+    const a = NIGHT_BUG_ART[kind], rows = open ? a.open : a.folded;
+    return px(rows[0].length, rows.length, (p) => p.rows(0, 0, rows, a.pal));
+}
+
 export function sparkle() {
     return px(9, 9, (p) => {
         p.rect(4, 0, 1, 9, '#fff6b0').rect(0, 4, 9, 1, '#fff6b0');

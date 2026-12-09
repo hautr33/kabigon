@@ -66,6 +66,7 @@ export function ToolIcon({ id, className = 'fm-tool-ico' }: { id: ToolId; classN
     if (id === 'hoe') return <SheetIcon sheet="ui/tools.png" size={[48, 32]} x={32} y={0} className={className} />;
     if (id === 'water') return <SheetIcon sheet="ui/tools.png" size={[48, 32]} x={0} y={0} className={className} />;
     if (id === 'seed') return <SheetIcon sheet="items.png" size={[80, 224]} x={0} y={0} className={className} />;
+    if (id === 'pointer') return <PixelIcon art={PIXEL_ICONS.pointer} className={className} />;
     return <PixelIcon art={id === 'hand' ? PIXEL_ICONS.basket : id === 'glove' ? PIXEL_ICONS.glove : PIXEL_ICONS.fert} className={className} />;
 }
 

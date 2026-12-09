@@ -14,9 +14,9 @@ import { FARM_LEVEL_ID } from './progress';
 import { RichText } from '../../ui/RichText';
 import { ToolIcon } from './art/common';
 import { FARM_DEV, NIGHT_LIGHT_THRESHOLD, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
-import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, SECRETS, TREE, type AnimalKind, type NpcId, type SecretId, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
+import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, SECRETS, TREE, type AnimalKind, type NightBugId, type NpcId, type SecretId, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
 import {
-    BUTTERFLY, CORGI_LINES, DECOR_LINES, EXPAND, GIFT_CODE, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
+    BUTTERFLY, NIGHT_BUG_NAME, CORGI_LINES, DECOR_LINES, EXPAND, GIFT_CODE, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
     SECRET_TEXT, SHOP, STAGE_NAME, TOOLS, TREE_TEXT, BOTTLE_LINES, FISH_TEXT, FRIEND_LINES, FRIEND_TEXT, MARKET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT, WEATHER_TEXT,
 } from './dialogue';
 import { SEASONS, seasonIndex, tetDay } from './seasons';
@@ -84,7 +84,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     const markCompleted = useProgress((s) => s.markCompleted);
     const [ready, setReady] = useState(false);
     const sceneRef = useRef<FarmScene | null>(null);
-    const [tool, setTool] = useState<ToolId>('hand');
+    const [tool, setTool] = useState<ToolId>('pointer');
     const [seed, setSeed] = useState<CropId | null>(null);
     const [seedOpen, setSeedOpen] = useState(false);
     // dev: ?farmpanel=orders|barn|shop|mail|book mở sẵn một bảng (chụp màn hình, chỉnh giao diện)
@@ -151,7 +151,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     useEffect(() => { setFxLayer(fxLayer.current); return () => setFxLayer(null); }, []);
 
     // ---------------- Đồng bộ cảnh Pixi ----------------
-    const L = useRef({ hoverPlot: null as number | null, tool: 'hand' as ToolId });
+    const L = useRef({ hoverPlot: null as number | null, tool: 'pointer' as ToolId });
     const syncScene = useCallback(() => {
         const sc = sceneRef.current;
         if (!sc) return;
@@ -167,7 +167,12 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         });
     }, []);
     useEffect(() => useFarm.subscribe(syncScene), [syncScene]);
-    useEffect(() => { L.current.tool = tool; syncScene(); }, [tool, syncScene]);
+    useEffect(() => {
+        L.current.tool = tool;
+        syncScene();
+        // về Chuột: tắt ngay hình công cụ theo chuột, hiện lại con trỏ thường (không đợi rê chuột)
+        if (tool === 'pointer') { if (cursor.current) cursor.current.style.display = 'none'; document.body.classList.remove('fm-hide-cursor'); }
+    }, [tool, syncScene]);
 
     // tab khác đang chăm nông trại → tab này dừng đồng hồ, không ghi gì vào bản lưu
     const { elsewhere, claim, fakeElsewhere } = useFarmTab();
@@ -194,7 +199,9 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         tap: (_t: Target, _x: number, _y: number) => {},
         hover: (_h: Hover | null) => {},
         butterfly: (_x: number, _y: number, _gold: boolean) => {},
+        nightBug: (_x: number, _y: number, _kind: NightBugId) => {},
         secret: (_id: SecretId) => {},
+        cancelTool: () => {},
     });
 
     usePixiScene((app, root) => {
@@ -205,6 +212,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             tap: (t, x, y) => H.current.tap(t, x, y),
             hover: (h) => H.current.hover(h ? { ...h, x: h.sx, y: h.sy } : null),
             butterfly: (x, y, gold) => H.current.butterfly(x, y, gold),
+            nightBug: (x, y, kind) => H.current.nightBug(x, y, kind),
             secret: (id) => H.current.secret(id),
         }, app.renderer);
         root.addChild(sc.view);
@@ -217,7 +225,15 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         syncScene();
         const tick = (t: { deltaMS: number }) => sc.update(Math.min(t.deltaMS, 50));
         app.ticker.add(tick);
+        // chuột phải trên cảnh: huỷ chọn dụng cụ / hạt → về Tay (không hiện menu chuột phải của trình duyệt)
+        const onContext = (e: Event) => { e.preventDefault(); H.current.cancelTool(); };
+        app.canvas.addEventListener('contextmenu', onContext);
+        // Pixi tự gán style.cursor cho canvas → dùng con trỏ pixel của UI nông trại (biến --ui-* ở pixelUi.ts)
+        const cs = app.renderer.events.cursorStyles;
+        cs.default = 'var(--ui-cursor) 4 2, auto';
+        cs.pointer = 'var(--ui-cursor-point) 8 2, pointer';
         return () => {
+            app.canvas.removeEventListener('contextmenu', onContext);
             app.ticker.remove(tick);
             sc.destroy();
             sceneRef.current = null;
@@ -283,6 +299,12 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         let r: Result | null = null;
         let kind = '';
         switch (tool) {
+            case 'pointer': // chuột: chỉ xem ô đất, không dùng công cụ
+                if (first) {
+                    setTapInfo({ plot: i, x: pos.x, y: pos.y });
+                    setTimeout(() => setTapInfo((t) => (t?.plot === i ? null : t)), 2600);
+                }
+                return;
             case 'hand': {
                 if (p.s === 'planted' && st.now() >= (p.ready ?? Infinity)) { r = st.harvest(i); kind = 'harvest'; }
                 else if (p.s === 'planted' && (p.weeds ?? 0) + (p.bugs ?? 0) > 0) { r = st.clean(i); kind = 'clean'; }
@@ -316,7 +338,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         if (touch) toolPop(pos.x, pos.y - 10, tool);
         switch (kind) {
             case 'till': sc?.fxDig(i); sfx.dig(); advance(1); break;
-            case 'plant': sc?.fxPlant(i); sfx.seed(); floatText(pos.x, pos.y, `-${CROPS[seed!].seed} ${icoCoin()}`, 'cost'); advance(2); break;
+            case 'plant': sc?.fxPlant(i); sfx.seed(); floatText(pos.x, pos.y, r.free ? `-1 ${icoTool('seed')}` : `-${CROPS[seed!].seed} ${icoCoin()}`, 'cost'); advance(2); break;
             case 'water': sc?.fxWater(i); sfx.splash(); advance(3); break;
             case 'clean': sc?.fxClean(i); sfx.pluck(); break;
             case 'fert': sc?.fxFertilize(i); sfx.magic(); break;
@@ -326,6 +348,11 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
                 const [item, n] = r.item!;
                 floatText(pos.x, pos.y, `+${n} ${icoItem(item)}`, 'gain');
                 flyTo(pos.x, pos.y, menuBtn('barn'), icoItem(item), 0.25);
+                if (r.double) { // được mùa: lấp lánh + món bay thêm
+                    sc?.fxFertilize(i); sfx.chime();
+                    flyTo(pos.x, pos.y, menuBtn('barn'), icoItem(item), 0.4);
+                    toast(SAY.bumper);
+                }
                 const lost = r.lost ?? 0;
                 if (lost > 0) setTimeout(() => toast(SAY.lost(lost)), 500);
                 advance(0);
@@ -590,6 +617,16 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         sfx.coin();
     };
 
+    H.current.nightBug = (x, y, kind) => {
+        const r = useFarm.getState().catchNightBug(kind);
+        if (!r.ok) return;
+        sfx.twinkle();
+        if (r.hearts) { floatText(x, y, `${NIGHT_BUG_NAME[kind]} ${BUTTERFLY.heart} ${icoHeart()}`, 'gain'); flyTo(x, y, document.getElementById('fm-hearts'), icoHeart(), 0.2); }
+        else if (r.coins) { floatText(x, y, `${NIGHT_BUG_NAME[kind]} ${BUTTERFLY.coins(r.coins)} ${icoCoin()}`, 'gain'); flyTo(x, y, document.getElementById('fm-coins'), icoCoin(), 0.2); }
+        xpFloat(x, y, r.xp, 0.3);
+        sfx.coin();
+    };
+
     H.current.hover = (h) => {
         setHover(h);
         const hp = h && h.plot !== undefined ? h.plot : null;
@@ -717,6 +754,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             floatText(x + (k % 2 ? 30 : -30), y + 24 + k * 18, `+${n} ${icoItem(id)}`, 'gain', 0.3 + k * 0.08);
             flyTo(x, y, menuBtn('barn'), icoItem(id), 0.4 + k * 0.08);
         });
+        const seeds = Object.values(r.seeds ?? {}).reduce((a, n) => a + (n ?? 0), 0);
+        if (seeds) floatText(x, y - 24, `+${seeds} ${icoTool('seed')}`, 'gain', 0.25);
         xpFloat(x, y, r.xp, 0.3);
     };
     const onClaimTask = (k: number, e: Click) => rewardFx(useFarm.getState().claimTask(k), e);
@@ -849,6 +888,13 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     useEffect(() => () => { musicBox.stop(); Howler.mute(false); }, []);
 
     // ---------------- Công cụ, phím tắt, con trỏ ----------------
+    H.current.cancelTool = () => {
+        if (tool === 'pointer' && !seedOpen) return;
+        playClick();
+        setTool('pointer');
+        setHintTool(null);
+        setSeedOpen(false);
+    };
     const chooseTool = (t: ToolId) => {
         playClick();
         setTool(t);
@@ -872,7 +918,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         const move = (e: PointerEvent) => {
             const el = cursor.current;
             if (!el) return;
-            const over = e.pointerType === 'mouse' && (e.target as HTMLElement | null)?.tagName === 'CANVAS';
+            // tay cầm chuột: con trỏ pixel thường của hệ thống; cầm công cụ: hình công cụ đi theo chuột
+            const over = e.pointerType === 'mouse' && (e.target as HTMLElement | null)?.tagName === 'CANVAS' && L.current.tool !== 'pointer';
             el.style.display = over ? 'block' : 'none';
             document.body.classList.toggle('fm-hide-cursor', over);
             if (over) el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;

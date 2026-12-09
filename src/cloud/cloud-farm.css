@@ -1,0 +1,68 @@
+.farm-account {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: auto;
+    padding: 16px;
+    background: linear-gradient(160deg, #edf0d6, #f4dacf);
+    color: #4b3540;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+
+.farm-account-card {
+    box-sizing: border-box;
+    width: min(100%, 420px);
+    padding: clamp(16px, 4vw, 26px);
+    border: 2px solid #876257;
+    border-radius: 14px;
+    background: #fffaf0;
+    box-shadow: 0 5px 0 #ac7d6b;
+}
+
+.farm-account h1 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
+.farm-account p { margin: 8px 0 14px; }
+.farm-account-email { overflow-wrap: anywhere; }
+.farm-account label { display: grid; gap: 4px; margin: 10px 0; }
+.farm-account input {
+    width: 100%;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    border: 1px solid #876257;
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.farm-account button {
+    display: inline-block;
+    min-height: 44px;
+    padding: 6px 12px;
+    margin: 4px 6px 0 0;
+    border: 1px solid #79544d;
+    border-radius: 7px;
+    background: #f6dbc9;
+    color: inherit;
+    font: inherit;
+}
+
+.farm-account .farm-account-link { background: transparent; border-color: transparent; text-decoration: underline; }
+.farm-account button:disabled { opacity: 0.6; cursor: default; }
+.farm-account [role="alert"] { color: #8e3343; }
+.farm-account :focus-visible { outline: 3px solid #74509c; outline-offset: 2px; }
+.farm-account-links { margin-top: 10px; }
+
+.farm-account-offline {
+    position: fixed;
+    z-index: 8;
+    right: 12px;
+    top: max(78px, env(safe-area-inset-top));
+    max-width: min(240px, 52vw);
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #fffaf0;
+    color: #4b3540;
+    font: 13px/1.35 system-ui, sans-serif;
+    pointer-events: none;
+}

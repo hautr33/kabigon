@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useFarm } from './store';
+import { activeFarmSaveKey, useFarm } from './store';
 
 // Một nông trại chỉ "được chăm" ở một tab/cửa sổ (KBG-004): tab mở sau giành quyền, tab cũ dừng đồng hồ và hiện thẻ
 // "Nông trại đang mở ở cửa sổ khác" — bấm "Chăm ở đây" thì nạp lại bản lưu mới nhất rồi giành quyền lại.
@@ -19,7 +19,7 @@ export function useFarmTab() {
 
     useEffect(() => {
         if (typeof BroadcastChannel === 'undefined') return;
-        const c = new BroadcastChannel(CHANNEL);
+        const c = new BroadcastChannel(`${CHANNEL}:${activeFarmSaveKey()}`);
         ch.current = c;
         c.onmessage = (e: MessageEvent<{ type?: string; id?: string }>) => {
             if (e.data?.type === 'claim' && e.data.id !== TAB_ID) setElsewhere(true);

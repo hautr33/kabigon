@@ -817,6 +817,44 @@
     flex-wrap: wrap;
 }
 
+.fm-visit-share {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+}
+
+.fm-visit-share textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    padding: 10px;
+    border: 2px solid var(--fm-ink);
+    border-radius: 6px;
+    background: #fffdf7;
+    color: var(--fm-ink);
+    font: inherit;
+    font-size: max(16px, 1em);
+}
+
+.visit-gift-form { width: 100%; }
+.fm-visit-share .visit-requests { width: 100%; }
+.visit-gift-form select {
+    width: 100%;
+    padding: 8px;
+    border: 2px solid var(--fm-ink);
+    border-radius: 6px;
+    background: #fffdf7;
+    color: var(--fm-ink);
+    font: inherit;
+    font-size: max(16px, 1em);
+}
+
+.visit-requests ul { padding: 0; list-style: none; }
+.visit-requests li + li { margin-top: 8px; }
+.visit-requests li { padding: 8px; border: 1px solid currentColor; border-radius: 6px; }
+.visit-requests small, .visit-requests li button { display: block; margin-top: 4px; }
+.visit-request-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .fm-tab {
     padding: 6px 18px;
     border-radius: 999px;

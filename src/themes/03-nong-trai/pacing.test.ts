@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, ITEMS, LEVEL_HEARTS, MAX_LEVEL, PLOT_COSTS, START_PLOTS, TASKS_PER_DAY, taskReward, xpToNext,
+    ANIMALS, ANIMAL_ORDER, BUMPER, CROPS, CROP_ORDER, ITEMS, LEVEL_HEARTS, MAX_LEVEL, PLOT_COSTS, START_PLOTS, TASKS_PER_DAY, taskReward, xpToNext,
     type AnimalKind, type CropId,
 } from './data';
 import { seasonIndex, seasonOfCrop } from './seasons';
@@ -32,7 +32,7 @@ export function simulate(days: number, need: (level: number) => number = xpToNex
                 if (f.ready > t) continue;
                 const c = CROPS[f.crop];
                 gain(c.xp + 1);
-                const n = c.yield;
+                const n = c.yield * (1 + BUMPER.chance * (BUMPER.factor - 1)); // kỳ vọng có được mùa
                 const viaOrder = n / 3;
                 coins += (n - viaOrder) * c.price + viaOrder * c.price * 1.5;
                 gain(Math.round(viaOrder * ITEMS[f.crop].xp * 1.2));

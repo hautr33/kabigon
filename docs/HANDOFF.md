@@ -85,7 +85,28 @@ Chỉ ghi nội dung an toàn cho repo công khai. Mỗi phiên thêm entry mớ
 - **Kinh tế.** Phần thưởng do owner tự đặt cho từng mã; chưa có mã nào nên pacing không đổi.
 - **Kiểm tra.** `npm run typecheck` exit 0; `npm test` 9 file / 83 ca pass (thêm 5 ca); `npm run build` exit 0, precache 73 mục / 5.368,50 KiB. Không chạy browser: chưa xem tab mới, khung ô nhập, bàn phím mobile. Web Crypto chỉ có ở secure context (https / localhost); mở dev qua IP LAN sẽ báo `noCrypto`.
 - **Bổ sung (cùng phiên).** Owner yêu cầu tặng cả nông sản: `GiftCodeReward = StreakGift & { items }` (`data.ts`), `redeemCode` cộng vào kho qua `addItems`, `Result.items` + hiệu ứng bay về Kho (`FarmGame.tsx`), script nhận khoá ItemId (vd `strawberry=10`). Test thêm kiểm tra nông sản; typecheck exit 0, test 83/83, build exit 0 (73 mục / 5.368,78 KiB).
-- **Next.** Owner tạo mã bằng `npm run giftcode -- MAQUA coins=… hearts=… fertilizer=… strawberry=…`, dán dòng vào `GIFT_CODES`, duyệt câu chữ và quyết định commit. Codex review diff (UI + save + privacy).
+- **Bổ sung 2 — tặng hạt giống.** Trường lưu mới `seeds` (túi hạt được tặng; `sanitize` mặc định `{}`). `plant` dùng hạt tặng trước (không trừ xu, `Result.free`), hết mới trả xu; vẫn cần đủ cấp / đúng mùa. Bảng chọn hạt hiện số hạt được tặng; script nhận `seed:<cây>=n`. Mã đầu tiên đổi từ tặng nông sản sang tặng hạt (ai đã đổi trước đó giữ phần nông sản cũ). Typecheck exit 0, test 86/86 (gồm test của phiên Ghé thăm chưa commit). Chưa xem trên browser.
+- **Next.** Owner tạo mã bằng `npm run giftcode -- MAQUA coins=… hearts=… fertilizer=… strawberry=…` seed:…, dán dòng vào `GIFT_CODES`, duyệt câu chữ và quyết định commit. Codex review diff (UI + save + privacy).
+
+## 2026-12-07 · KBG-CH3-BUMPER · Claude Code
+
+- **Phạm vi owner yêu cầu.** Hái có tỉ lệ nhận gấp đôi nông sản ("được mùa").
+- **Thay đổi.** `data.ts` (`BUMPER = { chance: 0.1, factor: 2 }`), `store.ts` (`harvest`: nhân phần còn lại sau cỏ/sâu/khô, XP không đổi, `lost` chỉ tính phần mất do chăm sóc, `Result.double`), `FarmGame.tsx` (lấp lánh + chime + món bay thêm + toast), `dialogue.ts` (`SAY.bumper`), `pacing.test.ts` (sản lượng kỳ vọng ×1,1), `store.test.ts` (cố định `Math.random` cho ca cũ, thêm 2 ca được mùa). Không đổi save.
+- **Kiểm tra.** `npx vitest run` 88/88 pass (gồm pacing 13/13). Typecheck hiện FAIL nhưng mọi lỗi nằm ở `store.ts` do refactor `FarmSave`/cloud save của phiên khác đang làm dở cùng file; chưa xác minh typecheck riêng cho thay đổi này. Chưa chạy browser.
+- **Next.** Owner duyệt tỉ lệ 10%. Commit tách khỏi phần cloud save / Ghé thăm khi phiên kia ổn định `store.ts`.
+
+## 2026-12-07 · KBG-CH3-NIGHTBUGS · Claude Code
+
+- **Phạm vi owner yêu cầu.** Côn trùng đêm xuất hiện nhiều, nhiều loại dễ thương, bắt được xu.
+- **Thay đổi.** `data.ts` (`NIGHT_BUGS` 4 loại: đom đóm, bướm trăng, bướm hồng, bướm sao hiếm; `NIGHT_BUG_SPAWN` 5–10 s/con, tối đa 6), `pixel/art.ts` + `pixel/assets.ts` (`nightBug`, 2 khung cánh mỗi loại), `FarmScene.ts` (`updateNightBugs`, `spawnNightBug`: hình + quầng sáng ở lớp glow, vùng bấm vô hình ở objects; chỉ khi tối < `NIGHT_LIGHT_THRESHOLD`, không mưa; sự kiện `nightBug` tuỳ chọn để trang Ghé thăm không sinh côn trùng), `store.ts` (`catchNightBug`: xu theo loại + cấp, bướm sao 25% cho 1 tim; tính vào nhiệm vụ bắt bướm; không thêm trường lưu), `FarmGame.tsx`, `dialogue.ts` (`NIGHT_BUG_NAME`), `qa/CheatMenu.tsx` (nút gọi từng loại), `store.test.ts` (+2 ca). Thiêu thân quanh cửa sổ giữ nguyên (trang trí).
+- **Kinh tế.** Chưa đưa vào `pacing.test.ts` (bướm ngày cũng chưa có). Ước tính một lần ghé tối bắt ~10 con ≈ 60–120 xu ở cấp thấp; chỉnh ở `NIGHT_BUGS` / `NIGHT_BUG_SPAWN`.
+- **Kiểm tra.** Typecheck exit 0; test 96/96 (gồm test của phiên cloud/Ghé thăm chưa commit); build exit 0 (81 mục / 5.614,11 KiB, gồm phần chưa commit của phiên khác). Chưa chạy browser: chưa xem pixel art, độ sáng quầng, cảm giác chạm. QA: `?farmhour=22` + menu cheat › Sự kiện.
+
+## 2026-12-07 · KBG-CH3-POINTER · Claude Code
+
+- **Phạm vi owner chọn.** Chuột phải huỷ chọn dụng cụ; thêm dụng cụ "Chuột" (`pointer`) đứng đầu thanh, chọn sẵn: con trỏ pixel thường của UI, bấm ô đất chỉ hiện ghi chú, không dùng công cụ; chuột phải quay về Chuột.
+- **Thay đổi.** `data.ts` (`ToolId` thêm `pointer`), `dialogue.ts` (`TOOLS.pointer`), `ui/Hud.tsx` (`TOOL_ORDER`, phím số dời: 1 = Chuột, 2 = Giỏ…), `art/pixelIcons.ts` + `art/common.tsx` (icon mũi tên), `FarmGame.tsx` (mặc định `pointer`, nhánh `pointer` trong thao tác ô đất, `cancelTool`, `contextmenu` trên canvas, `cursorStyles` Pixi → `--ui-cursor*`, không hiện hình công cụ theo chuột khi cầm Chuột), `FarmScene.ts` (`onDown` bỏ qua nút chuột ≠ trái → chuột phải/giữa không còn kéo cảnh).
+- **Kiểm tra.** Typecheck exit 0; test 97/97; build exit 0. Chưa chạy browser. Rủi ro: thanh công cụ 7 nút trên màn ≤ 390 px có thể phải cuộn ngang (`overflow-x: auto` có sẵn); hướng dẫn bước 0 vẫn nhắc chọn Giỏ.
 
 ## 2026-12-09 · Chấm đỏ "!" chỗ có quà · Claude Code
 

@@ -48,7 +48,8 @@ export function PixiHost({ children }: { children: ReactNode }) {
             alive = false;
             window.removeEventListener('resize', onResize);
             gsap.ticker.remove(tick);
-            if (ready) a.destroy(true, { children: true });
+            // Các cảnh con gỡ ticker và dọn tài nguyên trước khi huỷ renderer.
+            if (ready) queueMicrotask(() => a.destroy(true, { children: true }));
         };
     }, []);
 

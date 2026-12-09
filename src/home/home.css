@@ -13,6 +13,23 @@
     display: none;
 }
 
+.home-account {
+    padding: 8px 12px;
+    min-height: 44px;
+    max-width: calc(100% - 32px);
+    overflow-wrap: anywhere;
+    border: 1px solid #b096ce;
+    border-radius: 999px;
+    background: #302547;
+    color: #fff3fb;
+    font-size: 0.875rem;
+}
+
+.home-account:focus-visible {
+    outline: 2px solid #ffdfab;
+    outline-offset: 3px;
+}
+
 /* ---------- Tiêu đề ---------- */
 .home-head {
     text-align: center;

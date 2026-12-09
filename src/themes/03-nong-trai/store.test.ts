@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROPS, TREE, VOUCHER_HEARTS } from './data';
+import { BUMPER, CROPS, NIGHT_BUGS, TREE, VOUCHER_HEARTS } from './data';
 import { TREE_TEXT } from './dialogue';
 import { heartMessageOf, nextHeartMessage, useFarm } from './store';
 
@@ -15,6 +15,9 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('thu hoạch', () => {
+    // mặc định không được mùa; ca được mùa tự đặt lại Math.random
+    beforeEach(() => { vi.spyOn(Math, 'random').mockReturnValue(0.99); });
+    afterEach(() => vi.restoreAllMocks());
     const ripe = (extra: object) => {
         const t = Date.now();
         useFarm.setState({ plots: useFarm.getState().plots.map((p, i) => (i === 0 ? { s: 'planted', crop: 'radish', at: t - 1, ready: t - 1, ...extra } : p)) });
@@ -29,6 +32,21 @@ describe('thu hoạch', () => {
         ripe({ weeds: 5, bugs: 5, dry: true });
         useFarm.getState().harvest(0);
         expect(useFarm.getState().items.radish).toBe(Math.ceil(CROPS.radish.yield * 0.8));
+    });
+    it('được mùa: nông sản ×2, XP giữ nguyên, không tính là mất', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(BUMPER.chance / 2);
+        ripe({});
+        const r = useFarm.getState().harvest(0);
+        expect(r).toMatchObject({ ok: true, double: true, xp: CROPS.radish.xp, lost: 0, item: ['radish', CROPS.radish.yield * BUMPER.factor] });
+        expect(useFarm.getState().items.radish).toBe(CROPS.radish.yield * BUMPER.factor);
+    });
+    it('được mùa vẫn nhân trên phần còn lại sau cỏ / sâu', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        ripe({ weeds: 5, bugs: 5, dry: true });
+        const r = useFarm.getState().harvest(0);
+        const kept = Math.ceil(CROPS.radish.yield * 0.8);
+        expect(r).toMatchObject({ ok: true, double: true, lost: CROPS.radish.yield - kept });
+        expect(useFarm.getState().items.radish).toBe(kept * BUMPER.factor);
     });
     it('chưa chín thì không hái', () => {
         const t = Date.now();
@@ -136,5 +154,24 @@ describe('bản lưu cũ', () => {
         expect(s.vouchers).toEqual({});
         expect(s.plots.length).toBeGreaterThan(0);
         localStorage.removeItem('kabigon.farm.v1');
+    });
+});
+
+describe('côn trùng đêm', () => {
+    afterEach(() => vi.restoreAllMocks());
+    it('bắt được xu theo loại (+ cấp) và tính vào nhiệm vụ bắt bướm', () => {
+        const g = useFarm.getState;
+        const coins = g().coins;
+        const r = g().catchNightBug('firefly');
+        const [lo, hi] = NIGHT_BUGS.firefly.coins;
+        expect(r.ok && r.coins).toBeGreaterThanOrEqual(lo);
+        expect(r.ok && r.coins).toBeLessThanOrEqual(hi + g().level);
+        expect(g().coins - coins).toBe(r.ok ? r.coins : -1);
+    });
+    it('bướm sao có khi cho tim', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        const hearts = useFarm.getState().hearts;
+        expect(useFarm.getState().catchNightBug('star')).toMatchObject({ ok: true, hearts: 1 });
+        expect(useFarm.getState().hearts).toBe(hearts + 1);
     });
 });

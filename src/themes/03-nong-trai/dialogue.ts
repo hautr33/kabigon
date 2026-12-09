@@ -1,7 +1,7 @@
 // Toàn bộ chữ của game "Nông Trại Của Trăm". Sửa lời chỉ cần sửa file này.
 //   \n : xuống dòng     [[...]] : chữ nổi bật     :heart: : icon (tên xem trong src/ui/Icon.tsx)
 //   {date} : ngày mở nông trại (06/12/2026)
-import type { NpcId, TaskKind, ToolId, VoucherId } from './data';
+import type { NpcId, TaskKind, ToolId, VoucherId, NightBugId } from './data';
 import type { DayWeather, SeasonId } from './seasons';
 import type { LetterId, Stage } from './store';
 
@@ -55,7 +55,7 @@ export const DEED = {
 export const MASCOT = 'Gà Bông';
 // Mỗi bước tương ứng một việc bé cần làm; làm xong tự qua bước sau
 export const TUTORIAL = [
-    'Chào Bé Trăm! Em là [[Gà Bông]] nè :3\nÔ giữa có [[củ cải chín]] gòi, bé chọn [[Giỏ]] rồi bấm vào ô đó để thu hoạch nha!',
+    'Chào Bé Trăm! [[Gà Bông]] đây nè :3\nÔ giữa có [[củ cải chín]] gòi, bé chọn [[Giỏ]] rồi bấm vào ô đó để thu hoạch nha!',
     'Giỏi quá chời lunnn! Ô vừa hái xong phải xới lại nè.\nBé chọn [[Cuốc]] rồi bấm vào ô đó nha.',
     'Giờ mình gieo hạt nè: chọn [[Hạt giống]] → [[Củ cải]], rồi bấm vào ô đất đã xới.\nGiữ chuột hoặc chạm giữ rồi [[kéo qua nhiều ô]] cũng được luôn nàaa!',
     'Đất khô queo gòi, chọn [[Bình tưới]] tưới cho hạt mau lớn nha :sparkles:',
@@ -69,6 +69,7 @@ export const TUTORIAL_DONE = 'Dạ, bé biết òi!';
 
 // ---------------- Công cụ & menu ----------------
 export const TOOLS: Record<ToolId, { name: string; hint: string }> = {
+    pointer: { name: 'Chuột', hint: 'Xem · bấm đồ vật (chuột phải để quay về)' },
     hand: { name: 'Giỏ', hint: 'Thu hoạch · xem cây' },
     hoe: { name: 'Cuốc', hint: 'Xới đất' },
     seed: { name: 'Hạt giống', hint: 'Gieo hạt' },
@@ -118,6 +119,7 @@ export const SAY = {
     noPond: 'Mua [[Ao sen]] trong Cửa hàng là câu cá được nha',
     noCasts: 'Hôm nay câu đủ 3 lần gòi, mai câu tiếp nha :3',
     lost: (n: number) => `Mất ${n} vì cỏ, sâu, đất khô :<`,
+    bumper: 'Được mùa! Gấp đôi luôn nè :sparkles:',
 };
 
 // ---------------- Lúc mở nông trại ----------------
@@ -218,6 +220,7 @@ export const SEEDS = {
     sell: 'Bán',
     harvests: (n: number) => `${n} vụ`,
     locked: (n: number) => `Cấp ${n}`,
+    gift: (n: number) => `Được tặng ×${n}`,
 };
 
 // ---------------- Lên cấp ----------------
@@ -535,6 +538,53 @@ export const BOOK = {
 };
 
 // ---------------- Sổ tay: nhập mã quà ----------------
+export const FARM_VISIT = {
+    tab: 'Ghé thăm',
+    shareTitle: 'Mời anh ghé nông trại',
+    shareHint: 'Tải tệp rồi gửi cho anh. Tệp có cảnh nông trại lúc này và lời nhờ bé viết bên dưới.',
+    note: 'Bé muốn nhờ anh điều gì?',
+    download: 'Tải tệp ghé thăm',
+    title: 'Ghé thăm nông trại',
+    giverTitle: (name: string) => `Góc của ${name}`,
+    file: 'Mở tệp ghé thăm',
+    prompt: 'Chọn tệp ghé thăm mà bé gửi để đọc lời nhờ và đi dạo quanh nông trại.',
+    reading: 'Đang mở tệp…',
+    invalidFile: 'Không mở được tệp này. Hãy chọn đúng tệp ghé thăm được tải từ Sổ tay.',
+    loading: 'Đang mở cổng nông trại…',
+    loadFailed: 'Chưa tải được hình nông trại.',
+    retry: 'Thử lại',
+    date: (value: string) => `Bản chụp lúc ${value}`,
+    request: 'Lời nhờ',
+    emptyNote: 'Tệp này chưa có lời nhờ.',
+    controls: 'Kéo nền hoặc dùng phím mũi tên để đi dạo.',
+    close: 'Rời nông trại',
+    invite: 'Mời anh ghé thăm',
+    inviteHint: 'Sau khi bé mời, anh có thể xem bản chụp nông trại cả khi bé đã thoát game.',
+    invited: 'Anh có thể ghé bất cứ lúc nào, kể cả khi bé đã thoát game.',
+    waitingInvite: 'Khi bé gửi lời mời trong Sổ tay, anh có thể ghé bất cứ lúc nào.',
+    openOnline: 'Ghé nông trại của bé',
+    onlineBusy: 'Đang mở nông trại…',
+    onlineFailed: 'Chưa mở được nông trại. Anh thử lại nhé.',
+    checkFailed: 'Chưa kết nối được tính năng ghé thăm.',
+    loadingRequests: 'Đang tải lời nhờ…',
+    askGift: 'Nhờ anh gửi quà',
+    pickGift: 'Món quà',
+    requests: 'Lời nhờ tặng quà',
+    noRequests: 'Chưa có lời nhờ tặng quà nào.',
+    waitingGift: 'Đang chờ quà',
+    sentGift: 'Đã gửi quà',
+    receivedGift: 'Bé đã nhận quà',
+    sendGift: 'Gửi quà',
+    sendGiftLabel: (gift: string) => `Gửi quà ${gift}`,
+    requested: 'Đã gửi lời nhờ cho anh.',
+    gifts: {
+        coins: (n: number) => `${n} xu`,
+        hearts: (n: number) => `${n} tim`,
+        fertilizer: (n: number) => `${n} túi phân bón`,
+        seeds: (n: number, crop: string) => `${n} hạt ${crop.toLocaleLowerCase('vi-VN')}`,
+    },
+};
+
 export const GIFT_CODE = {
     title: 'Nhập mã quà',
     hint: 'Có mã quà thì gõ vô đây nha, mỗi mã nhận được một lần thôi',
@@ -588,6 +638,7 @@ export const HOUSE_LINE = 'Nhà của bé nè! Thư anh gửi nằm trong hộp 
 
 // ---------------- Linh tinh ----------------
 export const BUTTERFLY = { coins: (n: number) => `+${n} xu`, heart: '+1 tim' };
+export const NIGHT_BUG_NAME: Record<NightBugId, string> = { firefly: 'Đom đóm', luna: 'Bướm trăng', rosy: 'Bướm hồng', star: 'Bướm sao' };
 export const DECOR_LINES: Partial<Record<string, string[]>> = {
     xmas: ['Giáng sinh an lành nha bé :sparkles:', 'Ông già Noel nói năm nay bé ngoan nhất xóm đó'],
     mai: ['Mai nở vàng rực luôn, Tết tới gòi :heart-gold:', 'Chúc bé năm mới thiệt nhiều niềm vui, khỏe mạnh,\năn ngon ngủ ngon nhaaa :>>'],

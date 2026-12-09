@@ -21,7 +21,7 @@ function initialScreen(): Screen {
     return id && findLevel(id) ? { name: 'level', id } : { name: 'home' };
 }
 
-export function App() {
+export function App({ onAccount, accountLabel }: { onAccount?: () => void; accountLabel?: string } = {}) {
     const [screen, setScreen] = useState<Screen>(initialScreen);
     const fade = useRef<HTMLDivElement>(null);
     const busy = useRef(false);
@@ -68,7 +68,7 @@ export function App() {
         go(t?.single && t.levels[0] ? { name: 'level', id: t.levels[0].id } : { name: 'theme', id });
     };
     if (PixelLab) content = <Suspense fallback={null}><PixelLab /></Suspense>;
-    content ??= <HomeScreen onOpenTheme={openTheme} />;
+    content ??= <HomeScreen onOpenTheme={openTheme} onAccount={onAccount} accountLabel={accountLabel} />;
 
     return (
         <>

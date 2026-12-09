@@ -4,12 +4,13 @@ import { today } from '../../core/dates';
 import { QA_ENABLED, qaHas } from '../../core/qa';
 import { FARM_DEV, FARM_SPEED, MIN, dayKey } from './clock';
 import {
-    ANIMALS, ANIMAL_ORDER, CROPS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, GIFT_CODES, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
+    ANIMALS, ANIMAL_ORDER, BUMPER, CROPS, NIGHT_BUGS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, GIFT_CODES, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
     LEVEL_HEARTS, MARKET_MULT, MAX_LEVEL, MEDALS, NPCS, SECRETS, ORDER_SLOTS, ORDER_WAIT_MS, PLOT_CELLS, PLOT_COSTS, START_PLOTS, STREAK_GIFTS, TASKS, TASKS_PER_DAY,
     TREE, VOUCHER_HEARTS, WEATHER_CHANCE, WINDMILL_FACTOR, taskReward, xpToNext,
-    type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type SecretId, type StreakGift, type TaskKind, type VoucherId,
+    type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type NightBugId, type SecretId, type StreakGift, type TaskKind, type VoucherId,
 } from './data';
 import { TREE_TEXT } from './dialogue';
+import { visitGiftReceipts, type VisitGiftReceipts } from './visitGifts';
 import { SEASONS, dayWeather, seasonIndex, seasonOfCrop, seasonOfDecor, seededRand, yearDone, type DayWeather } from './seasons';
 
 // Trạng thái nông trại — tự lưu vào localStorage. Mọi mốc thời gian tính bằng "giờ game" (ms) = Date.now() + clockOffset
@@ -68,7 +69,7 @@ const SEASON_LETTERS: LetterId[] = ['season2', 'season3', 'season4', 'season5', 
 export type DailyTask = { kind: TaskKind; n: number; done: number; claimed?: boolean };
 export type Daily = { day: string; tasks: DailyTask[]; bonus?: boolean };
 
-type Saved = {
+export type FarmSave = {
     v: 1;
     introSeen: boolean;
     tutorial: number; // bước hướng dẫn hiện tại; -1 = xong / bỏ qua
@@ -95,12 +96,16 @@ type Saved = {
     vouchers: Partial<Record<VoucherId, { at: number; used?: number }>>; // phiếu hẹn hò đã đổi (used: lúc đã dùng ngoài đời)
     secrets: { found: Partial<Record<SecretId, number>>; cat: number }; // trứng màu: lúc tìm thấy lần đầu · số đơn có món Mèo Mun thích đã giao
     codes: Record<string, number>; // mã quà đã đổi: hash → lúc đổi
+    seeds: Partial<Record<CropId, number>>; // hạt giống được tặng: gieo miễn phí, dùng trước khi trả xu
+    visitGifts: VisitGiftReceipts;
     clockOffset: number;
     lastSeen: number;
     helperDay?: string;
     music: boolean;
     nextId: number;
 };
+
+type Saved = FarmSave;
 
 type Transient = {
     levelUps: number[]; // các cấp vừa lên — giao diện lần lượt chúc mừng
@@ -115,6 +120,9 @@ export type Result = {
     catTrail?: boolean; // vừa đủ số đơn Mèo Mun thích → mèo dẫn bé tới chỗ giấu quà
     bottle?: number; // vớt được chai thư (số thứ tự lời nhắn)
     items?: Partial<Record<ItemId, number>>; // nông sản nhận được (mã quà)
+    seeds?: Partial<Record<CropId, number>>; // hạt giống nhận được (mã quà)
+    free?: boolean; // vừa gieo bằng hạt được tặng (không mất xu)
+    double?: boolean; // hái được mùa: nông sản ×BUMPER.factor
 }
     | { ok: false; why: Fail; left?: number; need?: [ItemId, number] };
 
@@ -139,6 +147,7 @@ type Actions = {
     waterTree: () => Result;
     pickHeart: () => Result;
     catchButterfly: (gold: boolean) => Result;
+    catchNightBug: (kind: NightBugId) => Result;
     helperWater: () => number;
     checkIn: () => { visits: number; gift: StreakGift } | null;
     claimTask: (k: number) => Result;
@@ -164,9 +173,9 @@ type Actions = {
 export type FarmState = Saved & Transient & Actions;
 
 const ok = (r: Omit<Extract<Result, { ok: true }>, 'ok'> = {}): Result => ({ ok: true, ...r });
-const addItems = (have: Saved['items'], add: Partial<Record<ItemId, number>>): Saved['items'] => {
+const addItems = <K extends ItemId>(have: Partial<Record<K, number>>, add: Partial<Record<K, number>>): Partial<Record<K, number>> => {
     const out = { ...have };
-    for (const [id, n] of Object.entries(add) as [ItemId, number][]) if (n > 0) out[id] = (out[id] ?? 0) + n;
+    for (const [id, n] of Object.entries(add) as [K, number][]) if (n > 0) out[id] = (out[id] ?? 0) + n;
     return out;
 };
 const fail = (why: Fail, extra: { left?: number; need?: [ItemId, number] } = {}): Result => ({ ok: false, why, ...extra });
@@ -272,7 +281,7 @@ function initial(now: number): Saved {
         letters: {},
         stats: { harvests: 0, orders: 0, butterflies: 0, crops: {}, products: {} },
         login: { streak: 0, days: 0 }, seasonSeen: -1, seasonClaimed: [], medals: {},
-        fishing: { casts: 0, bottles: 0 }, friends: {}, vouchers: {}, secrets: { found: {}, cat: 0 }, codes: {},
+        fishing: { casts: 0, bottles: 0 }, friends: {}, vouchers: {}, secrets: { found: {}, cat: 0 }, codes: {}, seeds: {}, visitGifts: {},
         clockOffset: 0, lastSeen: now, music: true, nextId: 3,
     };
 }
@@ -300,6 +309,8 @@ function sanitize(s: Saved): Saved {
         vouchers: s.vouchers ?? {},
         secrets: { found: {}, cat: 0, ...(s.secrets as Partial<Saved['secrets']> | undefined) },
         codes: s.codes ?? {},
+        seeds: s.seeds ?? {},
+        visitGifts: visitGiftReceipts(s.visitGifts),
         clockOffset: s.clockOffset ?? 0,
     };
 }
@@ -495,15 +506,16 @@ export const useFarm = create<FarmState>()(
                     if (p.s !== 'tilled') return fail('untilled');
                     if (s.level < c.level) return fail('level');
                     if (!cropOpen(crop, s.level)) return fail('season');
-                    if (s.coins < c.seed) return fail('coins');
+                    const free = (s.seeds[crop] ?? 0) > 0; // hạt được tặng dùng trước
+                    if (!free && s.coins < c.seed) return fail('coins');
                     const t = now();
                     const grow = growMinutes(crop, !!s.decor.windmill) * MIN;
                     commit({
                         plots: setPlot(i, { s: 'planted', crop, at: t, ready: t + grow, left: c.harvests, dry: true, weeds: 0, bugs: 0, events: 0, next: t + eventGap(grow) }),
-                        coins: s.coins - c.seed,
+                        ...(free ? { seeds: { ...s.seeds, [crop]: s.seeds[crop]! - 1 } } : { coins: s.coins - c.seed }),
                         daily: bump(s, 'plant'),
                     }, 1);
-                    return ok({ xp: 1, coins: -c.seed });
+                    return free ? ok({ xp: 1, free: true }) : ok({ xp: 1, coins: -c.seed });
                 },
 
                 water: (i) => {
@@ -541,7 +553,9 @@ export const useFarm = create<FarmState>()(
                     if (t < p.ready) return fail('notRipe', { left: p.ready - t });
                     const c = CROPS[p.crop];
                     const penalty = (p.weeds ?? 0) + (p.bugs ?? 0) + (p.dry ? 1 : 0);
-                    const n = Math.max(Math.ceil(c.yield * 0.8), c.yield - penalty);
+                    const kept = Math.max(Math.ceil(c.yield * 0.8), c.yield - penalty);
+                    const double = Math.random() < BUMPER.chance; // được mùa
+                    const n = double ? kept * BUMPER.factor : kept;
                     const left = (p.left ?? 1) - 1;
                     let next: Plot;
                     if (left > 0 && c.regrowMin) {
@@ -554,7 +568,7 @@ export const useFarm = create<FarmState>()(
                         stats: { ...s.stats, harvests: s.stats.harvests + 1, crops: { ...s.stats.crops, [p.crop]: (s.stats.crops[p.crop] ?? 0) + n } },
                         daily: (() => { const d = bump(s, 'harvest'); return p.crop === SEASONS[seasonIndex()].crop ? bump({ ...s, daily: d }, 'season') : d; })(),
                     }, c.xp);
-                    return ok({ xp: c.xp, item: [p.crop, n], lost: c.yield - n });
+                    return ok({ xp: c.xp, item: [p.crop, n], lost: c.yield - kept, ...(double ? { double: true } : {}) });
                 },
 
                 unlockPlot: (i) => {
@@ -715,6 +729,16 @@ export const useFarm = create<FarmState>()(
                     return ok({ coins, xp: gold ? 3 : 1 });
                 },
 
+                // Côn trùng đêm: xu theo loại (+ cấp), bướm sao có khi cho tim · tính vào nhiệm vụ bắt bướm
+                catchNightBug: (kind) => {
+                    const s = get(), b = NIGHT_BUGS[kind];
+                    const daily = bump(s, 'butterfly');
+                    if (b.heart && Math.random() < b.heart) { commit({ hearts: s.hearts + 1, daily }, b.xp); return ok({ hearts: 1, xp: b.xp }); }
+                    const coins = rand(b.coins[0], b.coins[1] + s.level);
+                    commit({ coins: s.coins + coins, daily }, b.xp);
+                    return ok({ coins, xp: b.xp });
+                },
+
                 // Lúc bé đi vắng lâu: anh "ghé" tưới giùm những ô đang khô (mỗi ngày một lần)
                 helperWater: () => {
                     const s = get();
@@ -836,8 +860,9 @@ export const useFarm = create<FarmState>()(
                         hearts: s.hearts + (gift.hearts ?? 0),
                         fertilizer: s.fertilizer + (gift.fertilizer ?? 0),
                         items: addItems(s.items, gift.items ?? {}),
+                        seeds: addItems(s.seeds, gift.seeds ?? {}),
                     });
-                    return ok({ coins: gift.coins, hearts: gift.hearts, fertilizer: gift.fertilizer, items: gift.items });
+                    return ok({ coins: gift.coins, hearts: gift.hearts, fertilizer: gift.fertilizer, items: gift.items, seeds: gift.seeds });
                 },
 
                 useVoucher: (id) => {
@@ -889,18 +914,52 @@ export const useFarm = create<FarmState>()(
         {
             name: SAVE_KEY,
             version: 1,
-            partialize: (s): Saved => ({
-                v: s.v, introSeen: s.introSeen, tutorial: s.tutorial, coins: s.coins, hearts: s.hearts, xp: s.xp, level: s.level,
-                plots: s.plots, items: s.items, fertilizer: s.fertilizer, animals: s.animals, decor: s.decor, orders: s.orders,
-                tree: s.tree, letters: s.letters, stats: s.stats, clockOffset: s.clockOffset, lastSeen: s.lastSeen,
-                helperDay: s.helperDay, music: s.music, nextId: s.nextId,
-                daily: s.daily, login: s.login, seasonSeen: s.seasonSeen, seasonClaimed: s.seasonClaimed, medals: s.medals,
-                fishing: s.fishing, friends: s.friends, vouchers: s.vouchers, secrets: s.secrets, codes: s.codes,
-            }),
+            partialize: (s: FarmState) => farmSaveSnapshot(s),
             merge: (persisted, current) => ({ ...current, ...sanitize({ ...(current as Saved), ...(persisted as Partial<Saved>) }) }),
         },
     ),
 );
+
+export function farmSaveSnapshot(s: Saved): Saved {
+    return {
+        v: s.v, introSeen: s.introSeen, tutorial: s.tutorial, coins: s.coins, hearts: s.hearts, xp: s.xp, level: s.level,
+        plots: s.plots, items: s.items, fertilizer: s.fertilizer, animals: s.animals, decor: s.decor, orders: s.orders,
+        tree: s.tree, letters: s.letters, stats: s.stats, clockOffset: s.clockOffset, lastSeen: s.lastSeen,
+        helperDay: s.helperDay, music: s.music, nextId: s.nextId,
+        daily: s.daily, login: s.login, seasonSeen: s.seasonSeen, seasonClaimed: s.seasonClaimed, medals: s.medals,
+        fishing: s.fishing, friends: s.friends, vouchers: s.vouchers, secrets: s.secrets, codes: s.codes, seeds: s.seeds,
+        visitGifts: s.visitGifts,
+    };
+}
+
+export const freshFarmSave = () => initial(Date.now());
+
+export function normalizeFarmSave(value: unknown, allowLegacy = false): FarmSave {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid farm save');
+    const save = value as Partial<Saved>;
+    const lastSeen = typeof save.lastSeen === 'number' && Number.isFinite(save.lastSeen) ? save.lastSeen : Date.now();
+    // Zustand từng hỗ trợ bản cũ thiếu trường. Chỉ áp dụng cách đọc đó khi nhập bản lưu trên máy.
+    const hasLegacyProgress = Number.isFinite(save.coins) || Number.isFinite(save.level) || Array.isArray(save.plots);
+    const normalized = allowLegacy && (save.v === 1 || (save.v === undefined && hasLegacyProgress))
+        ? { ...initial(lastSeen), ...save }
+        : save;
+    if (normalized.v !== 1 || !Array.isArray(normalized.plots) || !Array.isArray(normalized.animals) || !Array.isArray(normalized.orders)
+        || !Number.isFinite(normalized.coins) || !Number.isFinite(normalized.level) || !Number.isFinite(normalized.lastSeen)) {
+        throw new Error('Invalid farm save');
+    }
+    return farmSaveSnapshot(sanitize({ ...initial(lastSeen), ...normalized }));
+}
+
+export const activeFarmSaveKey = () => useFarm.persist.getOptions().name ?? SAVE_KEY;
+
+export function activateFarmSave(key: string, save: FarmSave, write = true) {
+    const storage = useFarm.persist.getOptions().storage;
+    // Đổi bản lưu đang hiển thị. Khi về chế độ khách, giữ nguyên tệp save gốc trên máy.
+    if (!write) useFarm.persist.setOptions({ storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } });
+    useFarm.persist.setOptions({ name: key });
+    try { useFarm.setState({ ...farmSaveSnapshot(save), levelUps: [], inbox: [] }); }
+    finally { if (!write) useFarm.persist.setOptions({ storage }); }
+}
 
 // Giờ game hiện tại (dùng ngoài store)
 export const gameNow = () => useFarm.getState().now();
@@ -938,5 +997,5 @@ if (import.meta.env.DEV) (window as unknown as { __farm: typeof useFarm }).__far
 // Tab khác vừa lưu (vd: bé hái tim ở cửa sổ kia) → nạp lại để tab này không giữ bản cũ rồi ghi đè lên (KBG-004).
 // Ghi lại đúng nội dung đó không phát thêm sự kiện `storage` nên không lặp vô hạn.
 if (typeof window.addEventListener === 'function') {
-    window.addEventListener('storage', (e) => { if (e.key === SAVE_KEY) void useFarm.persist.rehydrate(); });
+    window.addEventListener('storage', (e) => { if (e.key === activeFarmSaveKey()) void useFarm.persist.rehydrate(); });
 }

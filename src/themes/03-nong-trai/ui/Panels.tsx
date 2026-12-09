@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { Pixelated } from '../../../ui/Pixelated';
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { FarmSocialContext } from '../../../cloud/farmSocial';
 import { RichText } from '../../../ui/RichText';
 import { ClockIcon, CoinIcon, HeartIcon, ItemIcon, PixelIcon, ToolIcon, XpIcon } from '../art/common';
 import { UI_GLYPHS } from '../art/pixelIcons';
@@ -17,7 +18,7 @@ import {
     taskReward, unlocksAt, type AnimalKind, type CropId, type DecorId, type ItemId, type StreakGift,
 } from '../data';
 import {
-    BARN, BOOK, CHECKIN, DEED, GIFT_CODE, LETTERS, LETTER_HINTS, LEVEL_LINES, LEVEL_LINE_DEFAULT, LEVEL_UP, MAIL, MASCOT, NPC_LINES, ORDERS, SEASON_TEXT, SEASON_UI,
+    BARN, BOOK, CHECKIN, DEED, FARM_VISIT, GIFT_CODE, LETTERS, LETTER_HINTS, LEVEL_LINES, LEVEL_LINE_DEFAULT, LEVEL_UP, MAIL, MASCOT, NPC_LINES, ORDERS, SEASON_TEXT, SEASON_UI,
     SEEDS, SHOP, TASK_TEXT, TREE_TEXT, TUTORIAL, TUTORIAL_DONE, TUTORIAL_SKIP, WELCOME,
 } from '../dialogue';
 import { Icon } from '../../../ui/Icon';
@@ -26,6 +27,8 @@ import { LETTER_ORDER, heartMessageOf, cropOpen, growMinutes, decorOpen, marketD
 import { FriendsTab, VoucherGrid } from './Extras';
 import { FRIEND_TEXT, MARKET_TEXT, VOUCHER_TEXT } from '../dialogue';
 import { hashCode } from '../giftCode';
+import { createFarmVisit, FARM_VISIT_NOTE_LIMIT } from '../farmVisit';
+import { OnlineVisitTab } from './VisitRequests';
 import type { NpcId, VoucherId } from '../data';
 
 type Click = MouseEvent<HTMLButtonElement>;
@@ -66,6 +69,7 @@ const Hearts = ({ n }: { n: number }) => <span className="fm-num"><HeartIcon cla
 export function SeedPicker({ seed, onPick, onClose }: { seed: CropId | null; onPick: (c: CropId) => void; onClose: () => void }) {
     const level = useFarm((s) => s.level);
     const coins = useFarm((s) => s.coins);
+    const gifts = useFarm((s) => s.seeds);
     const windmill = useFarm((s) => !!s.decor.windmill);
     const season = seasonIndex();
     // cây của các mùa chưa tới: chỉ hiện cây của mùa kế tiếp (để bé biết sắp có gì), giấu bớt phần còn lại
@@ -82,8 +86,10 @@ export function SeedPicker({ seed, onPick, onClose }: { seed: CropId | null; onP
                     const ss = seasonOfCrop(id);
                     const notYet = (ss ?? 0) > season;
                     const locked = !cropOpen(id, level, season);
+                    const gift = gifts[id] ?? 0;
                     return (
-                        <button key={id} className={`fm-seed ${seed === id ? 'on' : ''} ${locked ? 'locked' : ''} ${!locked && coins < c.seed ? 'poor' : ''}`} disabled={locked} onClick={() => onPick(id)}>
+                        <button key={id} className={`fm-seed ${seed === id ? 'on' : ''} ${locked ? 'locked' : ''} ${!locked && !gift && coins < c.seed ? 'poor' : ''}`} disabled={locked} onClick={() => onPick(id)}>
+                            {gift > 0 && <span className="fm-badge fm-seed-gift" title={SEEDS.gift(gift)} aria-label={SEEDS.gift(gift)}>{gift}</span>}
                             <ItemIcon id={id} />
                             <b>{c.name}</b>
                             {locked ? <span className="fm-lock">{notYet ? formatDate(seasonStart(ss!)).slice(0, 5) : SEEDS.locked(c.level)}</span> : <>
@@ -499,7 +505,7 @@ export function TutorialBubble({ step, raised, onSkip, onDone }: { step: number;
 // =====================================================================
 // Sổ tay: nhiệm vụ hôm nay · sáu mùa · bộ sưu tập
 // =====================================================================
-export type BookTab = 'today' | 'seasons' | 'friends' | 'collection' | 'code';
+export type BookTab = 'today' | 'seasons' | 'friends' | 'collection' | 'code' | 'visit';
 
 const GiftChips = ({ g }: { g: StreakGift }) => (
     <>
@@ -544,14 +550,44 @@ export function BookPanel({ tab, setTab, onClose, onClaimTask, onBonus, onClaimS
     return (
         <Sheet title={BOOK.title} icon={<BookIcon />} onClose={onClose} className="wide">
             <div className="fm-tabs">
-                {(['today', 'seasons', 'friends', 'collection', 'code'] as const).map((t) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t === 'friends' ? FRIEND_TEXT.tab : BOOK.tabs[t]}{dots[t] ? <ClaimDot /> : null}</button>)}
+                {(['today', 'seasons', 'friends', 'collection', 'code', 'visit'] as const).map((t) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t === 'visit' ? FARM_VISIT.tab : t === 'friends' ? FRIEND_TEXT.tab : BOOK.tabs[t]}{dots[t] ? <ClaimDot /> : null}</button>)}
             </div>
             {tab === 'today' && <TodayTab onClaimTask={onClaimTask} onBonus={onBonus} />}
             {tab === 'seasons' && <SeasonsTab onClaim={onClaimSeason} />}
             {tab === 'friends' && <FriendsTab />}
             {tab === 'collection' && <CollectionTab onClaim={onClaimMedal} />}
             {tab === 'code' && <CodeTab onRedeem={onRedeem} />}
+            {tab === 'visit' && <ShareVisitTab />}
         </Sheet>
+    );
+}
+
+function ShareVisitTab() {
+    const social = useContext(FarmSocialContext);
+    if (social) return <><OnlineVisitTab social={social} />{social.failed && <FileVisitTab />}</>;
+    return <FileVisitTab />;
+}
+
+function FileVisitTab() {
+    const [note, setNote] = useState('');
+    const download = () => {
+        const visit = createFarmVisit(useFarm.getState(), note);
+        const url = URL.createObjectURL(new Blob([JSON.stringify(visit)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'kabigon-ghe-tham.json';
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    return (
+        <section className="fm-visit-share">
+            <h3>{FARM_VISIT.shareTitle}</h3>
+            <p className="fm-book-hint">{FARM_VISIT.shareHint}</p>
+            <label htmlFor="fm-visit-note">{FARM_VISIT.note}</label>
+            <textarea id="fm-visit-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={FARM_VISIT_NOTE_LIMIT} rows={3} />
+            <button type="button" className="fm-btn pink" onClick={download}>{FARM_VISIT.download}</button>
+        </section>
     );
 }
 

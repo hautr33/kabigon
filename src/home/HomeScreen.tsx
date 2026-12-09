@@ -14,7 +14,9 @@ import * as TXT from './text';
 import './home.css';
 
 // Màn hình home: tên game, lời chào, đếm ngày, dây đèn treo ảnh polaroid (mỗi ảnh là một theme).
-export function HomeScreen({ onOpenTheme }: { onOpenTheme: (id: string) => void }) {
+export function HomeScreen({ onOpenTheme, onAccount, accountLabel = TXT.CLOUD_SAVE.account }: {
+    onOpenTheme: (id: string) => void; onAccount?: () => void; accountLabel?: string;
+}) {
     const m = useMetrics();
     const now = useMemo(() => today(), []);
     const festive = isMung6(now);
@@ -134,6 +136,7 @@ export function HomeScreen({ onOpenTheme }: { onOpenTheme: (id: string) => void 
                 )}
             </header>
             <PolaroidLine width={m.W} festive={festive} onFocus={focusWorld} onOpen={onOpenTheme} />
+            {onAccount && <button className="home-account" type="button" onClick={onAccount}>{accountLabel}</button>}
             <Dialog open={dialog.open} content={dialog.content} backdrop={8} />
         </div>
     );

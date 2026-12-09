@@ -7,7 +7,7 @@ import {
     ANIMAL_ORDER, FISH_ORDER, ITEMS, ITEM_ORDER, NPCS, NPC_ORDER, SECRET_ORDER, STREAK_GIFTS, TREE,
     type FishId, type ItemId, type SecretId,
 } from '../data';
-import { LETTERS, SEASON_TEXT, TUTORIAL } from '../dialogue';
+import { LETTERS, SEASON_TEXT, TUTORIAL, NIGHT_BUG_NAME } from '../dialogue';
 import type { Welcome } from '../ui/Panels';
 import type { FarmScene } from '../FarmScene';
 import { OBJ, LANTERN_LINE } from '../layout';
@@ -344,6 +344,7 @@ function EventTab({ api, onClose }: { api: CheatApi; onClose: () => void }) {
             <Row title="Bướm (bay qua khung nhìn)">
                 <Btn onClick={() => run(() => api.scene()?.spawnButterfly(true))}>Bướm vàng</Btn>
                 <Btn ghost onClick={() => run(() => api.scene()?.spawnButterfly(false))}>Bướm thường</Btn>
+                {(['firefly', 'luna', 'rosy', 'star'] as const).map((k) => <Btn key={k} ghost onClick={() => run(() => api.scene()?.spawnNightBug(k))}>{NIGHT_BUG_NAME[k]}</Btn>)}
             </Row>
             <Row title="Sự cố trên ô đang trồng">
                 <Btn onClick={() => C.plotProblems('weeds')}>Cỏ dại</Btn>

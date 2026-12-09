@@ -162,6 +162,7 @@ function OrderCard({ order, onDeliver, onSkip, onPoke }: { order: Order; onDeliv
     const can = order.items.every(([i, n]) => (items[i] ?? 0) >= n);
     return (
         <div className={`fm-order ${can ? 'ready' : ''} npc-${order.npc}`}>
+            {can && <ClaimDot />}
             <div className="fm-order-who">
                 <button type="button" className="fm-npc-poke" aria-label={NPCS[order.npc].name} onClick={() => { setWiggle((w) => w + 1); const line = onPoke?.(order.npc); if (line) setRare(line); }}>
                     <span key={wiggle} className={wiggle ? 'wiggle' : ''}><NpcPortrait npc={order.npc} /></span>
@@ -508,30 +509,42 @@ const GiftChips = ({ g }: { g: StreakGift }) => (
     </>
 );
 
-// Số việc đang chờ nhận quà trong Sổ tay (hiện trên nút)
-export function useBookBadge() {
-    return useFarm((s) => {
-        let n = 0;
-        if (s.daily) {
-            n += s.daily.tasks.filter((t) => !t.claimed && t.done >= t.n).length;
-            if (!s.daily.bonus && s.daily.tasks.length && s.daily.tasks.every((t) => t.claimed)) n++;
-        }
-        const k = seasonIndex();
-        SEASONS.forEach((d, i) => { if (i <= k && !s.seasonClaimed.includes(i) && (s.stats.crops[d.crop] ?? 0) >= d.goal) n++; });
-        n += ITEM_ORDER.filter((it) => medalReady(s, it)).length;
-        return n;
-    });
+// Số việc đang chờ nhận quà trong từng tab Sổ tay (chấm đỏ trên tab)
+type BookCounts = { today: number; seasons: number; collection: number };
+function bookCounts(s: ReturnType<typeof useFarm.getState>): BookCounts {
+    let today = 0;
+    if (s.daily) {
+        today += s.daily.tasks.filter((t) => !t.claimed && t.done >= t.n).length;
+        if (!s.daily.bonus && s.daily.tasks.length && s.daily.tasks.every((t) => t.claimed)) today++;
+    }
+    const k = seasonIndex();
+    let seasons = 0;
+    SEASONS.forEach((d, i) => { if (i <= k && !s.seasonClaimed.includes(i) && (s.stats.crops[d.crop] ?? 0) >= d.goal) seasons++; });
+    const collection = ITEM_ORDER.filter((it) => medalReady(s, it)).length;
+    return { today, seasons, collection };
 }
+
+// Tổng số việc chờ nhận quà trong Sổ tay (hiện trên nút)
+export function useBookBadge() {
+    return useFarm((s) => { const c = bookCounts(s); return c.today + c.seasons + c.collection; });
+}
+
+// Chấm đỏ "!" đánh dấu chỗ có quà để nhận
+export const ClaimDot = () => <span className="fm-dot" aria-hidden>!</span>;
 
 export function BookPanel({ tab, setTab, onClose, onClaimTask, onBonus, onClaimSeason, onClaimMedal, onRedeem }: {
     tab: BookTab; setTab: (t: BookTab) => void; onClose: () => void;
     onClaimTask: (k: number, e: Click) => void; onBonus: (e: Click) => void; onClaimSeason: (k: number, e: Click) => void; onClaimMedal: (it: ItemId, e: Click) => void;
     onRedeem: (hash: string | null, at: HTMLElement) => boolean;
 }) {
+    const today = useFarm((s) => bookCounts(s).today);
+    const seasons = useFarm((s) => bookCounts(s).seasons);
+    const collection = useFarm((s) => bookCounts(s).collection);
+    const dots: Partial<Record<BookTab, number>> = { today, seasons, collection };
     return (
         <Sheet title={BOOK.title} icon={<BookIcon />} onClose={onClose} className="wide">
             <div className="fm-tabs">
-                {(['today', 'seasons', 'friends', 'collection', 'code'] as const).map((t) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t === 'friends' ? FRIEND_TEXT.tab : BOOK.tabs[t]}</button>)}
+                {(['today', 'seasons', 'friends', 'collection', 'code'] as const).map((t) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t === 'friends' ? FRIEND_TEXT.tab : BOOK.tabs[t]}{dots[t] ? <ClaimDot /> : null}</button>)}
             </div>
             {tab === 'today' && <TodayTab onClaimTask={onClaimTask} onBonus={onBonus} />}
             {tab === 'seasons' && <SeasonsTab onClaim={onClaimSeason} />}
@@ -573,6 +586,7 @@ function TodayTab({ onClaimTask, onBonus }: { onClaimTask: (k: number, e: Click)
                         const done = t.done >= t.n;
                         return (
                             <div key={k} className={`fm-task ${done ? 'done' : ''} ${t.claimed ? 'claimed' : ''}`}>
+                                {done && !t.claimed && <ClaimDot />}
                                 <span className="fm-task-name">{TASK_TEXT[t.kind](t.n, crop)}</span>
                                 <div className="fm-task-bar"><i style={{ width: `${(t.done / t.n) * 100}%` }} /><span>{t.done}/{t.n}</span></div>
                                 <span className="fm-task-reward"><Coins n={reward.coins} /><span className="fm-num"><XpIcon className="fm-ico-s" />{reward.xp}</span></span>
@@ -583,6 +597,7 @@ function TodayTab({ onClaimTask, onBonus }: { onClaimTask: (k: number, e: Click)
                     })}
                 </div>
                 <div className={`fm-bonus ${allClaimed && !daily?.bonus ? 'ready' : ''}`}>
+                    {allClaimed && !daily?.bonus && <ClaimDot />}
                     <span>{BOOK.bonus}</span>
                     <span className="fm-task-reward"><Hearts n={DAILY_BONUS.hearts} /><span className="fm-num"><ToolIcon id="fertilizer" className="fm-ico-s" />×{DAILY_BONUS.fertilizer}</span></span>
                     {daily?.bonus ? <span className="fm-owned">✓ {BOOK.claimed}</span>
@@ -661,6 +676,7 @@ function SeasonsTab({ onClaim }: { onClaim: (k: number, e: Click) => void }) {
                     const got = claimed.includes(k);
                     return (
                         <div key={d.id} className={`fm-season s-${d.id} ${open ? '' : 'locked'} ${k === prog.k ? 'now' : ''}`}>
+                            {open && !got && have >= d.goal && <ClaimDot />}
                             <div className="fm-season-head">
                                 <span className="fm-season-n">{k + 1}</span>
                                 <b>{open ? t.name : '???'}</b>
@@ -702,6 +718,7 @@ function CollectionTab({ onClaim }: { onClaim: (it: ItemId, e: Click) => void })
                     const ready = medalReady({ stats, medals }, it);
                     return (
                         <div key={it} className={`fm-card ${have ? '' : 'unseen'} ${ready ? 'ready' : ''}`}>
+                            {ready && <ClaimDot />}
                             <ItemIcon id={it} />
                             <b className="fm-card-name">{ITEMS[it].name}</b>
                             <span className="fm-medals">{MEDALS.map((m, i) => <i key={i} className={i < tier ? 'on' : ''} title={BOOK.medal(m.n)} />)}</span>

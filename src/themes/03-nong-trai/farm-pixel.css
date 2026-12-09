@@ -502,3 +502,11 @@
 }
 .fm-code-input::placeholder { text-transform: none; letter-spacing: 0; color: #b39a84; }
 .fm-screen .fm-code-input:focus-visible { --fr: var(--ui-panel-butter); }
+
+/* chấm đỏ "!" theo lưới điểm ảnh: vuông vức, không bo tròn */
+.fm-screen .fm-dot { border-radius: 0; border-width: var(--u); width: calc(var(--u) * 9); height: calc(var(--u) * 9); box-shadow: 0 var(--u) 0 #5b3f45; }
+.fm-screen .fm-tab > .fm-dot { top: calc(var(--u) * -1); right: calc(var(--u) * -3); }
+/* nhún theo bước điểm ảnh thay vì phóng to (phóng to làm mờ nét) */
+.fm-screen .fm-dot { animation: fm-dot-hop 1.2s steps(1) infinite; }
+@keyframes fm-dot-hop { 0%, 100% { transform: none; } 50% { transform: translateY(calc(var(--u) * -1)); } }
+@media (prefers-reduced-motion: reduce) { .fm-screen .fm-dot { animation: none; } }

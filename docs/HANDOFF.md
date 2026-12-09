@@ -86,3 +86,11 @@ Chỉ ghi nội dung an toàn cho repo công khai. Mỗi phiên thêm entry mớ
 - **Kiểm tra.** `npm run typecheck` exit 0; `npm test` 9 file / 83 ca pass (thêm 5 ca); `npm run build` exit 0, precache 73 mục / 5.368,50 KiB. Không chạy browser: chưa xem tab mới, khung ô nhập, bàn phím mobile. Web Crypto chỉ có ở secure context (https / localhost); mở dev qua IP LAN sẽ báo `noCrypto`.
 - **Bổ sung (cùng phiên).** Owner yêu cầu tặng cả nông sản: `GiftCodeReward = StreakGift & { items }` (`data.ts`), `redeemCode` cộng vào kho qua `addItems`, `Result.items` + hiệu ứng bay về Kho (`FarmGame.tsx`), script nhận khoá ItemId (vd `strawberry=10`). Test thêm kiểm tra nông sản; typecheck exit 0, test 83/83, build exit 0 (73 mục / 5.368,78 KiB).
 - **Next.** Owner tạo mã bằng `npm run giftcode -- MAQUA coins=… hearts=… fertilizer=… strawberry=…`, dán dòng vào `GIFT_CODES`, duyệt câu chữ và quyết định commit. Codex review diff (UI + save + privacy).
+
+## 2026-12-09 · Chấm đỏ "!" chỗ có quà · Claude Code
+
+- **Phạm vi.** Owner yêu cầu trực tiếp: thêm dấu đỏ ở các mục có thể nhận thưởng để dễ tìm.
+- **Branch.** `feat/farm-phase1-2`, base `e887378`, diff chưa commit (chung với các thay đổi farm khác đang dở).
+- **Thay đổi.** `ui/Panels.tsx`: tách `bookCounts()` theo tab (today/seasons/collection), `useBookBadge` cộng tổng như cũ; thêm `ClaimDot` trên tab Sổ tay có quà, nhiệm vụ xong chưa nhận, thưởng ngày, mục tiêu mùa đạt, huy hiệu bộ sưu tập, đơn hàng đủ hàng. `farm.css` + `farm-pixel.css`: `.fm-dot` (tròn ở skin thường, vuông + nhún theo bước điểm ảnh ở skin pixel), tắt animation khi `prefers-reduced-motion`.
+- **Kiểm tra.** `npm run typecheck` pass; `npm test` 100/100 pass; `npm run build` pass. Chưa xem bằng trình duyệt.
+- **Rủi ro.** Vị trí chấm trên tab trong vùng cuộn có thể bị cắt nhẹ ở màn hẹp; cần nhìn thực tế.

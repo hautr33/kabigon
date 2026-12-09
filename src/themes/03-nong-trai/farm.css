@@ -3023,3 +3023,34 @@ body.fm-hide-cursor .pixi-host canvas {
     outline-offset: 3px;
 }
 
+
+/* chấm đỏ "!" — chỗ có quà đang chờ nhận (tab Sổ tay, nhiệm vụ, mùa, huy hiệu, đơn hàng) */
+:where(.fm-tab, .fm-task, .fm-bonus, .fm-season, .fm-card, .fm-order):has(> .fm-dot) { position: relative; }
+.fm-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 2;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: #ff4d5e;
+    color: #fff;
+    border: 2px solid var(--fm-ink);
+    font-family: var(--fm-font);
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    pointer-events: none;
+    animation: fm-dot-bob 1.6s ease-in-out infinite;
+}
+.fm-tab > .fm-dot { top: -4px; right: -6px; } /* tab nằm trong vùng cuộn: không nhô quá lề trên kẻo bị cắt */
+@keyframes fm-dot-bob {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fm-dot { animation: none; }
+}

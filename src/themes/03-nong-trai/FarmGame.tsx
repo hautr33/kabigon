@@ -1,7 +1,7 @@
 import { Howler } from 'howler';
 import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { AccountRole } from '../../cloud/accountRole';
-import { redeemGiftCode, type RedeemedGift } from '../../cloud/giftCodes';
+import { isDenied, onlineGiftCodes, redeemGiftCode, type RedeemedGift } from '../../cloud/giftCodes';
 import { QA_ENABLED } from '../../core/qa';
 import { playClick } from '../../core/audio';
 import { reducedMotion } from '../../core/motion';
@@ -771,9 +771,10 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         if (useFarm.getState().codes[hash]) return no(GIFT_CODE.used);
         // Mã có sẵn trong game đi trước; không có thì bé hỏi máy chủ (mã anh tạo online)
         let online: RedeemedGift | null = null;
-        if (!GIFT_CODES[hash] && role === 'recipient') {
+        // Không chặn theo vai trò trong phiên đăng nhập (có thể cũ hơn vai trò vừa gán): máy chủ tự kiểm vai trò mới nhất
+        if (!GIFT_CODES[hash] && onlineGiftCodes()) {
             try { online = await redeemGiftCode(hash); }
-            catch { return no(GIFT_CODE.offline); }
+            catch (err) { return no(isDenied(err) ? GIFT_CODE.bad : GIFT_CODE.offline); }
         }
         const r = useFarm.getState().redeemCode(hash, online?.reward);
         if (!r.ok) return no(r.why === 'claimed' ? GIFT_CODE.used : GIFT_CODE.bad);

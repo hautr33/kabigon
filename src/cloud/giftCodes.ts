@@ -16,6 +16,9 @@ async function rpc(name: string, args?: Record<string, unknown>): Promise<unknow
     return data;
 }
 
+/** Máy chủ từ chối vì không đúng vai trò / chưa đăng nhập (khác lỗi mạng) */
+export const isDenied = (e: unknown) => (e as { code?: string } | null)?.code === '42501';
+
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 export async function createGiftCode(hash: string, reward: GiftCodeReward, note: string): Promise<'ok' | 'exists'> {

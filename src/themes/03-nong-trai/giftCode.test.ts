@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CROPS, GIFT_CODES } from './data';
-import { hashCode, normalizeCode } from './giftCode';
+import { hashCode, normalizeCode, randomCode, sanitizeGiftReward } from './giftCode';
 import { useFarm } from './store';
 
 // Mã quà: chuẩn hoá, băm khớp script, đổi đúng một lần, bản lưu cũ vẫn nạp được
@@ -71,5 +71,31 @@ describe('mã quà', () => {
         await useFarm.persist.rehydrate();
         expect(useFarm.getState().coins).toBe(555);
         expect(useFarm.getState().codes).toEqual({});
+    });
+
+    it('mã online: lọc quà từ máy chủ, chỉ giữ khoá biết trước và số trong trần', () => {
+        expect(sanitizeGiftReward({ coins: 200, hearts: 0, fertilizer: 2.5, seeds: { radish: 5, fake: 3, carrot: 999 }, items: { egg: 2 }, hack: 1 }))
+            .toEqual({ coins: 200, seeds: { radish: 5 }, items: { egg: 2 } });
+        expect(sanitizeGiftReward({ coins: 999999 })).toBeNull();
+        expect(sanitizeGiftReward({})).toBeNull();
+        expect(sanitizeGiftReward(null)).toBeNull();
+        expect(sanitizeGiftReward([1])).toBeNull();
+    });
+
+    it('mã online: đổi một lần, máy chủ trả lại quà lần hai cũng không cộng thêm', async () => {
+        const h = (await hashCode('ONLINE-ONLY'))!;
+        expect(GIFT_CODES[h]).toBeUndefined();
+        const gift = sanitizeGiftReward({ coins: 50, seeds: { carrot: 4 } })!;
+        const before = useFarm.getState();
+        expect(useFarm.getState().redeemCode(h, gift).ok).toBe(true);
+        expect(useFarm.getState().coins).toBe(before.coins + 50);
+        expect(useFarm.getState().seeds.carrot).toBe((before.seeds.carrot ?? 0) + 4);
+        expect(useFarm.getState().redeemCode(h, gift)).toEqual({ ok: false, why: 'claimed' });
+        expect(useFarm.getState().coins).toBe(before.coins + 50);
+        expect(useFarm.getState().redeemCode((await hashCode('KHONG-CO'))!)).toEqual({ ok: false, why: 'badCode' });
+    });
+
+    it('mã ngẫu nhiên: 8 ký tự, không có chữ dễ nhầm', () => {
+        for (let i = 0; i < 50; i++) expect(randomCode()).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
     });
 });

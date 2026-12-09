@@ -597,6 +597,39 @@ export const GIFT_CODE = {
     noCrypto: 'Trình duyệt này chưa mở mã được, bé thử mở lại trang nha',
     done: 'Mở quà thành công gòi! :sparkles:',
     redeemed: (n: number) => `Đã đổi ${n} mã quà`,
+    offline: 'Chưa kiểm tra được mã, bé xem lại mạng rồi thử lại nha',
+    noteTitle: 'Anh gửi kèm lời nhắn nè :heart:',
+    noteOk: 'Cảm ơn anh!',
+};
+
+// Anh tạo mã quà online (chỉ tài khoản giver thấy, trong Sổ tay › Mã quà)
+export const GIFT_MAKER = {
+    title: 'Tạo mã cho bé',
+    hint: 'Gõ mã rồi chọn quà. Bé nhập đúng mã ở Sổ tay là nhận được liền, mỗi mã một lần.',
+    code: 'Mã quà',
+    random: 'Ngẫu nhiên',
+    coins: 'Xu',
+    hearts: 'Tim',
+    fertilizer: 'Phân bón',
+    seeds: 'Hạt giống',
+    note: 'Lời nhắn (bé thấy khi mở quà)',
+    create: 'Tạo mã',
+    creating: 'Đang tạo...',
+    created: (code: string) => `Đã tạo mã ${code}, gửi cho bé nha`,
+    copy: 'Sao chép',
+    copied: 'Đã sao chép mã',
+    empty: 'Chọn ít nhất một món quà nha',
+    badCode: 'Mã cần có chữ hoặc số',
+    exists: 'Mã này có rồi, chọn mã khác nha',
+    failed: 'Chưa tạo được mã, thử lại sau nha',
+    listTitle: 'Mã đã tạo',
+    listEmpty: 'Chưa tạo mã nào.',
+    listFailed: 'Chưa tải được danh sách mã.',
+    unused: 'Chưa dùng',
+    usedAt: (date: string) => `Bé nhận ${date}`,
+    remove: 'Xoá',
+    removeConfirm: 'Xoá mã chưa dùng này?',
+    offline: 'Cần đăng nhập tài khoản để tạo mã.',
 };
 
 export const TASK_TEXT: Record<TaskKind, (n: number, crop: string) => string> = {

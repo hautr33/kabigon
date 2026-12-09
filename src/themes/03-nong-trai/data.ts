@@ -232,6 +232,10 @@ export const STREAK_GIFTS: StreakGift[] = [
 // seeds: hạt giống vào túi, gieo miễn phí (vẫn cần đủ cấp / đúng mùa của cây) · items: nông sản vào Kho (ItemId).
 // Sai tên cây / nông sản thì typecheck báo lỗi.
 export type GiftCodeReward = StreakGift & { seeds?: Partial<Record<CropId, number>>; items?: Partial<Record<ItemId, number>> };
+// Mã quà anh tạo online (Sổ tay › Mã quà, tài khoản giver): trần mỗi mã, chặn lỡ tay gõ dư số.
+// Phải khớp kabigon_social.valid_gift_reward trong supabase/migrations/202612090001_gift_codes.sql.
+export const GIFT_LIMITS = { coins: 5000, hearts: 50, fertilizer: 50, each: 99 } as const;
+export const GIFT_NOTE_LIMIT = 280;
 export const GIFT_CODES: Record<string, GiftCodeReward> = {
     '32e7df7f205ffa6f3c400953e240086989bcdb3045de817dde39fe1980335631': { coins: 400, seeds: { radish: 16, carrot: 16, rice: 16, corn: 16 } },
 };

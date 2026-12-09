@@ -122,3 +122,11 @@ Chỉ ghi nội dung an toàn cho repo công khai. Mỗi phiên thêm entry mớ
 - **Thay đổi.** `src/cloud/cheatAccess.ts` (context `CheatAccess`), `CloudGame.tsx` bọc `ActiveGame` với `role === 'giver'` (từ `app_metadata.kabigon_role`, chỉ máy chủ sửa được). `FarmGame.tsx`: nút hiện khi `QA_ENABLED || giver`. `qa/CheatMenu.tsx`: ở bản phát ẩn tab Kịch bản / Thời gian / Bản lưu và nút cần tham số URL (giao thừa, `?farmlite`), vì production bỏ qua tham số QA; không mở lại tham số URL để tránh `?farmreset`/`?date` chạy trên máy của bé.
 - **Ảnh hưởng.** Cheat sửa bản lưu tài khoản giver, đồng bộ lên `farm_saves` của giver; không chạm save của recipient. Chunk `CheatMenu` có trong `dist` nhưng chỉ tải khi giver bấm nút.
 - **Kiểm tra.** Typecheck pass; test 100/100; build pass. Chưa thử đăng nhập thật trên bản build.
+
+## 2026-12-09 · Mã quà online cho giver · Claude Code
+
+- **Phạm vi.** Owner duyệt đề xuất: anh (giver) tạo mã quà ngay trong game, bé (recipient) nhập là nhận, không cần deploy.
+- **Server.** `supabase/migrations/202612090001_gift_codes.sql`: bảng `kabigon_social.gift_codes` (chỉ hash SHA-256, RLS bật, không policy, revoke hết), RPC `kabigon_create_gift_code` / `kabigon_list_gift_codes` / `kabigon_delete_gift_code` (giver) và `kabigon_redeem_gift_code` (recipient, idempotent cho cùng người đổi). Trần quà: xu 5000, tim 50, phân 50, mỗi loại hạt/nông sản 99 — khớp `GIFT_LIMITS` trong `data.ts`.
+- **Client.** `src/cloud/accountRole.ts` (thay `cheatAccess.ts`, context vai trò), `src/cloud/giftCodes.ts`, `ui/GiftCodeMaker.tsx` (form + danh sách, chỉ giver thấy trong tab Mã quà), `giftCode.ts` (`sanitizeGiftReward`, `randomCode`), `store.redeemCode(hash, online?)`, `FarmGame.onRedeem` async: mã tĩnh trước, không có thì recipient hỏi máy chủ; chống cộng trùng bằng `codes` trong bản lưu. Lời nhắn hiện bằng dialog sau khi nhận.
+- **Kiểm tra.** Typecheck pass; test 103/103 (thêm 3 test lọc quà / đổi một lần / mã ngẫu nhiên); build pass. Chưa chạy migration trên Supabase thật, chưa thử đăng nhập hai vai trò trên trình duyệt.
+- **Rủi ro.** Chưa chạy migration thì giver thấy "chưa tạo được mã", recipient đổi mã lạ báo lỗi mạng; mã tĩnh không ảnh hưởng. Đánh dấu đã đổi trên server trước khi game lưu: mất mạng giữa chừng thì bé nhập lại mã đó vẫn nhận được.

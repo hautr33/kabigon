@@ -514,3 +514,5 @@
 .fm-screen .fm-dot { animation: fm-dot-hop 1.2s steps(1) infinite; }
 @keyframes fm-dot-hop { 0%, 100% { transform: none; } 50% { transform: translateY(calc(var(--u) * -1)); } }
 @media (prefers-reduced-motion: reduce) { .fm-screen .fm-dot { animation: none; } }
+/* form tạo mã quà: khung vuông theo skin pixel */
+.fm-screen :is(.fm-gift-field input[type='number'], .fm-gift-field textarea, .fm-gift-list li) { border-radius: 0; border-width: var(--u); }

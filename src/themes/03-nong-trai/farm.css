@@ -3092,3 +3092,20 @@ body.fm-hide-cursor .pixi-host canvas {
 @media (prefers-reduced-motion: reduce) {
     .fm-dot { animation: none; }
 }
+
+/* Anh tạo mã quà online (Sổ tay › Mã quà, chỉ tài khoản giver) */
+.fm-gift-maker form { display: grid; gap: 10px; }
+.fm-gift-maker h4 { margin: 4px 0 0; font-size: 14px; }
+.fm-gift-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.fm-gift-field { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.fm-gift-field > span:first-child { display: inline-flex; align-items: center; gap: 4px; }
+.fm-gift-field input[type='number'] { width: 100%; padding: 4px 6px; font: inherit; border: 2px solid var(--fm-ink); border-radius: 8px; background: #fff; }
+.fm-gift-field textarea { width: 100%; padding: 6px; font: inherit; border: 2px solid var(--fm-ink); border-radius: 8px; resize: vertical; }
+.fm-gift-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.fm-gift-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fm-gift-made { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 800; }
+.fm-gift-list { padding: 0; margin: 0; list-style: none; display: grid; gap: 8px; }
+.fm-gift-list li { display: grid; gap: 4px; padding: 8px 10px; border: 2px solid var(--fm-ink); border-radius: 10px; background: #fff; }
+.fm-gift-list li.used { opacity: 0.65; }
+.fm-gift-list li .fm-btn { justify-self: start; }
+.fm-gift-note { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }

@@ -7,7 +7,7 @@ import {
     ANIMALS, ANIMAL_ORDER, BUMPER, CROPS, NIGHT_BUGS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, GIFT_CODES, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
     LEVEL_HEARTS, MARKET_MULT, MAX_LEVEL, MEDALS, NPCS, SECRETS, ORDER_SLOTS, ORDER_WAIT_MS, PLOT_CELLS, PLOT_COSTS, START_PLOTS, STREAK_GIFTS, TASKS, TASKS_PER_DAY,
     TREE, VOUCHER_HEARTS, WEATHER_CHANCE, WINDMILL_FACTOR, taskReward, xpToNext,
-    type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type NightBugId, type SecretId, type StreakGift, type TaskKind, type VoucherId,
+    type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type NightBugId, type SecretId, type StreakGift, type GiftCodeReward, type TaskKind, type VoucherId,
 } from './data';
 import { TREE_TEXT } from './dialogue';
 import { visitGiftReceipts, type VisitGiftReceipts } from './visitGifts';
@@ -160,7 +160,7 @@ type Actions = {
     useVoucher: (id: VoucherId) => void;
     findSecret: (id: SecretId) => boolean; // true = lần đầu tìm thấy
     openCatStash: () => Result;
-    redeemCode: (hash: string) => Result; // hash từ giftCode.hashCode
+    redeemCode: (hash: string, online?: GiftCodeReward) => Result; // hash từ giftCode.hashCode; online = quà anh tạo trên máy chủ (đã lọc)
     finishIntro: () => void;
     setTutorial: (step: number) => void;
     unlockLetter: (id: LetterId) => void;
@@ -850,8 +850,8 @@ export const useFarm = create<FarmState>()(
                     return ok({ xp: 10 });
                 },
 
-                redeemCode: (hash) => {
-                    const s = get(), gift = GIFT_CODES[hash];
+                redeemCode: (hash, online) => {
+                    const s = get(), gift = GIFT_CODES[hash] ?? online;
                     if (!gift) return fail('badCode');
                     if (s.codes[hash]) return fail('claimed');
                     commit({

@@ -131,7 +131,7 @@ Thử nghiệm (chỉ dev / build QA):
 
 ### Ghé thăm và gửi quà qua tài khoản
 
-Trong Supabase, chạy [migration ghé thăm](supabase/migrations/202612070001_farm_visits.sql) sau khi đã tạo bảng `public.farm_saves`. Gán `kabigon_role` trong `app_metadata` của hai tài khoản thành `recipient` (Bé) và `giver` (Anh), mỗi vai trò một tài khoản.
+Trong Supabase, chạy [migration ghé thăm](supabase/migrations/202612070001_farm_visits.sql) sau khi đã tạo bảng `public.farm_saves`. Gán `kabigon_role` trong `app_metadata` của hai tài khoản thành `recipient` (Bé) và `giver` (Anh), mỗi vai trò một tài khoản. Sau đó chạy [migration mã quà online](supabase/migrations/202612090001_gift_codes.sql): tài khoản `giver` tạo mã ở Sổ tay › Mã quà, tài khoản `recipient` nhập mã là nhận (không cần deploy lại).
 
 Bé vào **Sổ tay → Ghé thăm** để mời anh một lần và gửi lời nhờ. Anh mở **Góc của Anh** để xem bản chụp đã đồng bộ và gửi quà theo yêu cầu. Bé có thể thoát game trong lúc anh ghé thăm hoặc gửi quà. Quà được cộng khi bản lưu của Bé kết nối lại. Các gói quà có lượng cố định và không trừ tài nguyên từ bản lưu riêng của Anh.
 

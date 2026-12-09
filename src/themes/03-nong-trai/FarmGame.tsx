@@ -1,6 +1,7 @@
 import { Howler } from 'howler';
 import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { CheatAccess } from '../../cloud/cheatAccess';
+import { AccountRole } from '../../cloud/accountRole';
+import { redeemGiftCode, type RedeemedGift } from '../../cloud/giftCodes';
 import { QA_ENABLED } from '../../core/qa';
 import { playClick } from '../../core/audio';
 import { reducedMotion } from '../../core/motion';
@@ -16,7 +17,7 @@ import { FARM_LEVEL_ID } from './progress';
 import { RichText } from '../../ui/RichText';
 import { ToolIcon } from './art/common';
 import { FARM_DEV, NIGHT_LIGHT_THRESHOLD, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
-import { ANIMALS, CROPS, DECOR, ITEMS, NPCS, SECRETS, TREE, type AnimalKind, type NightBugId, type NpcId, type SecretId, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
+import { ANIMALS, CROPS, DECOR, GIFT_CODES, ITEMS, NPCS, SECRETS, TREE, type AnimalKind, type NightBugId, type NpcId, type SecretId, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
 import {
     BUTTERFLY, NIGHT_BUG_NAME, CORGI_LINES, DECOR_LINES, EXPAND, GIFT_CODE, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
     SECRET_TEXT, SHOP, STAGE_NAME, TOOLS, TREE_TEXT, BOTTLE_LINES, FISH_TEXT, FRIEND_LINES, FRIEND_TEXT, MARKET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT, WEATHER_TEXT,
@@ -45,7 +46,7 @@ import { installPixelUi } from './pixel/pixelUi';
 
 // Menu cheat: chỉ dev / build QA (bản phát cho bé không có nút, không tải file này)
 // (viết thẳng import.meta.env tại đây để Vite thay hằng số lúc build → Rollup bỏ hẳn chunk cheat khỏi bản production)
-// Dev / build QA: luôn có. Bản phát: chỉ tài khoản giver (CheatAccess). Nạp lười nên không tải cho bé.
+// Dev / build QA: luôn có. Bản phát: chỉ tài khoản giver (AccountRole). Nạp lười nên không tải cho bé.
 const CheatMenu = lazy(() => import('./qa/CheatMenu'));
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
@@ -489,8 +490,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     // Mèo Mun: đủ số đơn mèo thích → dẫn bé tới góc giấu quà; mở hộp được vài trái tim
     const [stars, setStars] = useState(false);
     const [cheat, setCheat] = useState(false);
-    const giverCheat = useContext(CheatAccess);
-    const canCheat = QA_ENABLED || giverCheat;
+    const role = useContext(AccountRole);
+    const canCheat = QA_ENABLED || role === 'giver';
     const [fps, setFps] = useState(SHOW_FPS);
     const showCatTrail = () => {
         sfx.meow();
@@ -764,11 +765,21 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         xpFloat(x, y, r.xp, 0.3);
     };
     const onClaimTask = (k: number, e: Click) => rewardFx(useFarm.getState().claimTask(k), e);
-    const onRedeem = (hash: string | null, at: HTMLElement) => {
-        if (!hash) { toast(GIFT_CODE.noCrypto); sfx.nope(); return false; }
-        const r = useFarm.getState().redeemCode(hash);
-        if (!r.ok) { toast(r.why === 'claimed' ? GIFT_CODE.used : GIFT_CODE.bad); sfx.nope(); return false; }
+    const onRedeem = async (hash: string | null, at: HTMLElement) => {
+        const no = (text: string) => { toast(text); sfx.nope(); return false; };
+        if (!hash) return no(GIFT_CODE.noCrypto);
+        if (useFarm.getState().codes[hash]) return no(GIFT_CODE.used);
+        // Mã có sẵn trong game đi trước; không có thì bé hỏi máy chủ (mã anh tạo online)
+        let online: RedeemedGift | null = null;
+        if (!GIFT_CODES[hash] && role === 'recipient') {
+            try { online = await redeemGiftCode(hash); }
+            catch { return no(GIFT_CODE.offline); }
+        }
+        const r = useFarm.getState().redeemCode(hash, online?.reward);
+        if (!r.ok) return no(r.why === 'claimed' ? GIFT_CODE.used : GIFT_CODE.bad);
         rewardAt(r, at); toast(GIFT_CODE.done); confetti(60);
+        const note = online?.note;
+        if (note) setTimeout(() => setDialog({ open: true, content: { title: GIFT_CODE.noteTitle, body: note, buttons: [{ label: GIFT_CODE.noteOk, variant: 'pink', onClick: closeDialog }] } }), 900);
         return true;
     };
     const onBonus = (e: Click) => { const r = useFarm.getState().claimDailyBonus(); rewardFx(r, e); if (r.ok) confetti(50); };
@@ -1110,7 +1121,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             {fishing && <FishingModal onClose={closeFishing} onCast={onCast} />}
             {voucher && <VoucherModal id={voucher} onClose={() => { playClick(); setVoucher(null); }} onUse={() => { useFarm.getState().useVoucher(voucher); sfx.chime(); }} />}
             {panel === 'mail' && <MailPanel onClose={() => setPanel(null)} onOpen={openLetter} onHeart={(n) => { sfx.heart(); showHeart(n); }} onBottle={(n) => { sfx.heart(); showBottle(n); }} />}
-            {panel === 'book' && <BookPanel tab={bookTab} setTab={setBookTab} onClose={() => setPanel(null)} onClaimTask={onClaimTask} onBonus={onBonus} onClaimSeason={onClaimSeason} onClaimMedal={onClaimMedal} onRedeem={onRedeem} />}
+            {panel === 'book' && <BookPanel tab={bookTab} setTab={setBookTab} onClose={() => setPanel(null)} onClaimTask={onClaimTask} onBonus={onBonus} onClaimSeason={onClaimSeason} onClaimMedal={onClaimMedal} onRedeem={onRedeem} toast={toast} />}
             {popup?.kind === 'season' && <SeasonModal k={popup.k} onClose={() => { playClick(); setPopup(null); }} />}
             {showLevel && <LevelUpModal level={levelShown!} onClose={() => { playClick(); useFarm.getState().shiftLevelUp(); }} />}
             {deed && <Deed date={date} onDone={() => { playClick(); if (deed === 'intro') afterDeed(); else setDeed(null); }} />}

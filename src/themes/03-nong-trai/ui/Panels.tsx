@@ -2,6 +2,8 @@ import gsap from 'gsap';
 import { Pixelated } from '../../../ui/Pixelated';
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { FarmSocialContext } from '../../../cloud/farmSocial';
+import { AccountRole } from '../../../cloud/accountRole';
+import { GiftCodeMaker } from './GiftCodeMaker';
 import { RichText } from '../../../ui/RichText';
 import { ClockIcon, CoinIcon, HeartIcon, ItemIcon, PixelIcon, ToolIcon, XpIcon } from '../art/common';
 import { UI_GLYPHS } from '../art/pixelIcons';
@@ -538,10 +540,10 @@ export function useBookBadge() {
 // Chấm đỏ "!" đánh dấu chỗ có quà để nhận
 export const ClaimDot = () => <span className="fm-dot" aria-hidden>!</span>;
 
-export function BookPanel({ tab, setTab, onClose, onClaimTask, onBonus, onClaimSeason, onClaimMedal, onRedeem }: {
+export function BookPanel({ tab, setTab, onClose, onClaimTask, onBonus, onClaimSeason, onClaimMedal, onRedeem, toast }: {
     tab: BookTab; setTab: (t: BookTab) => void; onClose: () => void;
     onClaimTask: (k: number, e: Click) => void; onBonus: (e: Click) => void; onClaimSeason: (k: number, e: Click) => void; onClaimMedal: (it: ItemId, e: Click) => void;
-    onRedeem: (hash: string | null, at: HTMLElement) => boolean;
+    onRedeem: (hash: string | null, at: HTMLElement) => Promise<boolean>; toast: (text: string) => void;
 }) {
     const today = useFarm((s) => bookCounts(s).today);
     const seasons = useFarm((s) => bookCounts(s).seasons);
@@ -556,7 +558,7 @@ export function BookPanel({ tab, setTab, onClose, onClaimTask, onBonus, onClaimS
             {tab === 'seasons' && <SeasonsTab onClaim={onClaimSeason} />}
             {tab === 'friends' && <FriendsTab />}
             {tab === 'collection' && <CollectionTab onClaim={onClaimMedal} />}
-            {tab === 'code' && <CodeTab onRedeem={onRedeem} />}
+            {tab === 'code' && <CodeTab onRedeem={onRedeem} toast={toast} />}
             {tab === 'visit' && <ShareVisitTab />}
         </Sheet>
     );
@@ -650,7 +652,8 @@ function TodayTab({ onClaimTask, onBonus }: { onClaimTask: (k: number, e: Click)
 }
 
 // Nhập mã quà: băm mã (giftCode.ts) rồi giao cho FarmGame đổi quà + hiệu ứng
-function CodeTab({ onRedeem }: { onRedeem: (hash: string | null, at: HTMLElement) => boolean }) {
+function CodeTab({ onRedeem, toast }: { onRedeem: (hash: string | null, at: HTMLElement) => Promise<boolean>; toast: (text: string) => void }) {
+    const giver = useContext(AccountRole) === 'giver';
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
     const btn = useRef<HTMLButtonElement>(null);
@@ -659,9 +662,10 @@ function CodeTab({ onRedeem }: { onRedeem: (hash: string | null, at: HTMLElement
         e.preventDefault();
         if (busy || !code.trim()) return;
         setBusy(true);
-        const hash = await hashCode(code);
-        setBusy(false);
-        if (btn.current && onRedeem(hash, btn.current)) setCode('');
+        try {
+            const hash = await hashCode(code);
+            if (btn.current && await onRedeem(hash, btn.current)) setCode('');
+        } finally { setBusy(false); }
     };
     return (
         <div className="fm-book">
@@ -677,6 +681,7 @@ function CodeTab({ onRedeem }: { onRedeem: (hash: string | null, at: HTMLElement
                 </form>
                 {used > 0 && <p className="fm-book-hint">{GIFT_CODE.redeemed(used)}</p>}
             </div>
+            {giver && <GiftCodeMaker toast={toast} />}
         </div>
     );
 }

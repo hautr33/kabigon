@@ -4,7 +4,7 @@ import { App } from '../App';
 import { CLOUD_SAVE } from '../home/text';
 import { startGameSync } from './runSync';
 import { FarmSocialContext, useFarmSocial } from './farmSocial';
-import { CheatAccess } from './cheatAccess';
+import { AccountRole } from './accountRole';
 import {
     accountSaveKey, activateGameSave, newGameSave, guestChapters, cloudBaseline, newBaseline, packSave, readBaseline,
     keepVisitGifts, readGameSave, saveSignature, selectSave, writeBaseline, type GameSave, type SaveBaseline, type SaveSelection,
@@ -164,10 +164,10 @@ function GameAccount() {
     }
     if (userId && phase.kind === 'playing') {
         return (
-            <CheatAccess.Provider value={role === 'giver'}>
+            <AccountRole.Provider value={role === 'giver' || role === 'recipient' ? role : null}>
                 <ActiveGame key={userId} userId={userId} baseline={phase.baseline} offline={offline}
                     setPhase={setPhase} accountLabel={accountLabel} onAccount={onAccount} visitsEnabled={isRecipient} />
-            </CheatAccess.Provider>
+            </AccountRole.Provider>
         );
     }
     if (userId && phase.kind === 'qa-playing') return <App key={userId} accountLabel={accountLabel} onAccount={onAccount} />;

@@ -115,3 +115,10 @@ Chỉ ghi nội dung an toàn cho repo công khai. Mỗi phiên thêm entry mớ
 - **Thay đổi.** `ui/Panels.tsx`: tách `bookCounts()` theo tab (today/seasons/collection), `useBookBadge` cộng tổng như cũ; thêm `ClaimDot` trên tab Sổ tay có quà, nhiệm vụ xong chưa nhận, thưởng ngày, mục tiêu mùa đạt, huy hiệu bộ sưu tập, đơn hàng đủ hàng. `farm.css` + `farm-pixel.css`: `.fm-dot` (tròn ở skin thường, vuông + nhún theo bước điểm ảnh ở skin pixel), tắt animation khi `prefers-reduced-motion`.
 - **Kiểm tra.** `npm run typecheck` pass; `npm test` 100/100 pass; `npm run build` pass. Chưa xem bằng trình duyệt.
 - **Rủi ro.** Vị trí chấm trên tab trong vùng cuộn có thể bị cắt nhẹ ở màn hẹp; cần nhìn thực tế.
+
+## 2026-12-09 · Menu cheat cho tài khoản giver trên bản phát · Claude Code
+
+- **Phạm vi.** Owner yêu cầu: bản build production có nút 🔧 cho tài khoản của owner.
+- **Thay đổi.** `src/cloud/cheatAccess.ts` (context `CheatAccess`), `CloudGame.tsx` bọc `ActiveGame` với `role === 'giver'` (từ `app_metadata.kabigon_role`, chỉ máy chủ sửa được). `FarmGame.tsx`: nút hiện khi `QA_ENABLED || giver`. `qa/CheatMenu.tsx`: ở bản phát ẩn tab Kịch bản / Thời gian / Bản lưu và nút cần tham số URL (giao thừa, `?farmlite`), vì production bỏ qua tham số QA; không mở lại tham số URL để tránh `?farmreset`/`?date` chạy trên máy của bé.
+- **Ảnh hưởng.** Cheat sửa bản lưu tài khoản giver, đồng bộ lên `farm_saves` của giver; không chạm save của recipient. Chunk `CheatMenu` có trong `dist` nhưng chỉ tải khi giver bấm nút.
+- **Kiểm tra.** Typecheck pass; test 100/100; build pass. Chưa thử đăng nhập thật trên bản build.

@@ -1,5 +1,7 @@
 import { Howler } from 'howler';
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { CheatAccess } from '../../cloud/cheatAccess';
+import { QA_ENABLED } from '../../core/qa';
 import { playClick } from '../../core/audio';
 import { reducedMotion } from '../../core/motion';
 import { PixelArtMode } from '../../ui/Pixelated';
@@ -43,7 +45,8 @@ import { installPixelUi } from './pixel/pixelUi';
 
 // Menu cheat: chỉ dev / build QA (bản phát cho bé không có nút, không tải file này)
 // (viết thẳng import.meta.env tại đây để Vite thay hằng số lúc build → Rollup bỏ hẳn chunk cheat khỏi bản production)
-const CheatMenu = import.meta.env.DEV || import.meta.env.MODE === 'qa' ? lazy(() => import('./qa/CheatMenu')) : null;
+// Dev / build QA: luôn có. Bản phát: chỉ tài khoản giver (CheatAccess). Nạp lười nên không tải cho bé.
+const CheatMenu = lazy(() => import('./qa/CheatMenu'));
 
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 // Người chơi muốn giảm chuyển động (cài đặt hệ thống) → cảnh nở hoa rút gọn, không lia camera
@@ -486,6 +489,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     // Mèo Mun: đủ số đơn mèo thích → dẫn bé tới góc giấu quà; mở hộp được vài trái tim
     const [stars, setStars] = useState(false);
     const [cheat, setCheat] = useState(false);
+    const giverCheat = useContext(CheatAccess);
+    const canCheat = QA_ENABLED || giverCheat;
     const [fps, setFps] = useState(SHOW_FPS);
     const showCatTrail = () => {
         sfx.meow();
@@ -1076,8 +1081,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             {panel === 'barn' && <BarnPanel onClose={() => setPanel(null)} onSell={onSell} />}
             {panel === 'orders' && <OrdersPanel now={now} onClose={() => setPanel(null)} onDeliver={onDeliver} onNpcPoke={onNpcPoke} onSkip={(k) => { playClick(); useFarm.getState().skipOrder(k); }} />}
             {panel === 'shop' && <ShopPanel tab={shopTab} setTab={setShopTab} onClose={() => setPanel(null)} onBuyAnimal={onBuyAnimal} onBuyDecor={onBuyDecor} onBuyFert={onBuyFert} onBuyVoucher={onBuyVoucher} onShowVoucher={(id) => { playClick(); setVoucher(id); }} />}
-            {CheatMenu && !cheat && <button className="fm-cheat-btn" aria-label="Menu cheat (QA)" title="Menu cheat (QA)" onClick={() => { playClick(); setPanel(null); setCheat(true); }}>🔧</button>}
-            {CheatMenu && cheat && (
+            {canCheat && !cheat && <button className="fm-cheat-btn" aria-label="Menu cheat (QA)" title="Menu cheat (QA)" onClick={() => { playClick(); setPanel(null); setCheat(true); }}>🔧</button>}
+            {canCheat && cheat && (
                 <Suspense fallback={null}>
                     <CheatMenu
                         onClose={() => setCheat(false)}

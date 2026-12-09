@@ -1,8 +1,8 @@
-// Menu cheat (chỉ dev / build QA — nạp lười, không có trong bản phát cho bé). Mở bằng nút 🔧 trong nông trại.
+// Menu cheat (dev / build QA; bản phát chỉ mở cho tài khoản giver — nạp lười). Mở bằng nút 🔧 trong nông trại.
 // Chữ ở đây là công cụ cho người làm game, không phải chữ người chơi thấy, nên không nằm trong dialogue.ts.
 import { useRef, useState, type ReactNode } from 'react';
 import { forceReducedMotion, reducedMotion } from '../../../core/motion';
-import { qaHas, qaParam } from '../../../core/qa';
+import { QA_ENABLED, qaHas, qaParam } from '../../../core/qa';
 import {
     ANIMAL_ORDER, FISH_ORDER, ITEMS, ITEM_ORDER, NPCS, NPC_ORDER, SECRET_ORDER, STREAK_GIFTS, TREE,
     type FishId, type ItemId, type SecretId,
@@ -55,15 +55,21 @@ function reloadWith(params: Record<string, string | null>) {
     window.location.href = u.toString().replace(/=(?=&|$)/g, '');
 }
 
+// Bản phát bỏ qua tham số URL (?date=, ?farmhour=, ?cheat…) nên ẩn các tab / nút cần tải lại trang với tham số.
+const URL_TABS: Tab[] = ['scenario', 'time', 'save'];
+const tabs = QA_ENABLED ? TABS : TABS.filter(([t]) => !URL_TABS.includes(t));
+
 export default function CheatMenu({ api, onClose }: { api: CheatApi; onClose: () => void }) {
-    const [tab, setTab] = useState<Tab>('scenario');
+    const [tab, setTab] = useState<Tab>(tabs[0][0]);
     return (
         <Sheet title="Menu cheat (QA)" icon={<span className="fm-cheat-ico">🔧</span>} onClose={onClose} className="wide fm-cheat">
             <div className="fm-tabs fm-cheat-tabs">
-                {TABS.map(([t, name]) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{name}</button>)}
+                {tabs.map(([t, name]) => <button key={t} className={`fm-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{name}</button>)}
             </div>
             <p className="fm-cheat-note">
-                Bản lưu: <b>{SAVE_KEY}</b>{QA_SAVE ? ' (riêng cho QA)' : ' — đang sửa bản lưu dev thường, nên chuyển sang bản lưu QA ở tab Bản lưu'}
+                {QA_ENABLED
+                    ? <>Bản lưu: <b>{SAVE_KEY}</b>{QA_SAVE ? ' (riêng cho QA)' : ' — đang sửa bản lưu dev thường, nên chuyển sang bản lưu QA ở tab Bản lưu'}</>
+                    : 'Đang sửa bản lưu tài khoản của anh — thay đổi sẽ đồng bộ lên máy chủ, không đụng bản lưu của bé.'}
             </p>
             {tab === 'scenario' && <ScenarioTab />}
             {tab === 'time' && <TimeTab />}
@@ -231,7 +237,7 @@ function SecretTab({ api, onClose }: { api: CheatApi; onClose: () => void }) {
                 api.toast('Đèn lồng tự chạy lúc 06:06 (?farmhour=6.1)');
                 break;
             }
-            case 'tet': C.ownDecor('doghouse'); reloadWith({ date: '2027-02-05', farmhour: '21' }); break;
+            case 'tet': C.ownDecor('doghouse'); if (QA_ENABLED) reloadWith({ date: '2027-02-05', farmhour: '21' }); else api.toast('Giao thừa cần ?date= — chỉ có ở dev / build QA'); break;
             case 'rainCorgi': C.ownDecor('doghouse'); sc?.setDayWeather('rain'); at(OBJ.doghouse.x, OBJ.doghouse.y - 10); api.toast('Mưa (chỉ hình) · chạm Corgi trong nhà'); break;
             case 'belly': {
                 C.ownDecor('doghouse');
@@ -407,7 +413,7 @@ function DebugTab({ api, onClose }: { api: CheatApi; onClose: () => void }) {
             </Row>
             <Row title="Hiệu năng">
                 <Btn onClick={api.toggleFps}>Bật / tắt FPS</Btn>
-                {qaHas('farmlite')
+                {!QA_ENABLED ? null : qaHas('farmlite')
                     ? <Btn ghost onClick={() => reloadWith({ farmlite: null })}>Tắt chế độ máy yếu</Btn>
                     : <Btn onClick={() => reloadWith({ farmlite: '' })}>Chế độ máy yếu (?farmlite)</Btn>}
             </Row>

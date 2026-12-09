@@ -192,6 +192,9 @@ export const NPCS: Record<NpcId, { name: string; likes: ItemId[] }> = {
     kabigon: { name: 'Kabigon', likes: [] }, // ăn gì cũng được, mỗi tội ăn nhiều :>
 };
 
+// Cho Bé Corgi (thú cưng ở nhà chó) ăn: mỗi ngày một lần, một món Corgi thích trong Kho. Không có chuỗi ngày, bỏ lỡ không sao.
+export const CORGI_FEED = { hearts: 1 } as const;
+export const corgiLikes = (it: ItemId) => (NPCS.corgi.likes as readonly ItemId[]).includes(it);
 export const NPC_ORDER: NpcId[] = ['bear', 'rabbit', 'cat', 'duck', 'corgi', 'kabigon'];
 export const ORDER_SLOTS = 3;
 export const ORDER_WAIT_MS = 40 * 60_000; // giao xong / đổi đơn thì 40 phút sau có khách mới (ghé lần sau là có đơn)

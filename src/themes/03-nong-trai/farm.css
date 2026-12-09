@@ -3109,3 +3109,14 @@ body.fm-hide-cursor .pixi-host canvas {
 .fm-gift-list li.used { opacity: 0.65; }
 .fm-gift-list li .fm-btn { justify-self: start; }
 .fm-gift-note { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+
+/* nút cho Bé Corgi ăn: nổi phía trên đầu Corgi vài giây sau khi chạm */
+.fm-corgi-treat {
+    position: absolute;
+    z-index: 30;
+    transform: translate(-50%, -100%);
+    white-space: nowrap;
+    gap: 4px;
+    animation: fm-pop 0.45s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) { .fm-corgi-treat { animation: none; } }

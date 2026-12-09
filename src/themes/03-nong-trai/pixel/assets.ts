@@ -12,7 +12,7 @@ export type Pair = { d: Texture; n: Texture };
 export type Stage = 'seed' | 'sprout' | 'young' | 'mature' | 'ripe';
 
 const FILES = [
-    'grass', 'dirt', 'fences', 'biom', 'plants', 'trees', 'cherry', 'house', 'xmas', 'chicken-house', 'items', 'fish', 'brick', 'egg', 'milk', 'winter',
+    'grass', 'dirt', 'fences', 'biom', 'plants', 'trees', 'cherry', 'house', 'xmas', 'chicken-house', 'items', 'fish', 'brick', 'egg', 'milk', 'winter', 'fx-water',
 ] as const;
 type SheetName = (typeof FILES)[number];
 
@@ -20,6 +20,8 @@ const imgs = {} as Record<SheetName, HTMLImageElement>;
 const sheets = {} as Record<SheetName, Pair>;
 const reg = new Map<string, Pair>();
 let loading: Promise<void> | null = null;
+
+export const FX_WATER = { frames: 17, ms: 50, w: 40, h: 24, pivot: [20, 15] } as const;
 
 const nearest = (t: Texture) => { t.source.scaleMode = 'nearest'; return t; };
 function pairFrom(src: ImgLike, bevel = 4): Pair {
@@ -65,7 +67,7 @@ export const ITEM_ICON: Partial<Record<ItemId, Icon>> = {
 };
 const SHEET_SIZE: Record<SheetName, [number, number]> = {
     grass: [160, 128], dirt: [128, 128], fences: [64, 64], biom: [144, 80], plants: [112, 528], trees: [192, 128], cherry: [160, 80], house: [192, 192],
-    xmas: [384, 64], 'chicken-house': [48, 48], items: [80, 224], fish: [160, 80], brick: [288, 80], egg: [16, 16], milk: [64, 16], winter: [240, 144],
+    xmas: [384, 64], 'chicken-house': [48, 48], items: [80, 224], fish: [160, 80], brick: [288, 80], egg: [16, 16], milk: [64, 16], winter: [240, 144], 'fx-water': [160, 120],
 };
 
 let woolUrl = '';
@@ -178,6 +180,8 @@ function build() {
     set('barn', sub(S.brick, 96, 0, 96, 80));
     set('coop', sub(S['chicken-house'], 0, 0, 48, 48));
     for (let i = 0; i < 8; i++) set(`xmas-${i}`, sub(S.xmas, i * 48, 0, 48, 64));
+    // hiệu ứng tưới (PixelFX, phương án A): lưới 4 cột, khung 40×24, tâm (20, 15)
+    for (let i = 0; i < FX_WATER.frames; i++) set(`fx-water-${i}`, sub(S['fx-water'], (i % 4) * 40, Math.floor(i / 4) * 24, 40, 24));
     code('shop', A.stall(), 4);
     code('board', A.board(), 3);
     code('mailbox', A.mailbox(false), 3);
@@ -191,6 +195,13 @@ function build() {
         code(`scarecrow-${acc}-wink`, A.scarecrow(acc, true), 3);
     }
     set('scarecrow', pt('scarecrow-none'));
+    // Bé Corgi: mỗi dáng một texture (kèm bản đội mũ lân ngày Tết)
+    for (const f of A.CORGI_POSES) {
+        code(`corgi-${f}`, A.corgi(f), 3);
+        code(`corgi-lion-${f}`, A.corgi(f, true), 3);
+    }
+    code('paw', A.paw(), 1);
+    code('treat', A.treat(), 1);
     code('corgi-peek', A.corgiPeek(), 3);
     code('corgi-belly', A.corgiBelly(), 3);
     code('cat-stash', A.catStash(), 2);
@@ -226,8 +237,6 @@ function build() {
     }
     for (const f of ['stand', 'walk'] as const) {
         code(`chick-${f}`, A.chick(f), 3);
-        code(`corgi-${f}`, A.corgi(f), 3);
-        code(`corgi-lion-${f}`, A.corgi(f, true), 3);
         code(`cat-${f}`, A.catLoaf(f), 3);
         code(`duck-${f}`, A.duck(f), 2);
         code(`sleepy-${f}`, A.sleepy(f), 6);

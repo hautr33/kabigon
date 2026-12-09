@@ -667,6 +667,15 @@ export const MASCOT_TIPS = [
     'Mùng 6 mỗi tháng là [[mùa mới]] mở á, có cây mới, đồ mới với thư mới nữa',
 ];
 export const CORGI_LINES = ['Gâu gâu! Bé Corgi thương bé Trăm nè :heart:', 'Gâu! Nay có bánh mới hong bé? :3', 'Bé Corgi canh vườn giùm bé nha :>>'];
+// Bé Corgi (thú cưng ở nhà chó): phản ứng khi chạm / xoa / cho ăn
+export const CORGI_TEXT = {
+    roll: ['Lăn một vòng nè! Corgi giỏi hong? :3', 'Ui chóng mặt quá, gâu~ :>>'],
+    wake: ['Zzz... ủa bé hả... Corgi ngủ xíu nữa nha... Zzz', 'Corgi hé mắt nhìn bé một cái rồi ngủ tiếp :3'],
+    pet: ['Corgi lim dim, thích được bé xoa đầu lắm á :heart:', 'Xoa nữa đi bé, Corgi sướng rung đuôi luôn nè :>>'],
+    feed: (item: string) => `Cho Corgi ăn ${item}`,
+    fed: ['Măm măm! Corgi cảm ơn bé nha :heart:', 'Ngon quá trời! Corgi thương bé nhất :heart-gold:'],
+    full: 'Hôm nay Corgi ăn no rồi, mai bé cho ăn tiếp nha :3',
+};
 export const KABIGON_LINES = ['Kabigon đang ngủ trưa... Zzz :moon:', 'Zzz... Kabigon mơ thấy dưa hấu... Zzz', 'Suỵt, Kabigon ngủ ngon quá nè :3'];
 export const HOUSE_LINE = 'Nhà của bé nè! Thư anh gửi nằm trong hộp thư đó :envelope:';
 

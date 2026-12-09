@@ -4,7 +4,7 @@ import { today } from '../../core/dates';
 import { QA_ENABLED, qaHas } from '../../core/qa';
 import { FARM_DEV, FARM_SPEED, MIN, dayKey } from './clock';
 import {
-    ANIMALS, ANIMAL_ORDER, BUMPER, CROPS, NIGHT_BUGS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, GIFT_CODES, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
+    ANIMALS, ANIMAL_ORDER, BUMPER, CORGI_FEED, CROPS, corgiLikes, NIGHT_BUGS, CROP_ORDER, DAILY_BONUS, DECOR, FERTILIZER, FISHING, GIFT_CODES, FISH_ORDER, FRIEND_BONUS, FRIEND_GIFTS, FRIEND_STEPS, ITEMS,
     LEVEL_HEARTS, MARKET_MULT, MAX_LEVEL, MEDALS, NPCS, SECRETS, ORDER_SLOTS, ORDER_WAIT_MS, PLOT_CELLS, PLOT_COSTS, START_PLOTS, STREAK_GIFTS, TASKS, TASKS_PER_DAY,
     TREE, VOUCHER_HEARTS, WEATHER_CHANCE, WINDMILL_FACTOR, taskReward, xpToNext,
     type AnimalKind, type CropId, type DecorId, type FishId, type ItemId, type NpcId, type ProductId, type NightBugId, type SecretId, type StreakGift, type GiftCodeReward, type TaskKind, type VoucherId,
@@ -98,6 +98,7 @@ export type FarmSave = {
     codes: Record<string, number>; // mã quà đã đổi: hash → lúc đổi
     seeds: Partial<Record<CropId, number>>; // hạt giống được tặng: gieo miễn phí, dùng trước khi trả xu
     visitGifts: VisitGiftReceipts;
+    corgi?: { fedOn: string }; // ngày gần nhất bé cho Corgi ăn (dayKey). Không có = chưa cho ăn lần nào; trường tùy chọn để chữ ký bản lưu cũ không đổi
     clockOffset: number;
     lastSeen: number;
     helperDay?: string;
@@ -160,6 +161,7 @@ type Actions = {
     useVoucher: (id: VoucherId) => void;
     findSecret: (id: SecretId) => boolean; // true = lần đầu tìm thấy
     openCatStash: () => Result;
+    feedCorgi: (item: ItemId) => Result; // mỗi ngày một lần, món Corgi thích lấy từ Kho → 1 tim
     redeemCode: (hash: string, online?: GiftCodeReward) => Result; // hash từ giftCode.hashCode; online = quà anh tạo trên máy chủ (đã lọc)
     finishIntro: () => void;
     setTutorial: (step: number) => void;
@@ -311,6 +313,7 @@ function sanitize(s: Saved): Saved {
         codes: s.codes ?? {},
         seeds: s.seeds ?? {},
         visitGifts: visitGiftReceipts(s.visitGifts),
+        corgi: typeof s.corgi?.fedOn === 'string' ? { fedOn: s.corgi.fedOn } : undefined,
         clockOffset: s.clockOffset ?? 0,
     };
 }
@@ -850,6 +853,16 @@ export const useFarm = create<FarmState>()(
                     return ok({ xp: 10 });
                 },
 
+                feedCorgi: (item) => {
+                    const s = get();
+                    if (!s.decor.doghouse) return fail('locked');
+                    if (!corgiLikes(item)) return fail('items');
+                    if (s.corgi?.fedOn === dayKey()) return fail('today');
+                    if ((s.items[item] ?? 0) < 1) return fail('items', { need: [item, 1] });
+                    commit({ corgi: { fedOn: dayKey() }, items: { ...s.items, [item]: (s.items[item] ?? 0) - 1 }, hearts: s.hearts + CORGI_FEED.hearts });
+                    return ok({ hearts: CORGI_FEED.hearts });
+                },
+
                 redeemCode: (hash, online) => {
                     const s = get(), gift = GIFT_CODES[hash] ?? online;
                     if (!gift) return fail('badCode');
@@ -929,6 +942,7 @@ export function farmSaveSnapshot(s: Saved): Saved {
         daily: s.daily, login: s.login, seasonSeen: s.seasonSeen, seasonClaimed: s.seasonClaimed, medals: s.medals,
         fishing: s.fishing, friends: s.friends, vouchers: s.vouchers, secrets: s.secrets, codes: s.codes, seeds: s.seeds,
         visitGifts: s.visitGifts,
+        ...(s.corgi ? { corgi: s.corgi } : {}),
     };
 }
 

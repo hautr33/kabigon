@@ -172,29 +172,135 @@ export function chick(f: Frame) {
     });
 }
 
-/** lion: đội mũ lân ngày Tết (trứng màu) */
-export function corgi(f: Frame, lion = false) {
-    return px(22, 16, (p) => {
-        const O = '#f0a35c', D = '#d9874a', W = C.white;
-        const legs = f === 'walk' ? [[5, 1], [8, 0], [14, 1], [17, 0]] : [[5, 0], [8, 0], [14, 0], [17, 0]];
-        for (const [x, d] of legs) p.rect(x, 11, 2, 3 - d, O).dot(x, 14 - d, W).dot(x + 1, 14 - d, W);
-        p.box(4, 6, 15, 6, O);
-        p.rect(6, 10, 10, 2, W);
-        p.ell(3, 6, 2, 1.6, O).dot(2, 5, W);
-        // đầu
-        p.ell(18, 5, 3.4, 3, O);
-        p.rect(18, 6, 4, 2, W);
-        p.dot(21, 6, C.ink);
-        p.dot(19, 4, C.ink);
-        p.rect(15, 0, 2, 3, O).rect(19, 0, 2, 3, O).dot(16, 1, '#f7c3a0').dot(20, 1, '#f7c3a0');
-        p.dot(17, 9, '#f08f8f');
-        if (lion) {
-            // mũ lân: đỏ viền vàng, sừng nhỏ, tua lông trắng sau gáy
-            p.rect(14, 0, 8, 3, '#e8584f').rect(14, 3, 8, 1, C.yellow).dot(18, 0, C.yellow).dot(18, 1, '#ffef9e');
-            p.dot(16, 1, C.white).dot(20, 1, C.white).dot(16, 2, C.ink).dot(20, 2, C.ink);
-            p.rect(11, 3, 3, 2, C.white).dot(10, 4, C.white).dot(12, 2, '#e8584f');
+// ---------------- Bé Corgi (chibi): đầu to, mắt long lanh, má hồng, ngực lông trắng, đuôi cụt ----------------
+// Khung 26×21 (đã chừa 1 điểm cho viền), chân chạm đáy ở y = 19. Mặt quay phải; FarmScene lật scale.x khi đi trái.
+export const CORGI_POSES = [
+    'stand', 'breathe', 'walk1', 'walk2', 'walk3', 'walk4', 'run1', 'run2', 'sit', 'wag1', 'wag2',
+    'sniff', 'bark', 'bow', 'jump', 'sleep', 'wake', 'eat1', 'eat2', 'pet',
+] as const;
+export type CorgiPose = (typeof CORGI_POSES)[number];
+
+type Eyes = 'open' | 'happy' | 'closed' | 'wink';
+type Mouth = 'smile' | 'open' | 'none';
+const CO = { O: '#f0a35c', D: '#d9874a', W: '#fffaf0', P: '#f7b9a8', B: '#ffadbd', T: '#ff8fa3', M: '#c0505a' };
+
+function corgiHead(p: Pix, dx: number, dy: number, eyes: Eyes, mouth: Mouth, ears: 'up' | 'flop', lion: boolean) {
+    const { O, W, P, B, T, M } = CO;
+    // tai to dựng đứng, lòng tai hồng (cụp xuống khi được xoa / đang ngủ)
+    if (ears === 'up') {
+        p.rect(15 + dx, 2 + dy, 2, 3, O).dot(16 + dx, 1 + dy, O).dot(16 + dx, 3 + dy, P).dot(16 + dx, 4 + dy, P);
+        p.rect(21 + dx, 2 + dy, 2, 3, O).dot(22 + dx, 1 + dy, O).dot(21 + dx, 3 + dy, P).dot(21 + dx, 4 + dy, P);
+    } else {
+        p.rect(14 + dx, 4 + dy, 3, 2, O).dot(15 + dx, 5 + dy, P);
+        p.rect(22 + dx, 4 + dy, 3, 2, O).dot(23 + dx, 5 + dy, P);
+    }
+    p.ell(19.5 + dx, 8.5 + dy, 4.6, 4, O);
+    p.rect(19 + dx, 5 + dy, 1, 3, W); // vệt trắng giữa trán
+    p.ell(21.5 + dx, 10.5 + dy, 2.6, 1.6, W); // mõm trắng
+    p.dot(24 + dx, 9 + dy, C.ink); // mũi
+    // mắt 2×2 có đốm sáng
+    for (const ex of [16, 21]) {
+        const x = ex + dx, y = 7 + dy;
+        if (eyes === 'open' || (eyes === 'wink' && ex === 21)) p.rect(x, y, 2, 2, C.ink).dot(x, y, '#ffffff');
+        else if (eyes === 'happy') p.dot(x, y + 1, C.ink).dot(x + 1, y, C.ink).dot(x + 2, y + 1, C.ink);
+        else p.line(x, y + 1, x + 1, y + 1, C.ink);
+    }
+    p.rect(16 + dx, 10 + dy, 2, 1, B); // má hồng
+    if (mouth === 'smile') p.dot(22 + dx, 11 + dy, C.ink);
+    else if (mouth === 'open') p.rect(21 + dx, 11 + dy, 2, 1, M).dot(22 + dx, 12 + dy, T);
+    if (lion) {
+        // mũ lân: đỏ viền vàng, mắt lân, tua trắng sau gáy
+        p.rect(14 + dx, 2 + dy, 11, 3, '#e8584f').rect(14 + dx, 5 + dy, 11, 1, C.yellow).dot(19 + dx, 1 + dy, C.yellow).dot(19 + dx, 2 + dy, '#ffef9e');
+        p.dot(16 + dx, 3 + dy, C.white).dot(22 + dx, 3 + dy, C.white).dot(17 + dx, 3 + dy, C.ink).dot(23 + dx, 3 + dy, C.ink);
+        p.rect(11 + dx, 4 + dy, 3, 2, C.white).dot(10 + dx, 5 + dy, C.white);
+    }
+}
+
+/** Thân đứng: lifts = độ nhấc của 4 chân (sau-trái, sau-phải, trước-trái, trước-phải); oy = cả con nảy lên */
+function corgiBody(p: Pix, lifts: number[], oy: number, tailUp: boolean) {
+    const { O, W } = CO;
+    [7, 10, 15, 18].forEach((x, k) => {
+        const d = lifts[k] ?? 0;
+        p.rect(x, 17 + oy - d, 2, 3 - (d > 1 ? 1 : 0), O).rect(x, 19 + oy - d, 2, 1, W);
+    });
+    p.box(6, 11 + oy, 14, 7, O);
+    p.rect(8, 16 + oy, 9, 1, W); // bụng trắng
+    p.ell(18, 14 + oy, 2.4, 2.4, W); // ngực lông trắng xù
+    p.dot(17, 16 + oy, W).dot(19, 16 + oy, W);
+    p.ell(5, (tailUp ? 10 : 12) + oy, 1.5, 1.3, O).dot(4, (tailUp ? 9 : 11) + oy, W); // đuôi cụt
+}
+
+export function corgi(pose: CorgiPose, lion = false) {
+    return px(26, 21, (p) => {
+        const { O, W } = CO;
+        const walk: Record<string, number[]> = { walk1: [1, 0, 0, 1], walk2: [0, 0, 0, 0], walk3: [0, 1, 1, 0], walk4: [0, 0, 0, 0] };
+        switch (pose) {
+            case 'stand': corgiBody(p, [0, 0, 0, 0], 0, false); corgiHead(p, 0, 0, 'open', 'smile', 'up', lion); break;
+            case 'breathe': corgiBody(p, [0, 0, 0, 0], 0, false); corgiHead(p, 0, 1, 'open', 'smile', 'up', lion); break;
+            case 'walk1': case 'walk2': case 'walk3': case 'walk4': {
+                const bob = pose === 'walk2' || pose === 'walk4' ? -1 : 0;
+                corgiBody(p, walk[pose], bob, false); corgiHead(p, 0, bob, 'open', 'smile', 'up', lion); break;
+            }
+            case 'run1': corgiBody(p, [0, 2, 2, 0], -1, true); corgiHead(p, 1, -1, 'happy', 'open', 'flop', lion); break;
+            case 'run2': corgiBody(p, [2, 0, 0, 2], -2, true); corgiHead(p, 1, -2, 'happy', 'open', 'flop', lion); break;
+            case 'jump': corgiBody(p, [1, 1, 2, 2], -2, true); corgiHead(p, 0, -2, 'happy', 'open', 'up', lion); break;
+            case 'bark': corgiBody(p, [0, 0, 0, 0], 0, true); corgiHead(p, 0, -1, 'open', 'open', 'up', lion); break;
+            case 'pet': corgiBody(p, [0, 0, 0, 0], 0, true); corgiHead(p, 0, 1, 'happy', 'smile', 'flop', lion); p.rect(15, 10, 2, 1, CO.B); break;
+            case 'sniff': corgiBody(p, [0, 0, 0, 0], 0, true); corgiHead(p, 1, 4, 'closed', 'none', 'up', lion); break;
+            case 'eat1': case 'eat2': {
+                corgiBody(p, [0, 0, 0, 0], 0, true);
+                corgiHead(p, 1, pose === 'eat1' ? 4 : 3, 'happy', pose === 'eat1' ? 'open' : 'smile', 'up', lion);
+                break;
+            }
+            case 'sit': case 'wag1': case 'wag2': {
+                // ngồi: mông tròn chạm đất phía sau, lưng dựng, ngực ưỡn, hai chân trước thẳng
+                p.ell(12, 13.5, 4, 4.6, O);
+                p.ell(9.5, 16.5, 3.4, 3, O);
+                p.rect(7, 19, 5, 1, W);
+                p.rect(14, 15, 2, 5, O).rect(17, 15, 2, 5, O).rect(14, 19, 2, 1, W).rect(17, 19, 2, 1, W);
+                p.ell(16, 13.5, 2.4, 3, W);
+                const up = pose === 'wag1' ? -1 : pose === 'wag2' ? 1 : 0;
+                p.ell(6, 18 + up, 1.5, 1.3, O).dot(5, 17 + up, W);
+                corgiHead(p, -1, -1, pose === 'sit' ? 'open' : 'happy', pose === 'sit' ? 'smile' : 'open', 'up', lion);
+                break;
+            }
+            case 'bow': {
+                // cúi rủ chơi: chân trước rạp xuống, mông chổng lên, đuôi ngoe nguẩy
+                p.rect(7, 13, 2, 7, O).rect(10, 13, 2, 7, O).rect(7, 19, 2, 1, W).rect(10, 19, 2, 1, W);
+                p.ell(11, 12, 6, 3.4, O);
+                p.ell(15, 15, 4, 2.6, O);
+                p.rect(15, 18, 6, 2, O).rect(19, 18, 2, 2, W);
+                p.ell(18, 16, 2, 1.6, W);
+                p.ell(5, 9, 1.5, 1.3, O).dot(4, 8, W);
+                corgiHead(p, 0, 4, 'open', 'open', 'up', lion);
+                break;
+            }
+            case 'sleep': case 'wake': {
+                // nằm cuộn tròn, đầu gối lên chân trước
+                p.ell(12, 16, 8, 3.4, O);
+                p.rect(7, 19, 11, 1, W);
+                p.ell(5, 16, 1.5, 1.3, O);
+                p.rect(17, 18, 5, 2, O).rect(20, 18, 2, 2, W);
+                corgiHead(p, 0, 7, pose === 'wake' ? 'wink' : 'closed', 'none', 'flop', lion);
+                break;
+            }
         }
-        void D;
+    });
+}
+
+/** Dấu chân trong bong bóng "Gâu!" */
+export function paw() {
+    return px(9, 9, (p) => {
+        const K = '#e07a98';
+        p.ell(4, 5.5, 2.4, 2, K);
+        p.dot(1, 2, K).dot(3, 1, K).dot(5, 1, K).dot(7, 2, K);
+    }, false);
+}
+
+/** Bánh quy xương thưởng cho Corgi (hiện khi đang ăn) */
+export function treat() {
+    return px(8, 5, (p) => {
+        p.rect(2, 1, 4, 3, C.woodL).dot(1, 1, C.woodL).dot(1, 3, C.woodL).dot(6, 1, C.woodL).dot(6, 3, C.woodL);
     });
 }
 
@@ -209,22 +315,23 @@ export function corgiPeek() {
     });
 }
 
-/** Corgi nằm ngửa đòi gãi bụng */
+/** Corgi nằm ngửa đòi gãi bụng (cùng nét chibi với corgi(): má hồng, mắt cười, lè lưỡi) */
 export function corgiBelly() {
-    return px(22, 14, (p) => {
-        const O = '#f0a35c', W = C.white;
-        p.box(4, 6, 15, 6, O);
-        p.ell(11, 7, 6, 2.5, W);
-        p.dot(10, 8, '#f7c3a0').dot(13, 7, '#f7c3a0');
-        // bốn chân chổng lên trời
-        for (const x of [5, 8, 14, 17]) p.rect(x, 2 + (x % 2), 2, 4 - (x % 2), O).dot(x, 2 + (x % 2), W).dot(x + 1, 2 + (x % 2), W);
-        p.ell(2.5, 10, 1.8, 1.4, O);
-        // đầu ngửa ra sau, mắt cười
-        p.ell(19, 9, 3, 2.8, O);
-        p.rect(19, 10, 3, 2, W);
-        p.line(18, 8, 19, 7, C.ink).dot(21, 11, C.ink);
-        p.rect(17, 12, 2, 2, O).dot(17, 13, '#f7c3a0');
-        p.dot(20, 12, '#f08f8f');
+    return px(26, 18, (p) => {
+        const { O, W, B, T } = CO;
+        p.box(4, 8, 15, 6, O);
+        p.ell(11, 9, 6, 2.4, W);
+        p.dot(9, 9, '#f7c3a0').dot(13, 9, '#f7c3a0');
+        // bốn chân nhỏ chổng lên trời, bàn chân trắng
+        for (const [x, up] of [[5, 0], [8, 1], [14, 0], [17, 1]]) p.rect(x, 4 + up, 2, 4 - up, O).rect(x, 4 + up, 2, 1, W);
+        p.ell(3, 12, 1.5, 1.3, O).dot(2, 13, W);
+        // đầu ngửa ra sau: mắt cười, má hồng, lưỡi
+        p.ell(20.5, 11, 4, 3.4, O);
+        p.rect(14, 14, 3, 2, O).dot(15, 15, CO.P); // tai cụp xuống đất
+        p.ell(21.5, 13, 2.4, 1.4, W);
+        p.dot(18, 9, C.ink).dot(19, 10, C.ink).dot(20, 9, C.ink);
+        p.rect(17, 11, 2, 1, B);
+        p.dot(24, 12, C.ink).dot(22, 15, T).dot(23, 15, T);
     });
 }
 

@@ -15,10 +15,11 @@ import {
     BOUNDS, FIELD, FIELD_SIZE, FOCUS, LANTERN_LINE, MAP, OBJ, PATHS, PEN, PLANT_SPOTS, PLOT, T, WEED_SPOTS,
     plotAt, plotCenter, plotOrigin, type ObjKind,
 } from './layout';
-import { pt, sheetImg, type Pair } from './pixel/assets';
+import { FX_WATER, pt, sheetImg, type Pair } from './pixel/assets';
 import { bug as bugCanvas } from './pixel/critters';
 import { NormalLightFilter, type PointLight } from './pixel/lightFilter';
-import { loveTreeSlots } from './pixel/art';
+import { loveTreeSlots, type CorgiPose } from './pixel/art';
+import { CorgiBrain, type CorgiAct } from './corgi';
 import { TiltShift } from './pixel/tiltShift';
 import { seasonIndex, tetDay, type DayWeather, type Weather } from './seasons';
 import { animalStatus, stageOf, type Animal, type FarmState, type Plot } from './store';
@@ -38,9 +39,12 @@ export type SceneEvents = {
     butterfly: (sx: number, sy: number, gold: boolean) => void;
     nightBug?: (sx: number, sy: number, kind: NightBugId) => void; // bắt côn trùng đêm (trang Ghé thăm không có)
     secret: (id: SecretId) => void; // trứng màu tự xảy ra trong cảnh (đèn lồng 06:06, pháo hoa giao thừa)
+    corgiPet?: () => void; // bắt đầu giữ tay xoa đầu Corgi (âm thanh + lời thoại ở FarmGame)
 };
 /** Corgi đang làm gì: đi dạo · trốn mưa ló mũi · nằm ngửa đòi gãi bụng */
 export type CorgiMode = 'walk' | 'peek' | 'belly';
+/** Corgi phản ứng gì khi bị chạm: trốn mưa / nằm ngửa (trứng màu) hoặc một hành động của CorgiBrain */
+export type CorgiReaction = 'peek' | 'belly' | CorgiAct;
 export type FarmSceneState = Pick<FarmState, 'plots' | 'animals' | 'decor' | 'level'> & {
     tree: Pick<FarmState['tree'], 'picked' | 'ready'>;
     secrets?: FarmState['secrets'];
@@ -193,6 +197,13 @@ export class FarmScene {
     private corgiPeek!: Container;
     private corgiPeekSprite!: Sprite;
     private corgiState: CorgiMode = 'walk';
+    private corgiBrain = new CorgiBrain();
+    private corgiZzz: Text[] = [];
+    private corgiTreat!: Sprite;
+    private corgiBubble: Container | null = null;
+    private corgiCheers: number[] = [];
+    private corgiFx = 0; // hẹn giờ hạt (tim khi được xoa, bụi khi chạy)
+    private corgiRolled = false; // đã lật mình trong lần lăn này chưa
     private lastInput = 0;
     private bellyUntil = 0;
     private bellyCooldown = 10;
@@ -211,7 +222,7 @@ export class FarmScene {
 
     // con trỏ
     private pointers = new Map<number, { x: number; y: number }>();
-    private press: null | { kind: 'tool'; applied: Set<number> } | { kind: 'pan' | 'obj'; sx: number; sy: number; cx: number; cy: number; moved: boolean; target?: Target; lx: number; ly: number; lt: number } = null;
+    private press: null | { kind: 'tool'; applied: Set<number> } | { kind: 'pan' | 'obj'; sx: number; sy: number; cx: number; cy: number; moved: boolean; target?: Target; lx: number; ly: number; lt: number; t0: number; held?: boolean } = null;
     private pinch: { d: number; s: number; mx: number; my: number; cx: number; cy: number } | null = null;
     private lastHover = '';
 
@@ -518,6 +529,17 @@ export class FarmScene {
         this.place('doghouse', O.doghouse.x, O.doghouse.y, { kind: 'doghouse' });
         this.corgi = this.walker('corgi', O.doghouse.x + 22, O.doghouse.y + 6, { kind: 'corgi' });
         this.corgi.c.visible = false;
+        this.corgiZzz = ['z', 'Z'].map((ch, k) => {
+            const t = label(ch, 7 + k * 2, 0xe9d5ff);
+            t.style.stroke = { color: 0x4b3540, width: 1.5 };
+            t.visible = false;
+            this.corgi!.c.addChild(t);
+            return t;
+        });
+        this.corgiTreat = new Sprite(pt('treat').d);
+        this.corgiTreat.anchor.set(0.5, 1);
+        this.corgiTreat.visible = false;
+        this.corgi.c.addChild(this.corgiTreat);
         // trứng màu: trời mưa Corgi trốn trong nhà, chỉ ló đầu ra cửa
         this.corgiPeek = new Container() as Fm;
         this.corgiPeek.position.set(O.doghouse.x, O.doghouse.y - 2);
@@ -1129,6 +1151,7 @@ export class FarmScene {
             const [a, b] = [...this.pointers.values()];
             this.zoomTween?.kill();
             this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: this.cam.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cx: this.cam.x, cy: this.cam.y };
+            this.endPet();
             this.press = null;
             return;
         }
@@ -1141,7 +1164,7 @@ export class FarmScene {
             this.setHover(null);
             return;
         }
-        const base = { sx: e.global.x, sy: e.global.y, cx: this.cam.x, cy: this.cam.y, moved: false, lx: e.global.x, ly: e.global.y, lt: performance.now() };
+        const base = { sx: e.global.x, sy: e.global.y, cx: this.cam.x, cy: this.cam.y, moved: false, lx: e.global.x, ly: e.global.y, lt: performance.now(), t0: this.t };
         const target = this.findTarget(e);
         if (target) { this.press = { kind: 'obj', ...base, target }; return; }
         const i = this.plotUnder(e.global.x, e.global.y);
@@ -1179,7 +1202,7 @@ export class FarmScene {
         }
         if (pr && (pr.kind === 'pan' || pr.kind === 'obj')) {
             const dx = e.global.x - pr.sx, dy = e.global.y - pr.sy;
-            if (!pr.moved && Math.hypot(dx, dy) > 7) pr.moved = true;
+            if (!pr.moved && Math.hypot(dx, dy) > 7) { pr.moved = true; if (pr.held) this.endPet(); }
             if (pr.moved) {
                 const now = performance.now(), dt = Math.max(1, now - pr.lt);
                 this.vel = { x: ((e.global.x - pr.lx) / dt) * 1000, y: ((e.global.y - pr.ly) / dt) * 1000 };
@@ -1213,6 +1236,9 @@ export class FarmScene {
         this.press = null;
         if (pr && pr.kind !== 'tool' && pr.moved && performance.now() - pr.lt > 80) this.vel = { x: 0, y: 0 };
         if (pr && pr.kind !== 'tool' && !pr.moved) this.vel = { x: 0, y: 0 };
+        if (pr?.kind !== 'tool' && pr?.held) { this.endPet(); return; } // vừa xoa đầu xong: không tính là chạm
+        // huỷ / thả ngoài khung (cuộn trang, cử chỉ hệ thống) không tính là chạm
+        if (e.type === 'pointercancel' || e.type === 'pointerupoutside') return;
         if (pr?.kind === 'obj' && !pr.moved && pr.target) this.ev.tap(pr.target, e.global.x, e.global.y);
     };
 
@@ -1246,10 +1272,56 @@ export class FarmScene {
     // ---------------------------------------------------------------- hiệu ứng
     fxDig(i: number) { const p = plotCenter(i); this.dust.emit(p.x, p.y, 12); }
     fxPlant(i: number) { const p = plotCenter(i); this.dust.emit(p.x, p.y, 5); this.leaves.emit(p.x, p.y - 2, 4); }
-    fxWater(i: number) { const p = plotCenter(i); this.drops.emit(p.x, p.y - 8, 16); }
+    /** Hiệu ứng tưới đang thử A/B: 'a' = PixelFX nướng sẵn · 'b' = gợn nước vẽ bằng Graphics + GSAP · 'old' = chỉ giọt nước như trước */
+    waterFx: 'a' | 'b' | 'old' = 'a'; // owner chọn A (2026-12-09); B / Cũ giữ để so lại trong menu cheat
+    fxWater(i: number) {
+        const p = plotCenter(i);
+        if (this.waterFx === 'old') { this.drops.emit(p.x, p.y - 8, 16); return; }
+        this.drops.emit(p.x, p.y - 8, 6);
+        if (this.waterFx === 'a') this.waterSheet(p.x, p.y - 2);
+        else this.waterRings(p.x, p.y - 2);
+    }
+    // A: phát dải khung PixelFX một lượt (17 khung × 50 ms). Giảm chuyển động: chỉ hiện một khung giữa rồi mờ đi.
+    private waterSheet(x: number, y: number) {
+        const s = new Sprite(pt('fx-water-0').d);
+        s.anchor.set(FX_WATER.pivot[0] / FX_WATER.w, FX_WATER.pivot[1] / FX_WATER.h);
+        s.position.set(Math.round(x), Math.round(y));
+        this.fx.addChild(s);
+        if (reducedMotion()) {
+            s.texture = pt('fx-water-6').d;
+            this.tweens.push(gsap.to(s, { alpha: 0, duration: 0.5, delay: 0.2, onComplete: () => s.destroy() }));
+            return;
+        }
+        const f = { i: 0 };
+        this.tweens.push(gsap.to(f, {
+            i: FX_WATER.frames - 1, duration: (FX_WATER.frames * FX_WATER.ms) / 1000, ease: 'none',
+            onUpdate: () => { s.texture = pt(`fx-water-${Math.round(f.i)}`).d; },
+            onComplete: () => s.destroy(),
+        }));
+    }
+    // B: ba giọt rơi lệch nhịp, mỗi giọt để lại một vòng gợn nghiêng (vẽ lại theo bán kính nguyên để giữ nét pixel)
+    private waterRings(x: number, y: number) {
+        const calm = reducedMotion();
+        for (const [dx, dy, delay] of [[-7, -2, 0], [6, 1, 0.12], [-1, 3, 0.24]] as const) {
+            const g = new Graphics();
+            g.position.set(Math.round(x + dx), Math.round(y + dy));
+            this.fx.addChild(g);
+            const r = { v: calm ? 4 : 1, a: 1 };
+            const draw = () => {
+                const rx = Math.round(r.v), ry = Math.max(1, Math.round(r.v * 0.45));
+                g.clear().ellipse(0, 0, rx, ry).stroke({ width: 1, color: 0xd9f2ff, alpha: r.a, alignment: 0.5 });
+                if (rx > 3) g.ellipse(0, 0, rx - 2, Math.max(1, ry - 1)).stroke({ width: 1, color: 0x8fc7e8, alpha: r.a * 0.6, alignment: 0.5 });
+            };
+            draw();
+            const tl = gsap.timeline({ delay: calm ? 0 : delay, onComplete: () => g.destroy() });
+            if (calm) tl.to(r, { a: 0, duration: 0.5, delay: 0.2, onUpdate: draw });
+            else tl.to(r, { v: 8, duration: 0.5, ease: 'cubic.out', onUpdate: draw }, 0).to(r, { a: 0, duration: 0.5, ease: 'sine.in', onUpdate: draw }, 0);
+            this.tweens.push(tl);
+        }
+    }
     fxClean(i: number) { const p = plotCenter(i); this.leaves.emit(p.x, p.y - 2, 10); }
     fxFertilize(i: number) { const p = plotCenter(i); this.sparks.cfg.tint = [0x9be15d, 0xffe066, 0xffffff]; this.sparks.emit(p.x, p.y - 6, 16); }
-    fxHarvest(i: number) { const p = plotCenter(i); this.sparks.cfg.tint = [0xffe066, 0xffffff, 0xffb3c8]; this.sparks.emit(p.x, p.y - 8, 18); this.leaves.emit(p.x, p.y - 2, 6); }
+    fxHarvest(i: number) { this.corgiCheer(); const p = plotCenter(i); this.sparks.cfg.tint = [0xffe066, 0xffffff, 0xffb3c8]; this.sparks.emit(p.x, p.y - 8, 18); this.leaves.emit(p.x, p.y - 2, 6); }
     fxAt(t: Target, kind: 'hearts' | 'sparks' | 'drops') {
         const s = this.objScreen(t, -16);
         const w = this.world.toLocal(s);
@@ -1269,6 +1341,7 @@ export class FarmScene {
         this.sparks.emit(w.x, w.y, 20);
     }
     fxLevelUp() {
+        this.corgiCelebrate();
         for (let k = 0; k < 5; k++) {
             const w = this.world.toLocal({ x: this.m.W * (0.2 + k * 0.15), y: this.m.H * 0.4 });
             this.sparks.cfg.tint = [0xffe066, 0xffffff, 0xffb3c8, 0x9be15d];
@@ -1302,21 +1375,211 @@ export class FarmScene {
     zoomLevel(s: number) { this.zoomTo(s, this.m.W / 2, this.m.H / 2); }
     koiSurface() { if (this.koiState.up) this.koiDive(); this.koiState.wait = 0; this.koiState.dur = 8; }
 
-    /** Chạm vào Corgi: hắt xì (đang trốn mưa) · được gãi bụng (đang nằm ngửa) · bình thường */
-    corgiTap(): CorgiMode {
+    /** Chạm vào Corgi: hắt xì (đang trốn mưa) · được gãi bụng (đang nằm ngửa) · bình thường: CorgiBrain chọn phản ứng */
+    corgiTap(): CorgiReaction {
         const mode = this.corgiState;
         const calm = reducedMotion();
         if (mode === 'peek') {
             const s = this.corgiPeekSprite;
             this.dust.emit(this.corgiPeek.x + 2, this.corgiPeek.y - 3, 6);
             if (!calm) this.tweens.push(gsap.timeline().to(s.scale, { x: 1.15, y: 0.85, duration: 0.12 }).to(s.scale, { x: 1, y: 1, duration: 0.45, ease: 'elastic.out(1, 0.5)' }));
-        } else if (mode === 'belly' && this.corgi) {
-            const c = this.corgi;
+            return 'peek';
+        }
+        const c = this.corgi;
+        if (mode === 'belly' && c) {
             this.hearts.emit(c.c.x, c.c.y - 10, 10);
             if (!calm) this.tweens.push(gsap.to(c.s, { x: 1, duration: 0.06, yoyo: true, repeat: 7, onComplete: () => { c.s.x = 0; } }));
             this.bellyUntil = this.t + 1.6;
+            return 'belly';
         }
-        return mode;
+        const act = this.corgiBrain.tap(this.t);
+        if (c) {
+            if (act === 'wake') this.dust.emit(c.c.x + 6, c.c.y - 4, 2);
+            else if (act === 'roll') { this.corgiRolled = false; this.sparks.emit(c.c.x, c.c.y - 10, 10); }
+            else this.hearts.emit(c.c.x, c.c.y - 16, act === 'wag' ? 4 : 6);
+            c.target = { x: c.c.x, y: c.c.y };
+        }
+        return act;
+    }
+
+    /** Menu cheat: Corgi làm ngay một hành động (xoa đầu tự thả sau 3 giây) */
+    corgiDebug(act: CorgiAct) {
+        const c = this.corgi;
+        if (!c || this.corgiState !== 'walk') return;
+        this.corgiBrain.force(act, this.t);
+        this.onCorgiAct(act);
+        if (act === 'roll') this.corgiRolled = false;
+        if (act === 'pet') this.tweens.push(gsap.delayedCall(3, () => this.corgiBrain.holdEnd(this.t)));
+        this.focusOn(c.c.x, c.c.y - 10);
+    }
+
+    /** Bé cho Corgi ăn (store đã trừ món): ngồi ăn bánh, rồi tim bay lên */
+    corgiFeed() {
+        const c = this.corgi;
+        if (!c || this.corgiState !== 'walk') return;
+        this.corgiBrain.feed(this.t);
+        c.target = { x: c.c.x, y: c.c.y };
+        this.hearts.emit(c.c.x, c.c.y - 16, 8);
+    }
+
+    /** Lên cấp: Corgi chạy vòng vòng (bộ não tự bỏ qua khi đang ngủ / ăn / được xoa, có thời gian nghỉ) */
+    corgiCelebrate() {
+        if (!this.corgi?.c.visible || this.corgiState !== 'walk' || reducedMotion()) return;
+        this.corgiBrain.celebrate(this.t);
+    }
+    /** Thu hoạch liên tục 5 ô trong 8 giây cũng làm Corgi vui */
+    private corgiCheer() {
+        this.corgiCheers = [...this.corgiCheers.filter((x) => this.t - x < 8), this.t];
+        if (this.corgiCheers.length >= 5) { this.corgiCheers = []; this.corgiCelebrate(); }
+    }
+
+    private endPet() {
+        if (this.corgiBrain.act !== 'pet') return;
+        this.corgiBrain.holdEnd(this.t);
+        const pr = this.press;
+        if (pr && pr.kind !== 'tool') pr.held = false;
+    }
+
+    /** Giữ tay trên Corgi ~0,45 giây (không kéo, một ngón) → xoa đầu */
+    private checkCorgiHold() {
+        const pr = this.press;
+        if (!pr || pr.kind !== 'obj' || pr.moved || pr.held || pr.target?.kind !== 'corgi' || this.pointers.size !== 1) return;
+        if (this.corgiState !== 'walk' || this.t - pr.t0 < 0.45) return;
+        if (!this.corgiBrain.holdStart(this.t)) return;
+        pr.held = true;
+        if (this.corgi) this.corgi.target = { x: this.corgi.c.x, y: this.corgi.c.y };
+        this.ev.corgiPet?.();
+    }
+
+    private showCorgiBubble() {
+        const c = this.corgi;
+        if (!c) return;
+        this.corgiBubble?.destroy({ children: true });
+        const b = this.makeBubble('paw');
+        b.position.set(Math.round(c.c.x + 8 * c.s.scale.x), Math.round(c.c.y - 22));
+        this.top.addChild(b);
+        this.corgiBubble = b;
+        const calm = reducedMotion();
+        const tl = gsap.timeline({ onComplete: () => { b.destroy({ children: true }); if (this.corgiBubble === b) this.corgiBubble = null; } });
+        tl.fromTo(b, { alpha: 0, y: b.y + (calm ? 0 : 4) }, { alpha: 1, y: b.y, duration: 0.2 }).to(b, { alpha: 0, duration: 0.3, delay: 0.9 });
+        this.tweens.push(tl);
+    }
+
+    /** Mỗi khung hình: hỏi bộ não, di chuyển + chọn dáng theo hành động */
+    private updateCorgi(sec: number) {
+        const c = this.corgi;
+        if (!c || !c.c.visible || this.corgiState !== 'walk') {
+            this.corgiZzz.forEach((z) => { z.visible = false; });
+            return;
+        }
+        this.checkCorgiHold();
+        const night = this.day < NIGHT_LIGHT_THRESHOLD;
+        const h = hourOfDay();
+        const bug = this.butterflies.find((b) => !b.caught && Math.hypot(b.s.x - c.home.x, b.s.y - c.home.y) < 110);
+        const ctx = { sleepy: night || (h >= 12 && h < 13.5), butterfly: !!bug };
+        const before = this.corgiBrain.act;
+        const act = this.corgiBrain.tick(this.t, ctx);
+        if (act !== before) this.onCorgiAct(act);
+        const calm = reducedMotion();
+        const pose = (p: CorgiPose) => this.setPair(c.s, pt(`corgi${c.skin}-${p}`));
+        const k = this.corgiBrain.progress(this.t);
+        c.s.y = 0;
+        this.corgiTreat.visible = act === 'eat';
+        this.corgiZzz.forEach((z, i) => {
+            z.visible = act === 'sleep';
+            if (!z.visible) return;
+            const ph = (this.t * 0.4 + i / 2) % 1;
+            z.position.set(8 * c.s.scale.x + ph * 6, -12 - ph * 12);
+            z.alpha = Math.sin(ph * Math.PI);
+        });
+        // chạy / đi tới đích (walk, chase, zoom)
+        const go = (speed: number, frames: CorgiPose[], fps: number) => {
+            const dx = c.target.x - c.c.x, dy = c.target.y - c.c.y, dist = Math.hypot(dx, dy);
+            if (dist <= 1) return false;
+            const step = Math.min(dist, speed * sec);
+            c.c.x += (dx / dist) * step;
+            c.c.y += (dy / dist) * step;
+            if (Math.abs(dx) > 0.5) c.s.scale.x = dx > 0 ? 1 : -1;
+            pose(frames[Math.floor(this.t * fps) % frames.length]);
+            return true;
+        };
+        switch (act) {
+            case 'walk': {
+                c.t += sec;
+                if (!go(14, ['walk1', 'walk2', 'walk3', 'walk4'], 8)) {
+                    pose(Math.floor(this.t * 1.4) % 2 ? 'breathe' : 'stand');
+                    c.wait -= sec;
+                    if (c.wait <= 0) {
+                        const next = this.corgiBrain.idle(this.t, ctx);
+                        if (next === 'walk') {
+                            const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
+                            c.target = { x: c.home.x + Math.cos(a) * 34 * r, y: c.home.y + Math.sin(a) * 14 * r };
+                        } else this.onCorgiAct(next);
+                        c.wait = rnd(1.5, 4);
+                    }
+                }
+                break;
+            }
+            case 'chase':
+                if (bug) c.target = { x: clamp(bug.s.x, c.home.x - 60, c.home.x + 60), y: clamp(bug.s.y + 24, c.home.y - 16, c.home.y + 18) };
+                if (!go(30, ['run1', 'run2'], 10)) pose(Math.floor(this.t * 3) % 2 ? 'bark' : 'stand');
+                break;
+            case 'zoom': {
+                const a = this.t * 3.4;
+                c.target = { x: c.home.x + Math.cos(a) * 22, y: c.home.y + Math.sin(a) * 9 };
+                go(calm ? 20 : 48, ['run1', 'run2'], 12);
+                this.corgiFx -= sec;
+                if (this.corgiFx <= 0) { this.dust.emit(c.c.x, c.c.y, 2); this.corgiFx = 0.12; }
+                break;
+            }
+            case 'sit': pose('sit'); break;
+            case 'wag': pose(Math.floor(this.t * 10) % 2 ? 'wag1' : 'wag2'); break;
+            case 'sniff':
+                pose(Math.floor(this.t * 4) % 3 ? 'sniff' : 'stand');
+                this.corgiFx -= sec;
+                if (this.corgiFx <= 0) { this.leaves.emit(c.c.x + 10 * c.s.scale.x, c.c.y - 1, 1); this.corgiFx = 0.9; }
+                break;
+            case 'bark': pose(k < 0.5 && Math.floor(this.t * 8) % 2 ? 'bark' : 'stand'); break;
+            case 'bow': pose(k < 0.75 ? 'bow' : 'wag1'); break;
+            case 'jump':
+                pose('jump');
+                if (!calm) c.s.y = -Math.round(Math.sin(k * Math.PI) * 7);
+                break;
+            case 'roll': {
+                // nảy lên → nằm ngửa → lật mình về phía kia
+                if (k < 0.2) { pose('jump'); if (!calm) c.s.y = -Math.round(Math.sin((k / 0.2) * Math.PI) * 4); }
+                else if (k < 0.75) this.setPair(c.s, pt('corgi-belly'));
+                else { if (!this.corgiRolled) { this.corgiRolled = true; c.s.scale.x = -c.s.scale.x; } pose('wag1'); }
+                break;
+            }
+            case 'sleep': pose('sleep'); break;
+            case 'wake': pose('wake'); break;
+            case 'eat': {
+                pose(Math.floor(this.t * 5) % 2 ? 'eat1' : 'eat2');
+                this.corgiTreat.position.set(14 * c.s.scale.x, 1);
+                this.corgiFx -= sec;
+                if (this.corgiFx <= 0) { this.dust.emit(c.c.x + 12 * c.s.scale.x, c.c.y - 1, 1); this.corgiFx = 0.35; }
+                break;
+            }
+            case 'pet':
+                pose('pet');
+                this.corgiFx -= sec;
+                if (this.corgiFx <= 0) { this.hearts.emit(c.c.x, c.c.y - 18, 1); this.corgiFx = 0.35; }
+                break;
+        }
+        c.c.zIndex = c.c.y;
+    }
+
+    /** Vừa đổi sang hành động mới: hiệu ứng mở màn */
+    private onCorgiAct(act: CorgiAct) {
+        const c = this.corgi;
+        if (!c) return;
+        this.corgiFx = 0;
+        if (act !== 'walk' && act !== 'chase' && act !== 'zoom') c.target = { x: c.c.x, y: c.c.y };
+        if (act === 'roll') this.corgiRolled = false;
+        if (act === 'bark') this.showCorgiBubble();
+        if (act === 'zoom') this.sparks.emit(c.c.x, c.c.y - 10, 8);
+        if (act === 'eat') this.dust.emit(c.c.x + 12 * c.s.scale.x, c.c.y, 3);
     }
 
     // Để yên màn hình gần nhà chó một lúc → Corgi lăn ra nằm ngửa đòi gãi bụng
@@ -1328,6 +1591,7 @@ export class FarmScene {
             return;
         }
         if (this.corgiState !== 'walk' || this.t < this.bellyCooldown || this.press || this.keys.size) return;
+        if (!['walk', 'sit', 'sniff', 'wag'].includes(this.corgiBrain.act)) return;
         if (this.t - this.lastInput < SECRETS.bellyIdleMs / 1000) return;
         const p = this.worldToScreen(c.c.x, c.c.y);
         if (Math.hypot(p.x - this.m.W / 2, p.y - this.m.H / 2) > Math.min(this.m.W, this.m.H) * 0.35) return;
@@ -1346,6 +1610,7 @@ export class FarmScene {
         this.bellyCooldown = this.t + 45;
         this.lastInput = this.t;
         c.s.x = 0;
+        this.corgiBrain.reset(this.t);
         this.setPair(c.s, pt(`corgi${c.skin}-stand`));
     }
 
@@ -1558,7 +1823,7 @@ export class FarmScene {
         this.lanterns.forEach((l) => { l.s.rotation = Math.sin(this.t * 1.4 + l.ph) * 0.08; });
 
         // Bé Corgi & Gà Bông đi dạo
-        if (this.corgi?.c.visible && this.corgiState === 'walk') this.wander(this.corgi, sec, 14, 34, 14);
+        this.updateCorgi(sec);
         this.wander(this.mascot, sec, 10, 26, 10);
 
         this.updateButterflies(sec);

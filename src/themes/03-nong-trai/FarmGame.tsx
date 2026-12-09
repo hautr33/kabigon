@@ -19,7 +19,7 @@ import { ToolIcon } from './art/common';
 import { FARM_DEV, NIGHT_LIGHT_THRESHOLD, dayKey, fmtLeft, hourOfDay, lighting, sunPath } from './clock';
 import { ANIMALS, CROPS, DECOR, GIFT_CODES, ITEMS, NPCS, SECRETS, TREE, type AnimalKind, type NightBugId, type NpcId, type SecretId, type CropId, type DecorId, type ItemId, type ToolId, type VoucherId } from './data';
 import {
-    BUTTERFLY, NIGHT_BUG_NAME, CORGI_LINES, DECOR_LINES, EXPAND, GIFT_CODE, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
+    BUTTERFLY, NIGHT_BUG_NAME, CORGI_LINES, CORGI_TEXT, DECOR_LINES, EXPAND, GIFT_CODE, HOUSE_LINE, INTRO, INTRO_AFTER, KABIGON_LINES, ELSEWHERE, LETTERS, LOADING, MAIL, MASCOT_TIPS, OBJECTS, PLOT_TEXT, PROBLEM, SAY,
     SECRET_TEXT, SHOP, STAGE_NAME, TOOLS, TREE_TEXT, BOTTLE_LINES, FISH_TEXT, FRIEND_LINES, FRIEND_TEXT, MARKET_TEXT, TODAY, VOUCHERS, VOUCHER_TEXT, WEATHER_TEXT,
 } from './dialogue';
 import { SEASONS, seasonIndex, tetDay } from './seasons';
@@ -205,6 +205,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
         butterfly: (_x: number, _y: number, _gold: boolean) => {},
         nightBug: (_x: number, _y: number, _kind: NightBugId) => {},
         secret: (_id: SecretId) => {},
+        corgiPet: () => {},
         cancelTool: () => {},
     });
 
@@ -218,6 +219,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
             butterfly: (x, y, gold) => H.current.butterfly(x, y, gold),
             nightBug: (x, y, kind) => H.current.nightBug(x, y, kind),
             secret: (id) => H.current.secret(id),
+            corgiPet: () => H.current.corgiPet(),
         }, app.renderer);
         root.addChild(sc.view);
         sceneRef.current = sc;
@@ -412,8 +414,12 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
                 const mode = sc?.corgiTap() ?? 'walk';
                 if (mode === 'peek') { sfx.sneeze(); toast(pick(SECRET_TEXT.rainCorgi)); found('rainCorgi'); break; }
                 if (mode === 'belly') { sfx.pop(); setTimeout(() => sfx.twinkle(), 200); toast(SECRET_TEXT.belly); found('belly'); break; }
-                sfx.pop(); sc?.fxAt({ kind: 'corgi' }, 'hearts');
+                if (mode === 'wake') { sfx.ting(); toast(pick(CORGI_TEXT.wake)); break; }
+                if (mode === 'roll') { sfx.whoosh(); setTimeout(() => sfx.twinkle(), 450); toast(pick(CORGI_TEXT.roll)); break; }
+                if (mode === 'eat' || mode === 'zoom' || mode === 'pet') { sfx.pop(); break; }
+                sfx.pop();
                 toast(pick(tetDay() >= 0 ? SECRET_TEXT.tetCorgi : CORGI_LINES));
+                offerCorgiTreat();
                 break;
             }
             case 'kabigon': {
@@ -472,6 +478,29 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     // Ghi nhận đã tìm thấy (lần đầu kêu "ting" nhỏ); không ghi khi tab khác đang giữ nông trại
     const found = (id: SecretId) => { if (!elsewhere && useFarm.getState().findSecret(id)) setTimeout(() => sfx.twinkle(), 500); };
     // Trứng màu tự xảy ra trong cảnh (đèn lồng 06:06, pháo hoa giao thừa)
+    // Bé Corgi: giữ tay xoa đầu · nút cho ăn hiện vài giây sau khi chạm (mỗi ngày một lần, món Corgi thích có trong Kho)
+    H.current.corgiPet = () => { sfx.heart(); toast(pick(CORGI_TEXT.pet)); };
+    const offerCorgiTreat = () => {
+        const st = useFarm.getState();
+        if (st.corgi?.fedOn === dayKey()) return;
+        const item = NPCS.corgi.likes.find((it) => (st.items[it] ?? 0) > 0);
+        const at = item && sceneRef.current?.objScreen({ kind: 'corgi' }, -34);
+        if (!item || !at) return;
+        clearTimeout(treatTimer.current);
+        setCorgiTreat({ x: at.x, y: at.y, item });
+        treatTimer.current = window.setTimeout(() => setCorgiTreat(null), 5000);
+    };
+    const onFeedCorgi = (e: MouseEvent<HTMLButtonElement>) => {
+        if (!corgiTreat) return;
+        clearTimeout(treatTimer.current);
+        const r = useFarm.getState().feedCorgi(corgiTreat.item);
+        setCorgiTreat(null);
+        if (!r.ok) { toast(r.why === 'today' ? CORGI_TEXT.full : SAY.items(1, ITEMS[corgiTreat.item].name)); sfx.nope(); return; }
+        sceneRef.current?.corgiFeed();
+        rewardAt(r, e.currentTarget);
+        toast(pick(CORGI_TEXT.fed));
+    };
+
     H.current.secret = (id) => {
         if (id === 'lanterns') { sfx.twinkle(); toast(SECRET_TEXT.lanterns); }
         if (id === 'tet') { sfx.chime(); toast(SECRET_TEXT.tet); }
@@ -490,6 +519,8 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
     // Mèo Mun: đủ số đơn mèo thích → dẫn bé tới góc giấu quà; mở hộp được vài trái tim
     const [stars, setStars] = useState(false);
     const [cheat, setCheat] = useState(false);
+    const [corgiTreat, setCorgiTreat] = useState<{ x: number; y: number; item: ItemId } | null>(null);
+    const treatTimer = useRef<number | undefined>(undefined);
     const role = useContext(AccountRole);
     const canCheat = QA_ENABLED || role === 'giver';
     const [fps, setFps] = useState(SHOW_FPS);
@@ -1083,6 +1114,11 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
                 }
                 setWelcome(null);
             }} />}
+                {corgiTreat && (
+                    <button type="button" className="fm-btn small pink fm-corgi-treat interactive" style={{ left: corgiTreat.x, top: corgiTreat.y }} onClick={onFeedCorgi}>
+                        <ItemIcon id={corgiTreat.item} className="fm-ico-s" />{CORGI_TEXT.feed(ITEMS[corgiTreat.item].name)}
+                    </button>
+                )}
                 {tip && (
                     <div className={`fm-tip ${tip.warn ? 'warn' : ''}`} style={{ left: Math.min(info!.x + 18, m.W - 220), top: Math.max(70, info!.y - 70) }}>
                         <b>{tip.title}</b>

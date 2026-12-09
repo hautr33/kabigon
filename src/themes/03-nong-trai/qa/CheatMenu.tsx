@@ -352,6 +352,17 @@ function EventTab({ api, onClose }: { api: CheatApi; onClose: () => void }) {
                 <Btn ghost onClick={() => run(() => api.scene()?.spawnButterfly(false))}>Bướm thường</Btn>
                 {(['firefly', 'luna', 'rosy', 'star'] as const).map((k) => <Btn key={k} ghost onClick={() => run(() => api.scene()?.spawnNightBug(k))}>{NIGHT_BUG_NAME[k]}</Btn>)}
             </Row>
+            <Row title="Hiệu ứng tưới (A/B) — chọn rồi tưới thử vài ô">
+                {([['a', 'A · PixelFX'], ['b', 'B · gợn vẽ tay'], ['old', 'Cũ · chỉ giọt']] as const).map(([k, name]) => (
+                    <Btn key={k} ghost onClick={() => { const sc = api.scene(); if (sc) { sc.waterFx = k; api.toast(`Hiệu ứng tưới: ${name}`); } }}>{name}</Btn>
+                ))}
+            </Row>
+            <Row title="Bé Corgi (cần Nhà chó, trời không mưa)">
+                {(['sit', 'wag', 'sniff', 'bark', 'bow', 'chase', 'jump', 'roll', 'sleep', 'wake', 'pet', 'eat', 'zoom'] as const).map((a) => (
+                    <Btn key={a} ghost onClick={() => run(() => { C.ownDecor('doghouse'); api.scene()?.corgiDebug(a); })}>{a}</Btn>
+                ))}
+                <Btn ghost onClick={() => C.resetCorgiFeed()}>Cho ăn lại hôm nay</Btn>
+            </Row>
             <Row title="Sự cố trên ô đang trồng">
                 <Btn onClick={() => C.plotProblems('weeds')}>Cỏ dại</Btn>
                 <Btn onClick={() => C.plotProblems('bugs')}>Sâu</Btn>

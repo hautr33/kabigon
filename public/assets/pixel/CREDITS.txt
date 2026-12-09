@@ -3,3 +3,5 @@ Giấy phép: chỉ dùng phi thương mại, được sửa, không phân phố
 Chỉ chép những sheet đang dùng; bộ gốc để ngoài repo (~/Documents/hautr33/kabigon-sprites).
 
 Font: VT323 (The VT323 Project Authors) và Tiny5 (The Tiny5 Project Authors) — SIL Open Font License 1.1, xem assets/fonts/OFL-*.txt
+
+Hiệu ứng tưới fx-water.png: xuất bằng PixelFX (https://github.com/patch-gg/pixelfx, commit 5294518) — Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez — MIT License (toàn văn: scripts/pixelfx/LICENSE). Nguồn hiệu ứng và cách xuất lại: scripts/pixelfx/.

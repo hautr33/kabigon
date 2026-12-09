@@ -111,6 +111,7 @@ export function setSecretFound(id: SecretId, on: boolean) {
 /** Mèo Mun: đủ số đơn, chưa mở quà → hộp quà hiện ở góc bí mật */
 export function catReady() { set({ secrets: { ...g().secrets, cat: SECRETS.catTreats, found: { ...g().secrets.found, cat: undefined } } }); }
 export const ownDecor = (...ids: (typeof DECOR_ORDER)[number][]) => set({ decor: { ...g().decor, ...Object.fromEntries(ids.map((d) => [d, true])) } });
+export const resetCorgiFeed = () => set({ corgi: undefined });
 
 // ---------------- Kịch bản dựng sẵn ----------------
 // date: ngày giả (?date=) để lịch mùa / thư theo mùa khớp; null = giữ ngày thật

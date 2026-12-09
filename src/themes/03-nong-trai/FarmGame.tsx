@@ -357,7 +357,7 @@ export function FarmGame({ number, onExit }: { number: number; onExit: () => voi
                     toast(SAY.bumper);
                 }
                 const lost = r.lost ?? 0;
-                if (lost > 0) setTimeout(() => toast(SAY.lost(lost)), 500);
+                if (lost > 0) setTimeout(() => toast(SAY.lost(lost, ITEMS[item].name)), 500);
                 advance(0);
                 break;
             }

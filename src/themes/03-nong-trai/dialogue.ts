@@ -118,7 +118,8 @@ export const SAY = {
     taskDone: 'Xong một nhiệm vụ gòi! Mở [[Sổ tay]] nhận quà nha',
     noPond: 'Mua [[Ao sen]] trong Cửa hàng là câu cá được nha',
     noCasts: 'Hôm nay câu đủ 3 lần gòi, mai câu tiếp nha :3',
-    lost: (n: number) => `Mất ${n} vì cỏ, sâu, đất khô :<`,
+    // mất vì cỏ, sâu hoặc đất khô lúc cây đang lớn
+    lost: (n: number, item: string) => `Cỏ, sâu với đất khô lén lấy mất ${n} ${item} òi, lần sau bé canh kỹ hơn nha`,
     bumper: 'Được mùa! Gấp đôi luôn nè :sparkles:',
 };
 
@@ -268,7 +269,7 @@ export const TREE_TEXT = {
         { title: 'Điều may mắn nhất :heart:', body: 'Cảm ơn bé vì đã xuất hiện trong cuộc sống của anh nhaaa.\nNăm nay anh gặp nhiều chuyện lắm,\nnhma anh thấy mình may mắn vì có bé á.' },
         { title: 'Giọng của bé :sparkles:', body: 'Anh thích nghe bé kể chuyện lắm,\nkể cả mấy chuyện linh tinh hong có gì đặc biệt á.\nKiểu chỉ cần nghe bé nói chuyện thôi là anh thấy vui ùi.' },
         { title: 'Chỗ dựa nhỏ :hearts:', body: 'Những hôm bé mệt, anh mong mình là chỗ để bé dựa vào.\nBé hong cần phải mạnh mẽ một mình đâu,\ncó anh ở đây mà.' },
-        { title: 'Lúc nào cũng thương :heart-sparkle:', body: 'Anh thương lúc bé cười, thương cả lúc bé dỗi,\nthương lúc bé ngái ngủ nói chuyện lèm bèm nữa.\nBé lúc nào cũng dễ thương hết trơn á :>>' },
+        { title: 'Lúc nào cũng thương :heart-sparkle:', body: 'Anh thương lúc bé cười, thương cả lúc bé dỗi,\nthương luôn giọng bé lúc mới ngủ dậy nói chuyện nhỏ xíu nữa.\nBé lúc nào cũng dễ thương hết trơn á :>>' },
         { title: 'Lời hứa nhỏ :heart-gold:', body: 'Anh hứa sẽ kiên nhẫn hơn, lắng nghe nhiều hơn,\nvà nắm tay bé chặt hơn nữa.\nCó gì bé cứ nói với anh nha, mình cùng sửa.' },
         { title: 'Mùa đầu tiên :stars:', body: 'Sáu tháng chỉ mới là mùa đầu tiên thôi đó.\nAnh muốn cùng bé trồng thêm thiệt nhiều mùa nữa,\nmùa nào cũng có bé ở bên cạnh.' },
         // ---- Mùa 2 · Mùa Hoa Tết (từ 06/01/2027) ----
@@ -294,7 +295,7 @@ export const TREE_TEXT = {
         { title: 'Ngủ ngon :moon:', body: 'Tối nay bé nhớ ngủ sớm nha.\nAnh hong ở bên cạnh được thì gửi vô giấc mơ của bé\nmột cái ôm thiệt chặt nè.' },
         // ---- Mùa 5 · Mùa Trái Ngọt (từ 06/04/2027) ----
         { title: 'Trái ngọt :heart:', body: 'Người ta nói trồng cây lâu thì mới có trái ngọt.\nTụi mình chăm nhau mười tháng gòi,\nngọt nhiều lắm gòi á bé.' },
-        { title: 'Cãi nhau :hearts:', body: 'Có những hôm tụi mình hong hiểu nhau, làm nhau buồn nữa.\nNhma anh vẫn mong tụi mình sẽ hiểu nhau thêm một xíu\nvà biết cách thương nhau hơn á.' },
+        { title: 'Hiểu nhau thêm :hearts:', body: 'Có những hôm tụi mình hong hiểu nhau, làm nhau buồn nữa.\nNhma anh vẫn mong tụi mình sẽ hiểu nhau thêm một xíu\nvà biết cách thương nhau hơn á.' },
         { title: 'Mưa đầu mùa :sparkles:', body: 'Mưa đầu mùa mát rượi,\nanh muốn cùng bé ngồi nghe mưa,\nuống ly trà, kể chuyện linh tinh tới tối.' },
         { title: 'Nụ cười :heart-gold:', body: 'Hôm nào anh mệt, anh mở hình bé ra coi.\nBé cười một cái là anh sạc đầy pin liền,\nbé là cục sạc dự phòng của anh đó.' },
         { title: 'Mười tháng :heart-sparkle:', body: 'Kỷ niệm 10 tháng yêu công chúa nàaa.\nAnh vẫn còn muốn dẫn công chúa đi chơi nhiều nhiều lắm :>>' },
